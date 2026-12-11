@@ -150,11 +150,19 @@ describe("booking card", () => {
     expect(sent).toEqual([]);
   });
 
-  it("cancels without a text when the client has opted out", async () => {
+  it("still texts a client who replied STOP about their booking", async () => {
     show(booking(120), { ...dave, opted_out: true });
+    press("I’m running late");
+    const sheet = screen.getByRole("dialog", { name: "Text Dave" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Send text" }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+  });
+
+  it("cancels without a text when the client is blocked", async () => {
+    show(booking(120), { ...dave, blocked: true });
     press("Cancel booking");
     const sheet = screen.getByRole("dialog", { name: "Cancel this booking?" });
-    expect(within(sheet).getByText("Dave can’t be texted, so they won’t be told.")).toBeTruthy();
+    expect(within(sheet).getByText("You’ve blocked Dave, so they won’t be told.")).toBeTruthy();
     fireEvent.click(within(sheet).getByRole("button", { name: "Cancel booking" }));
     await waitFor(() => expect(saved).toContainEqual({ status: "cancelled" }));
     expect(sent).toEqual([]);

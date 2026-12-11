@@ -59,8 +59,8 @@ export function BookingCard({
   const due = reminderDue(b);
   const name = clientName(client);
   const line = bookingLine(b, name);
-  // Opted-out and blocked numbers are never texted.
-  const textable = !!client && !client.opted_out && !client.blocked;
+  // Blocked numbers are never texted. STOP only stops promotional texts, so booking texts still go.
+  const textable = !!client && !client.blocked;
 
   // The text about to be sent, shown first so it can be checked or changed.
   const [draft, setDraft] = useState<{ kind: Exclude<QuickText, "cancel">; body: string } | null>(
@@ -78,8 +78,7 @@ export function BookingCard({
     save(supabase.from("bookings").update(patch).eq("id", b.id), ["bookings", "network"], done);
 
   function openText(kind: Exclude<QuickText, "cancel">) {
-    if (!textable)
-      return void toast.error(`${name} can’t be texted. They’ve opted out or you’ve blocked them.`);
+    if (!textable) return void toast.error(`You’ve blocked ${name}, so they can’t be texted.`);
     setDraft({ kind, body: quickText(kind, templates(), b.starts_at) });
   }
 
@@ -352,7 +351,7 @@ export function BookingCard({
           </>
         ) : (
           <p className="text-[15px] leading-snug text-(--bk-text)">
-            {name} can’t be texted, so they won’t be told.
+            You’ve blocked {name}, so they won’t be told.
           </p>
         )}
         <Btn variant="danger" onClick={() => void cancel()} disabled={busy}>
