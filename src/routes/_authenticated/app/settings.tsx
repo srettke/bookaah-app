@@ -17,7 +17,7 @@ import {
   parseTemplates,
   TEMPLATE_FIELDS,
 } from "@/lib/app-types";
-import { formatPhone, normaliseAuMobile } from "@/lib/phone";
+import { formatPhone } from "@/lib/phone";
 
 export const Route = createFileRoute("/_authenticated/app/settings")({
   head: () => ({ meta: [{ title: "Settings — Bookaah" }] }),
@@ -64,13 +64,14 @@ function SettingsScreen() {
         <ToneSection profile={profile} />
       </Group>
       <Group title="Your mobile and alerts" hint="Where we text you, and what about.">
-        <Mobile
-          profile={profile}
-          field="primary_mobile"
-          label="Primary mobile"
-          hint="Booking alerts and credit warnings go here. You can also text your Bookaah number from it to tell your assistant what to do."
-          required
-        />
+        <Field
+          label="Your mobile"
+          hint="You sign in with this number, and booking alerts and credit warnings come here. You can also text your Bookaah number from it to tell your assistant what to do."
+        >
+          <p className="text-[18px] font-extrabold text-(--bk-plum)">
+            {profile.primary_mobile ? formatPhone(profile.primary_mobile) : "Not set"}
+          </p>
+        </Field>
         <Alerts profile={profile} />
       </Group>
       <Group title="Message templates" hint="The set texts your AI sends for you.">
@@ -148,12 +149,6 @@ function KeepAiOn({ profile }: { profile: Profile }) {
   );
 }
 
-function mobilePatch(field: "primary_mobile", v: string) {
-  const patch: TablesUpdate<"profiles"> = {};
-  patch[field] = v;
-  return patch;
-}
-
 function Flag({
   profile,
   field,
@@ -178,54 +173,6 @@ function Flag({
         }
       />
     </ToggleRow>
-  );
-}
-
-function Mobile({
-  profile,
-  field,
-  label,
-  hint,
-  required,
-}: {
-  profile: Profile;
-  field: "primary_mobile";
-  label: string;
-  hint: string;
-  required?: boolean;
-}) {
-  const save = useSave();
-  const [value, setValue] = useState(profile[field] ? formatPhone(profile[field]) : "");
-  return (
-    <Field label={label} hint={hint}>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-        <input
-          className={inputCls}
-          type="tel"
-          inputMode="tel"
-          placeholder="04xx xxx xxx"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-        />
-        <Btn
-          size="md"
-          variant="soft"
-          className="h-12"
-          onClick={() => {
-            const phone = value.trim() ? normaliseAuMobile(value) : "";
-            if (phone === null || (required && !phone))
-              return void toast.error("That mobile number doesn’t look right.");
-            void save(
-              supabase.from("profiles").update(mobilePatch(field, phone)).eq("id", profile.id),
-              ["profile"],
-              "Saved",
-            );
-          }}
-        >
-          Save
-        </Btn>
-      </div>
-    </Field>
   );
 }
 

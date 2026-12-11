@@ -24,7 +24,7 @@ Keep this repository private.
 
 ## Settings
 
-Six settings, all entered in the Worker's settings in Cloudflare. None go in the code or in a chat.
+Eight settings, all entered in the Worker's settings in Cloudflare. None go in the code or in a chat.
 
 | Setting                         | Where it goes in Cloudflare                    | Where to find the value                                   | Secret? |
 | ------------------------------- | ---------------------------------------------- | --------------------------------------------------------- | ------- |
@@ -34,6 +34,8 @@ Six settings, all entered in the Worker's settings in Cloudflare. None go in the
 | `MOBILE_MESSAGE_API_USERNAME`   | Settings › Variables and Secrets, type Secret  | Mobile Message: Settings, then API                        | **Yes** |
 | `MOBILE_MESSAGE_API_PASSWORD`   | Settings › Variables and Secrets, type Secret  | Mobile Message: Settings, then API                        | **Yes** |
 | `MOBILE_MESSAGE_WEBHOOK_SECRET` | Settings › Variables and Secrets, type Secret  | The signing secret on your Mobile Message inbound webhook | **Yes** |
+| `SUPABASE_SEND_SMS_HOOK_SECRET` | Settings › Variables and Secrets, type Secret  | Supabase: Authentication › Auth Hooks › Send SMS hook     | **Yes** |
+| `OTP_SENDER`                    | Settings › Variables and Secrets, type Text    | The Mobile Message number sign-in codes come from         | No      |
 
 The first two are public: they reach every visitor's browser anyway. The build also gives them to
 the server as `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, so you don't enter those.
@@ -69,9 +71,13 @@ Every push to `main` builds and deploys again on its own.
 Until payments are switched on, [`supabase/new-week.sql`](supabase/new-week.sql) starts a new
 week (1,000 credits for 7 days) when one ends.
 
-Before other workers sign up: an email sender (custom SMTP) in Supabase, payments (finishing
-setup buys a real number on the Mobile Message account), your own domain, and written
-confirmation from Cloudflare and Supabase.
+Sign-in is by mobile: Supabase texts a 6-digit code through its **Send SMS hook**
+(Authentication › Auth Hooks, HTTPS, `https://bookaah.com/api/public/supabase/send-sms`), which
+this app answers by sending the code through Mobile Message from `OTP_SENDER`. The Phone provider
+is on and the Email provider is off. There are no passwords.
+
+Before other workers sign up: payments (finishing setup buys a real number on the Mobile Message
+account) and written confirmation from Cloudflare and Supabase.
 
 ## Working on the code
 

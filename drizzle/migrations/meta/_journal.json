@@ -64,6 +64,13 @@
       "when": 1796991000000,
       "tag": "0008_welcome_tour",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796995000000,
+      "tag": "0009_phone_sign_in",
+      "breakpoints": true
     }
   ]
 }

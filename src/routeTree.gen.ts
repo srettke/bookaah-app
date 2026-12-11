@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAppRouteRouteImport } from './routes/_authenticated/app/route'
 import { Route as AuthenticatedSetupRouteImport } from './routes/_authenticated/setup'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app/index'
@@ -24,6 +23,7 @@ import { Route as AuthenticatedAppSettingsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAppMessagesIndexRouteImport } from './routes/_authenticated/app/messages/index'
 import { Route as AuthenticatedAppMessagesClientIdRouteImport } from './routes/_authenticated/app/messages/$clientId'
 import { Route as ApiPublicMobileMessageInboundRouteImport } from './routes/api/public/mobile-message.inbound'
+import { Route as ApiPublicSupabaseSendSmsRouteImport } from './routes/api/public/supabase.send-sms'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -37,11 +37,6 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAppRouteRoute = AuthenticatedAppRouteRouteImport.update({
@@ -105,11 +100,16 @@ const ApiPublicMobileMessageInboundRoute =
     path: '/api/public/mobile-message/inbound',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicSupabaseSendSmsRoute =
+  ApiPublicSupabaseSendSmsRouteImport.update({
+    id: '/api/public/supabase/send-sms',
+    path: '/api/public/supabase/send-sms',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/reset-password': typeof ResetPasswordRoute
   '/app': typeof AuthenticatedAppRouteRouteWithChildren
   '/setup': typeof AuthenticatedSetupRoute
   '/app/bulk': typeof AuthenticatedAppBulkRoute
@@ -120,12 +120,12 @@ export interface FileRoutesByFullPath {
   '/app/': typeof AuthenticatedAppIndexRoute
   '/app/messages/$clientId': typeof AuthenticatedAppMessagesClientIdRoute
   '/api/public/mobile-message/inbound': typeof ApiPublicMobileMessageInboundRoute
+  '/api/public/supabase/send-sms': typeof ApiPublicSupabaseSendSmsRoute
   '/app/messages/': typeof AuthenticatedAppMessagesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof AuthenticatedSetupRoute
   '/app/bulk': typeof AuthenticatedAppBulkRoute
   '/app/calendar': typeof AuthenticatedAppCalendarRoute
@@ -135,6 +135,7 @@ export interface FileRoutesByTo {
   '/app': typeof AuthenticatedAppIndexRoute
   '/app/messages/$clientId': typeof AuthenticatedAppMessagesClientIdRoute
   '/api/public/mobile-message/inbound': typeof ApiPublicMobileMessageInboundRoute
+  '/api/public/supabase/send-sms': typeof ApiPublicSupabaseSendSmsRoute
   '/app/messages': typeof AuthenticatedAppMessagesIndexRoute
 }
 export interface FileRoutesById {
@@ -142,7 +143,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
-  '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteRouteWithChildren
   '/_authenticated/setup': typeof AuthenticatedSetupRoute
   '/_authenticated/app/bulk': typeof AuthenticatedAppBulkRoute
@@ -153,6 +153,7 @@ export interface FileRoutesById {
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/app/messages/$clientId': typeof AuthenticatedAppMessagesClientIdRoute
   '/api/public/mobile-message/inbound': typeof ApiPublicMobileMessageInboundRoute
+  '/api/public/supabase/send-sms': typeof ApiPublicSupabaseSendSmsRoute
   '/_authenticated/app/messages/': typeof AuthenticatedAppMessagesIndexRoute
 }
 export interface FileRouteTypes {
@@ -160,7 +161,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
-    | '/reset-password'
     | '/app'
     | '/setup'
     | '/app/bulk'
@@ -171,12 +171,12 @@ export interface FileRouteTypes {
     | '/app/'
     | '/app/messages/$clientId'
     | '/api/public/mobile-message/inbound'
+    | '/api/public/supabase/send-sms'
     | '/app/messages/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
-    | '/reset-password'
     | '/setup'
     | '/app/bulk'
     | '/app/calendar'
@@ -186,13 +186,13 @@ export interface FileRouteTypes {
     | '/app'
     | '/app/messages/$clientId'
     | '/api/public/mobile-message/inbound'
+    | '/api/public/supabase/send-sms'
     | '/app/messages'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
-    | '/reset-password'
     | '/_authenticated/app'
     | '/_authenticated/setup'
     | '/_authenticated/app/bulk'
@@ -203,6 +203,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/'
     | '/_authenticated/app/messages/$clientId'
     | '/api/public/mobile-message/inbound'
+    | '/api/public/supabase/send-sms'
     | '/_authenticated/app/messages/'
   fileRoutesById: FileRoutesById
 }
@@ -210,8 +211,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
-  ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicMobileMessageInboundRoute: typeof ApiPublicMobileMessageInboundRoute
+  ApiPublicSupabaseSendSmsRoute: typeof ApiPublicSupabaseSendSmsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -235,13 +236,6 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/app': {
@@ -321,6 +315,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileMessageInboundRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/supabase/send-sms': {
+      id: '/api/public/supabase/send-sms'
+      path: '/api/public/supabase/send-sms'
+      fullPath: '/api/public/supabase/send-sms'
+      preLoaderRoute: typeof ApiPublicSupabaseSendSmsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -368,8 +369,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
-  ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicMobileMessageInboundRoute: ApiPublicMobileMessageInboundRoute,
+  ApiPublicSupabaseSendSmsRoute: ApiPublicSupabaseSendSmsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
