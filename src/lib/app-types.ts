@@ -64,7 +64,11 @@ export const TEMPLATE_FIELDS = [
     label: "Not working",
     hint: "Sent when someone texts outside your working hours.",
   },
-  { key: "arrival", label: "Client arrived reply", hint: "Sent when a client texts “I’m here”." },
+  {
+    key: "arrival",
+    label: "Client arrived reply",
+    hint: "Sent when a client texts “I’m here”, or when you tap Arrival details on a booking.",
+  },
   { key: "confirmation", label: "Confirmation text", hint: "Sent 1 hour before a booking." },
   { key: "reminder", label: "Reminder", hint: "Sent 30 minutes before if they haven’t confirmed." },
   { key: "deposit", label: "Deposit request", hint: "Your PayID details and amount." },

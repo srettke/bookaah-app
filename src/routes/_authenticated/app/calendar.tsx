@@ -137,7 +137,7 @@ function CalendarScreen() {
       />
       <p className="-mt-2 text-[15px] leading-snug text-(--bk-muted)">
         Add <span className="font-extrabold text-(--bk-plum)">every</span> booking here, even ones
-        you make yourself, so your assistant never books over them.
+        you make yourself, so your assistant doesn’t double-book you.
       </p>
       <div className="grid grid-cols-2 gap-2">
         <Btn size="md" variant="outline" onClick={() => setHoursOpen(true)}>

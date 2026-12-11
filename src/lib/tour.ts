@@ -40,7 +40,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     body: "Your bookings and the hours you work. Your assistant only offers times that are free here.",
     rule: {
       title: "Put every booking in your calendar",
-      body: "Even ones you make yourself, by phone, on another app or in person. If a booking isn’t here, your assistant can book someone else into that time.",
+      body: "Even ones you make yourself, by phone, on another app or in person. If a booking isn’t here, your assistant doesn’t know about it and may double-book you.",
     },
     next: "I’ll add every booking",
   },
@@ -52,7 +52,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     tab: "/app/clients",
     title: "Clients",
-    body: "Everyone who has texted you. See each client’s rating and who has booked before, and block anyone you don’t want to hear from.",
+    body: "Everyone who has texted you. See each client’s rating and who has booked before, and block anyone you don’t want to hear from or see.",
   },
   {
     tab: "/app/settings",

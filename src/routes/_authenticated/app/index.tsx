@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
-import { BookingCard, bookingNeeds } from "@/components/app/booking-card";
+import { BookingCard } from "@/components/app/booking-card";
 import { BookingSheet } from "@/components/app/booking-sheet";
 import { SafetyPanel } from "@/components/app/safety-panel";
 import { BottomSheet, Btn, Field, inputCls, PageTitle, Panel } from "@/components/app/ui";
@@ -27,6 +27,7 @@ import {
   offChoices,
   switchTimeLabel,
 } from "@/lib/assistant";
+import { bookingNeeds } from "@/lib/booking-rules";
 import { creditWarning } from "@/lib/credits";
 import { dayKey } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";

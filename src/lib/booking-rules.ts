@@ -19,6 +19,8 @@ export function bookingNeeds(
     rating: live && b.attendance !== "no_show" && b.rating === null && t > end + 15 * MIN,
     canRate: live && b.attendance !== "no_show" && t > end + 15 * MIN,
     upcoming,
+    /** Around the start: from 30 minutes before until "did they come?" is asked. */
+    arriving: upcoming && t >= start - 30 * MIN,
     /** Both reminders have gone and the client still hasn't said yes: keep or cancel. */
     unconfirmed: upcoming && b.status === "booked" && t >= start - 15 * MIN,
   };

@@ -2,7 +2,8 @@ import type { TemplateKey } from "./app-types";
 import { dayHeading, rangeLabel, timeLabel } from "./format";
 import { formatPhone } from "./phone";
 
-export type QuickText = "confirmation" | "reminder" | "arrival" | "late" | "ready" | "deposit";
+export type QuickText =
+  "confirmation" | "reminder" | "arrival" | "late" | "ready" | "deposit" | "cancel";
 
 function when(startsAt: string, now: Date): string {
   const start = new Date(startsAt);
@@ -22,6 +23,7 @@ export function quickText(
 ): string {
   if (kind === "late") return "Sorry, I’m running about 10 minutes late.";
   if (kind === "ready") return "I’m ready for you.";
+  if (kind === "cancel") return `Sorry, I need to cancel our booking at ${when(startsAt, now)}.`;
   const own = templates[kind].trim();
   if (own) return own;
   if (kind === "confirmation")

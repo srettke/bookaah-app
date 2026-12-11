@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { toast } from "sonner";
 
+import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import {
   clientName,
@@ -17,15 +19,28 @@ import { quickText, type QuickText } from "@/lib/texts";
 import { bookingLine } from "@/lib/format";
 import { canChangeRating, type Colour } from "@/lib/traffic-light";
 import { cn } from "@/lib/utils";
-import { Btn, Dot, Panel, Tag } from "./ui";
-
-export { bookingNeeds };
+import { areaCls, BottomSheet, Btn, Dot, Panel, Tag, ToggleRow } from "./ui";
 
 const RATINGS = [
   { value: "green", label: "Green", cls: "bg-(--bk-green)" },
   { value: "orange", label: "Orange", cls: "bg-(--bk-orange)" },
   { value: "red", label: "Red", cls: "bg-(--bk-red)" },
 ] as const;
+
+/** What each "Text them" button is called, and the title of the text it opens. */
+const TEXT_NAMES: Record<Exclude<QuickText, "cancel">, string> = {
+  confirmation: "Ask to confirm",
+  reminder: "Ask to confirm",
+  arrival: "Arrival details",
+  late: "I’m running late",
+  ready: "I’m ready",
+  deposit: "Deposit request",
+};
+
+/** Texts only the provider can write. Empty until they save one in Settings. */
+const OWN_TEXTS = ["arrival", "deposit"] as const;
+const isOwnText = (k: QuickText): k is (typeof OWN_TEXTS)[number] =>
+  (OWN_TEXTS as readonly string[]).includes(k);
 
 export function BookingCard({
   booking: b,
@@ -41,24 +56,57 @@ export function BookingCard({
   const { data: profile } = useProfile();
   const needs = bookingNeeds(b);
   const due = reminderDue(b);
-  const text = async (kind: QuickText): Promise<boolean> => {
-    const body = quickText(kind, parseTemplates(profile?.templates), b.starts_at);
-    if (!body) {
-      toast.error(
-        kind === "deposit"
-          ? "Write your deposit request first, in Settings under Message templates."
-          : "Write your arrival reply first, in Settings under Message templates.",
-      );
-      return false;
-    }
-    return send(b.client_id, withSignature(profile, body));
-  };
+  const name = clientName(client);
+  const line = bookingLine(b, name);
+  // Opted-out and blocked numbers are never texted.
+  const textable = !!client && !client.opted_out && !client.blocked;
+
+  // The text about to be sent, shown first so it can be checked or changed.
+  const [draft, setDraft] = useState<{ kind: Exclude<QuickText, "cancel">; body: string } | null>(
+    null,
+  );
+  const [cancelling, setCancelling] = useState(false);
+  const [tellThem, setTellThem] = useState(true);
+  const [cancelNote, setCancelNote] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const templates = () => parseTemplates(profile?.templates);
   const set = (patch: Partial<Booking>, done?: string) =>
-    void save(
-      supabase.from("bookings").update(patch).eq("id", b.id),
-      ["bookings", "network"],
-      done,
-    );
+    save(supabase.from("bookings").update(patch).eq("id", b.id), ["bookings", "network"], done);
+
+  function openText(kind: Exclude<QuickText, "cancel">) {
+    if (!textable)
+      return void toast.error(`${name} can’t be texted. They’ve opted out or you’ve blocked them.`);
+    setDraft({ kind, body: quickText(kind, templates(), b.starts_at) });
+  }
+
+  async function sendDraft() {
+    if (!draft) return;
+    if (!draft.body.trim()) return void toast.error("Write the text first.");
+    setBusy(true);
+    const ok = await send(b.client_id, withSignature(profile, draft.body));
+    if (ok && draft.kind === "late") await set({ running_late: true });
+    if (ok && draft.kind === "deposit")
+      await set({ deposit_requested_at: new Date().toISOString() });
+    setBusy(false);
+    if (ok) setDraft(null);
+  }
+
+  function openCancel() {
+    setTellThem(textable);
+    setCancelNote(quickText("cancel", templates(), b.starts_at));
+    setCancelling(true);
+  }
+
+  async function cancel() {
+    setBusy(true);
+    const ok = await set({ status: "cancelled" }, "Booking cancelled");
+    if (ok && textable && tellThem && cancelNote.trim()) {
+      await send(b.client_id, withSignature(profile, cancelNote));
+    }
+    setBusy(false);
+    if (ok) setCancelling(false);
+  }
 
   return (
     <Panel className={cn("flex flex-col gap-3", b.status === "cancelled" && "opacity-60")}>
@@ -71,7 +119,7 @@ export function BookingCard({
           params={{ clientId: b.client_id }}
           className="min-w-0 text-[17px] leading-snug font-extrabold text-(--bk-ink)"
         >
-          {bookingLine(b, clientName(client))}
+          {line}
         </Link>
         {b.status === "confirmed" ? <Tag tone="green">Confirmed</Tag> : null}
         {b.status === "booked" ? <Tag tone="pink">Booked</Tag> : null}
@@ -82,13 +130,15 @@ export function BookingCard({
         <p className="text-[15px] text-(--bk-text)">Outcall to {b.address}</p>
       ) : null}
       {b.attendance === "arrived" ? (
-        <p className="text-[15px] font-bold text-(--bk-green-deep)">Arrived</p>
+        <p className="text-[15px] font-bold text-(--bk-green-deep)">They came</p>
       ) : null}
       {b.attendance === "no_show" ? (
-        <p className="text-[15px] font-bold text-(--bk-red-deep)">No-show</p>
+        <p className="text-[15px] font-bold text-(--bk-red-deep)">No-show: they didn’t come</p>
       ) : null}
       {b.running_late && needs.upcoming ? (
-        <p className="text-[15px] font-bold text-(--bk-orange-deep)">Running 10 min late</p>
+        <p className="text-[15px] font-bold text-(--bk-orange-deep)">
+          You told them you’re running late
+        </p>
       ) : null}
 
       {needs.approval ? (
@@ -105,27 +155,19 @@ export function BookingCard({
             </p>
           ) : null}
           <div className="grid grid-cols-2 gap-2">
-            <Btn size="md" onClick={() => set({ status: "booked" }, "Booked")}>
+            <Btn size="md" onClick={() => void set({ status: "booked" }, "Booked")}>
               {b.deposit_requested_at ? "Deposit received" : "Accept"}
             </Btn>
             <Btn
               size="md"
               variant="outline"
-              onClick={() => set({ status: "cancelled" }, "Declined")}
+              onClick={() => void set({ status: "cancelled" }, "Declined")}
             >
               Decline
             </Btn>
           </div>
           {b.deposit_requested_at ? null : (
-            <Btn
-              size="md"
-              variant="soft"
-              onClick={() =>
-                void text("deposit").then(
-                  (ok) => ok && set({ deposit_requested_at: new Date().toISOString() }),
-                )
-              }
-            >
+            <Btn size="md" variant="soft" onClick={() => openText("deposit")}>
               Send deposit request
             </Btn>
           )}
@@ -138,37 +180,10 @@ export function BookingCard({
         </p>
       ) : null}
 
-      {needs.upcoming ? (
-        <div className="flex flex-wrap gap-2">
-          <Btn size="sm" variant="soft" onClick={() => set({ attendance: "arrived" })}>
-            Arrived
-          </Btn>
-          {b.status === "booked" ? (
-            <Btn size="sm" variant="outline" onClick={() => set({ status: "confirmed" })}>
-              Confirmed
-            </Btn>
-          ) : null}
-          <Btn
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              set({ running_late: !b.running_late });
-              if (!b.running_late) void text("late");
-            }}
-          >
-            {b.running_late ? "On time" : "Running late"}
-          </Btn>
-          <Btn size="sm" variant="outline" onClick={() => set({ attendance: "no_show" })}>
-            No-show
-          </Btn>
-          <Btn
-            size="sm"
-            variant="danger"
-            onClick={() => set({ status: "cancelled" }, "Booking cancelled")}
-          >
-            Cancel
-          </Btn>
-        </div>
+      {needs.arriving ? (
+        <Btn size="md" variant="soft" onClick={() => void set({ attendance: "arrived" })}>
+          They’re here
+        </Btn>
       ) : null}
 
       {needs.upcoming ? (
@@ -181,32 +196,51 @@ export function BookingCard({
               <Btn
                 size="sm"
                 variant={due ? "primary" : "soft"}
-                onClick={() => void text(due ?? "confirmation")}
+                onClick={() => openText(due ?? "confirmation")}
               >
                 Ask to confirm
               </Btn>
             ) : null}
-            <Btn size="sm" variant="soft" onClick={() => void text("arrival")}>
-              Arrival details
-            </Btn>
-            <Btn size="sm" variant="soft" onClick={() => void text("ready")}>
-              Ready
-            </Btn>
+            {(["arrival", "late", "ready"] as const).map((k) => (
+              <Btn key={k} size="sm" variant="soft" onClick={() => openText(k)}>
+                {TEXT_NAMES[k]}
+              </Btn>
+            ))}
           </div>
+        </div>
+      ) : null}
+
+      {needs.upcoming ? (
+        <div className="flex flex-wrap gap-2 border-t border-(--bk-hairline) pt-3">
+          {b.status === "booked" ? (
+            <Btn
+              size="sm"
+              variant="outline"
+              onClick={() => void set({ status: "confirmed" }, "Marked as confirmed")}
+            >
+              They’ve confirmed
+            </Btn>
+          ) : null}
+          <Btn size="sm" variant="danger" onClick={openCancel}>
+            Cancel booking
+          </Btn>
         </div>
       ) : null}
 
       {needs.showed ? (
         <div className="flex flex-col gap-2">
-          <span className="text-[16px] font-extrabold text-(--bk-plum)">Did they show?</span>
+          <span className="text-[16px] font-extrabold text-(--bk-plum)">Did they come?</span>
           <div className="grid grid-cols-2 gap-2">
-            <Btn size="md" variant="soft" onClick={() => set({ attendance: "arrived" })}>
+            <Btn size="md" variant="soft" onClick={() => void set({ attendance: "arrived" })}>
               Yes
             </Btn>
-            <Btn size="md" variant="outline" onClick={() => set({ attendance: "no_show" })}>
-              No-show
+            <Btn size="md" variant="outline" onClick={() => void set({ attendance: "no_show" })}>
+              No
             </Btn>
           </div>
+          <span className="text-[14px] leading-snug text-(--bk-muted)">
+            A no-show counts against them in their Client rating.
+          </span>
         </div>
       ) : null}
 
@@ -222,7 +256,7 @@ export function BookingCard({
                 type="button"
                 aria-pressed={b.rating === r.value}
                 disabled={!canChangeRating(b.rated_at)}
-                onClick={() => set({ rating: r.value })}
+                onClick={() => void set({ rating: r.value })}
                 className={cn(
                   "flex h-12 items-center justify-center gap-2 rounded-xl border text-[15px] font-extrabold text-(--bk-ink) disabled:opacity-50",
                   b.rating === r.value
@@ -242,6 +276,75 @@ export function BookingCard({
           ) : null}
         </div>
       ) : null}
+
+      <BottomSheet
+        open={draft !== null}
+        onOpenChange={(o) => !o && !busy && setDraft(null)}
+        title={`Text ${name}`}
+        {...(draft ? { description: TEXT_NAMES[draft.kind] } : {})}
+      >
+        <textarea
+          className={areaCls}
+          aria-label="Text to send"
+          rows={4}
+          maxLength={1600}
+          value={draft?.body ?? ""}
+          onChange={(e) => draft && setDraft({ ...draft, body: e.target.value })}
+        />
+        {draft && isOwnText(draft.kind) && !templates()[draft.kind].trim() ? (
+          <p className="text-[14px] leading-snug text-(--bk-muted)">
+            Type it here this time. Save it in Settings, under Message templates, and it’ll be ready
+            next time.
+          </p>
+        ) : null}
+        {profile?.signature_on && profile.working_name.trim() ? (
+          <p className="text-[14px] text-(--bk-muted)">
+            Your name, {profile.working_name.trim()}, is added at the end.
+          </p>
+        ) : null}
+        <Btn onClick={() => void sendDraft()} disabled={busy}>
+          {busy ? "Sending…" : "Send text"}
+        </Btn>
+      </BottomSheet>
+
+      <BottomSheet
+        open={cancelling}
+        onOpenChange={(o) => !o && !busy && setCancelling(false)}
+        title="Cancel this booking?"
+        description={`${line}. The time becomes free again, so your assistant can book it.`}
+      >
+        {textable ? (
+          <>
+            <ToggleRow label={`Text ${name} to let them know`}>
+              <Switch
+                aria-label={`Text ${name} to let them know`}
+                checked={tellThem}
+                onCheckedChange={setTellThem}
+              />
+            </ToggleRow>
+            {tellThem ? (
+              <textarea
+                className={areaCls}
+                aria-label="Text to send"
+                rows={3}
+                maxLength={1600}
+                value={cancelNote}
+                onChange={(e) => setCancelNote(e.target.value)}
+              />
+            ) : null}
+          </>
+        ) : (
+          <p className="text-[15px] leading-snug text-(--bk-text)">
+            {name} can’t be texted, so they won’t be told.
+          </p>
+        )}
+        <Btn variant="danger" onClick={() => void cancel()} disabled={busy}>
+          {busy ? "Cancelling…" : "Cancel booking"}
+        </Btn>
+        <Btn variant="outline" onClick={() => setCancelling(false)} disabled={busy}>
+          Keep booking
+        </Btn>
+      </BottomSheet>
     </Panel>
   );
 }
