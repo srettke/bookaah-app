@@ -14,8 +14,11 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   still GoDaddy), with `bookaah.com` and `www.bookaah.com` as the Worker's custom domains and a
   redirect rule sending www to bookaah.com. The Microsoft 365 email records (MX, SPF, DMARC, DKIM,
   autodiscover and the Teams/Skype ones) are DNS only; leave them unproxied. Supabase's Site URL is
-  bookaah.com. `bookaah-app.sam-dc4.workers.dev` stays on because Mobile Message's reply webhook
-  points at it.
+  bookaah.com. `bookaah-app.sam-dc4.workers.dev` stays on because the two calls that other
+  services make to the app use it: Mobile Message's reply webhook and Supabase's Send SMS hook.
+  Why: a service can keep an old address for a domain for up to two days after its DNS moves
+  (Supabase's sign-in codes failed that way on 11 Dec 2026), and the workers.dev address never
+  moves.
 - **Database and sign-in:** Supabase, Sydney region. Why: data stays in Australia (scope 15).
 - **Texts:** Mobile Message, called directly at `https://api.mobilemessage.com.au` with basic
   auth from `MOBILE_MESSAGE_API_USERNAME` and `MOBILE_MESSAGE_API_PASSWORD`

@@ -72,9 +72,11 @@ Until payments are switched on, [`supabase/new-week.sql`](supabase/new-week.sql)
 week (1,000 credits for 7 days) when one ends.
 
 Sign-in is by mobile: Supabase texts a 6-digit code through its **Send SMS hook**
-(Authentication › Auth Hooks, HTTPS, `https://bookaah.com/api/public/supabase/send-sms`), which
-this app answers by sending the code through Mobile Message from `OTP_SENDER`. The Phone provider
-is on and the Email provider is off. There are no passwords.
+(Authentication › Auth Hooks, HTTPS,
+`https://bookaah-app.sam-dc4.workers.dev/api/public/supabase/send-sms`), which this app answers by
+sending the code through Mobile Message from `OTP_SENDER`. The hook uses the workers.dev address,
+not bookaah.com, so it keeps working whatever happens to the domain's DNS. The Phone provider is
+on and the Email provider is off. There are no passwords.
 
 Before other workers sign up: payments (finishing setup buys a real number on the Mobile Message
 account) and written confirmation from Cloudflare and Supabase.
