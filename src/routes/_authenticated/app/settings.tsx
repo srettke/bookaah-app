@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
+import { NotificationsSection } from "@/components/app/notifications-section";
 import { LinkSection, NamesSection, SafetySection, ToneSection } from "@/components/app/sections";
 import { areaCls, Btn, Field, inputCls, PageTitle, ToggleRow } from "@/components/app/ui";
 import { Switch } from "@/components/ui/switch";
@@ -63,10 +64,14 @@ function SettingsScreen() {
       <Group title="Tone of voice" hint="How your AI texts.">
         <ToneSection profile={profile} />
       </Group>
-      <Group title="Your mobile and alerts" hint="Where we text you, and what about.">
+      <Group
+        title="Notifications and alerts"
+        hint="Pop-ups on this phone, and what we tell you about."
+      >
+        <NotificationsSection profile={profile} />
         <Field
           label="Your mobile"
-          hint="You sign in with this number, and booking alerts and credit warnings come here. You can also text your Bookaah number from it to tell your assistant what to do."
+          hint="You sign in with this number. When notifications are off, alerts come here as texts instead. You can also text your Bookaah number from it to tell your assistant what to do."
         >
           <p className="text-[18px] font-extrabold text-(--bk-plum)">
             {profile.primary_mobile ? formatPhone(profile.primary_mobile) : "Not set"}
@@ -181,6 +186,7 @@ function Alerts({ profile }: { profile: Profile }) {
   const values = parseNotifications(profile.notifications);
   return (
     <div className="flex flex-col">
+      <span className="text-[16px] font-extrabold text-(--bk-plum)">Tell me about</span>
       {NOTIFICATION_FIELDS.map((f) => (
         <ToggleRow key={f.key} label={f.label}>
           <Switch

@@ -208,6 +208,7 @@ export type Database = {
           id: string
           is_spam: boolean
           last_message_at: string | null
+          last_read_at: string | null
           location: string
           nickname: string
           opted_out: boolean
@@ -223,6 +224,7 @@ export type Database = {
           id?: string
           is_spam?: boolean
           last_message_at?: string | null
+          last_read_at?: string | null
           location?: string
           nickname?: string
           opted_out?: boolean
@@ -237,6 +239,7 @@ export type Database = {
           id?: string
           is_spam?: boolean
           last_message_at?: string | null
+          last_read_at?: string | null
           location?: string
           nickname?: string
           opted_out?: boolean
@@ -448,6 +451,7 @@ export type Database = {
           id: string
           im_safe_on: boolean
           notifications: NonNullable<Json>
+          notify_preview: string
           personal_link: string
           primary_mobile: string
           setup_done_at: string | null
@@ -480,6 +484,7 @@ export type Database = {
           id: string
           im_safe_on?: boolean
           notifications?: NonNullable<Json>
+          notify_preview?: string
           personal_link?: string
           primary_mobile?: string
           setup_done_at?: string | null
@@ -511,6 +516,7 @@ export type Database = {
           id?: string
           im_safe_on?: boolean
           notifications?: NonNullable<Json>
+          notify_preview?: string
           personal_link?: string
           primary_mobile?: string
           setup_done_at?: string | null
@@ -529,6 +535,64 @@ export type Database = {
           extras?: NonNullable<Json>
           ai_on?: boolean
           ai_switch_at?: string | null
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          last_sent_at: string | null
+          p256dh: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          last_sent_at?: string | null
+          p256dh: string
+          user_id?: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          last_sent_at?: string | null
+          p256dh?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      server_keys: {
+        Row: {
+          created_at: string
+          name: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          name: string
+          value: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          name?: string
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -730,11 +794,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      badge_count: { Args: { p_user?: string }; Returns: number }
       claim_number_order: { Args: { p_user: string }; Returns: string }
       claim_text_send: {
         Args: { p_credits: number; p_message: string; p_user: string }
         Returns: string
       }
+      mark_read: { Args: { p_client: string }; Returns: undefined }
       network_stats: {
         Args: { p_user: string }
         Returns: {
@@ -767,6 +833,10 @@ export type Database = {
           p_user: string
         }
         Returns: undefined
+      }
+      unread_texts: {
+        Args: never
+        Returns: { client_id: string; unread: number }[]
       }
     }
     Enums: {

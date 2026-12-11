@@ -85,6 +85,7 @@ export function parseTemplates(v: unknown): Record<TemplateKey, string> {
 }
 
 export const NOTIFICATION_FIELDS = [
+  { key: "new_text", label: "New text from a client" },
   { key: "approval", label: "Booking request needing your OK" },
   { key: "new_booking", label: "New booking made" },
   { key: "confirmed", label: "Client confirmed their booking" },

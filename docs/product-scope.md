@@ -434,7 +434,11 @@ All prices are in AUD and include GST.
 
 ## 14. Notifications to the user
 
-Each can be switched on or off. Sent in the app and by SMS to the primary mobile.
+Each can be switched on or off. Sent in the app, and as a push notification when the user has turned notifications on for their phone; otherwise by SMS to the primary mobile (owner's decision, 11 December 2026).
+
+- A new text from a client also notifies, by push only: incoming messages stay free.
+- On a locked phone a notification shows just "New text" unless the user chooses to show who it's from, or who it's from and the message.
+- The app icon shows a red number: unread client texts plus booking requests waiting for approval.
 
 - New booking request needing approval.
 - New booking made (“New booking 12pm today with Tom, check your calendar”).

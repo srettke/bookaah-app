@@ -29,7 +29,7 @@ export const Route = createFileRoute("/api/public/mobile-message/inbound")({
         if (!text) return new Response("ok");
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { error } = await supabaseAdmin.rpc("receive_text", {
+        const { data: outcome, error } = await supabaseAdmin.rpc("receive_text", {
           p_to: text.to,
           p_from: text.from,
           p_body: text.body,
@@ -39,6 +39,15 @@ export const Route = createFileRoute("/api/public/mobile-message/inbound")({
         if (error) {
           console.error("Inbound text not saved", error.message);
           return new Response("Try again", { status: 500 });
+        }
+        if (outcome === "saved") {
+          // The text is saved either way; a notification that fails mustn't make the supplier resend it.
+          try {
+            const { notifyNewText } = await import("@/lib/push.server");
+            await notifyNewText(supabaseAdmin, text);
+          } catch (e) {
+            console.error("New-text notification not sent", e instanceof Error ? e.message : e);
+          }
         }
         return new Response("ok");
       },

@@ -41,7 +41,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0010_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0011_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
@@ -85,8 +85,23 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   `src/test/services.test.ts`. Why: the AI must answer from exactly the same rules the screens use.
 - Phone numbers are stored as `+614XXXXXXXX`; money as integer cents. Why: one format for matching
   numbers across providers and no rounding errors.
-- The installable app is manifest-only (`public/manifest.webmanifest`); no service worker. Why:
-  offline was not asked for.
+- The installable app is `public/manifest.webmanifest` plus `public/sw.js`, a service worker that
+  only shows push notifications, sets the number on the app icon and opens the tapped screen. It
+  caches nothing. Why: offline was not asked for, and notifications need a service worker.
+- Notifications (scope 14) are Web Push: VAPID signing and RFC 8291 encryption in plain WebCrypto
+  (`src/lib/web-push.ts`, tested against the RFC's example), sending in `src/lib/push.server.ts`
+  (subscriptions a push service calls gone are deleted), server fns in `src/lib/push.functions.ts`,
+  turning them on per phone in `src/hooks/use-push.ts`. Pushes go only to the phone makers' push
+  services (`pushEndpointOk`). The signing key is made by the server on first use and kept in
+  `server_keys`, which has no policies. Why: no one has to copy a private key between sites.
+- What a notification says comes from `src/lib/notify.ts` and the provider's `notify_preview`,
+  which starts at 'private' (just "New text"). The icon number is `badge_count` (unread client
+  texts plus booking requests waiting for an OK); opening a conversation marks it read
+  (`mark_read`). Why: a locked phone shows notifications to anyone holding it.
+- New client texts notify by push only, never by a text to the provider's mobile. Other alerts
+  (owner's decision, 11 Dec 2026): a push when she has notifications on, otherwise a text to her
+  primary mobile for 1 credit; that text fallback isn't built yet. Why: incoming texts are free,
+  and a push costs nothing.
 - Outgoing texts are rows in `messages` with `delivery = 'waiting'`, written through `useSendText`
   (or the bulk screen); the only code that sends an SMS is `deliverTextFor` in
   `src/lib/sending.server.ts` (server fn `deliverText`), which claims the row and its credits in

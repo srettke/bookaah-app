@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
@@ -220,6 +220,50 @@ export function useLastMessages() {
     },
     refetchInterval: REPLY_CHECK_MS,
   });
+}
+
+/** The number for the app icon: unread client texts plus booking requests waiting for an OK. */
+export function useBadgeCount() {
+  return useQuery({
+    queryKey: ["badge"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("badge_count");
+      if (error) fail(error.message);
+      return data;
+    },
+    refetchInterval: REPLY_CHECK_MS,
+  });
+}
+
+/** Unread client texts, by conversation. */
+export function useUnreadTexts() {
+  return useQuery({
+    queryKey: ["unread"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("unread_texts");
+      if (error) fail(error.message);
+      return new Map(data.map((r) => [r.client_id, r.unread]));
+    },
+    refetchInterval: REPLY_CHECK_MS,
+  });
+}
+
+/** Marks a conversation read and refreshes the counts. */
+export function useMarkRead() {
+  const qc = useQueryClient();
+  return useCallback(
+    async (clientId: string) => {
+      const { error } = await supabase.rpc("mark_read", { p_client: clientId });
+      if (error) {
+        console.error(error.message);
+        return;
+      }
+      await Promise.all(
+        ["clients", "badge", "unread"].map((k) => qc.invalidateQueries({ queryKey: [k] })),
+      );
+    },
+    [qc],
+  );
 }
 
 export function useWorkPeriods() {

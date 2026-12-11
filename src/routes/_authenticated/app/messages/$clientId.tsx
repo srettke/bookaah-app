@@ -14,6 +14,7 @@ import {
   useAccount,
   useBookings,
   useClients,
+  useMarkRead,
   useMessages,
   useNetworkColours,
   useProfile,
@@ -51,6 +52,18 @@ function Conversation() {
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [messages?.length]);
+
+  // Opening a conversation, or a new text arriving while it's open, marks it read.
+  const markRead = useMarkRead();
+  const marked = useRef<string | null>(null);
+  const lastIn = latestIncoming(messages);
+  const readAt = client?.last_read_at ?? null;
+  useEffect(() => {
+    if (!lastIn || marked.current === lastIn) return;
+    if (readAt && Date.parse(readAt) >= Date.parse(lastIn)) return;
+    marked.current = lastIn;
+    void markRead(clientId);
+  }, [clientId, lastIn, readAt, markRead]);
 
   const signature = profile?.signature_on && profile.working_name ? ` ${profile.working_name}` : "";
   const full = text.trim() ? `${text.trim()}${signature}` : "";
@@ -308,4 +321,16 @@ function Conversation() {
       </BottomSheet>
     </>
   );
+}
+
+/** When the client last texted, or null if they never have. */
+function latestIncoming(
+  messages: { direction: string; created_at: string }[] | undefined,
+): string | null {
+  if (!messages) return null;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i];
+    if (m?.direction === "in") return m.created_at;
+  }
+  return null;
 }

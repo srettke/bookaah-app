@@ -78,6 +78,10 @@ sending the code through Mobile Message from `OTP_SENDER`. The hook uses the wor
 not bookaah.com, so it keeps working whatever happens to the domain's DNS. The Phone provider is
 on and the Email provider is off. There are no passwords.
 
+Notifications are turned on per phone in Settings › Notifications and alerts. On an iPhone they
+only work in the app added to the Home Screen from Safari (iOS 16.4 or later). Nothing needs
+setting up: the server makes its own signing key the first time a phone turns them on.
+
 Before other workers sign up: payments (finishing setup buys a real number on the Mobile Message
 account) and written confirmation from Cloudflare and Supabase.
 

@@ -1,11 +1,19 @@
-import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  Outlet,
+  redirect,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
 import { CalendarDays, Home, ListChecks, MessageCircle, Settings, Users } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { WelcomeTour } from "@/components/app/welcome-tour";
-import { useProfile, useSave } from "@/hooks/use-app-data";
+import { useBadgeCount, useProfile, useSave, useUnreadTexts } from "@/hooks/use-app-data";
 import { TourContext } from "@/hooks/use-tour";
 import { supabase } from "@/integrations/supabase/client";
+import { pushSupport, SERVICE_WORKER_URL, showBadge } from "@/lib/push-support";
 import type { TourTab } from "@/lib/tour";
 import { cn } from "@/lib/utils";
 
@@ -31,12 +39,34 @@ function AppShell() {
   const { data: profile } = useProfile();
   const save = useSave();
   const navigate = useNavigate();
+  const router = useRouter();
   const [again, setAgain] = useState(false);
   const [finished, setFinished] = useState(false);
   const [lit, setLit] = useState<TourTab | null>(null);
   // Shown once when setup is finished, and again whenever they ask for it in Settings.
   const touring = again || (!!profile && !profile.tour_done_at && !finished);
   const startTour = useCallback(() => setAgain(true), []);
+  const { data: badge } = useBadgeCount();
+  const { data: unread } = useUnreadTexts();
+  const unreadTexts = unread ? [...unread.values()].reduce((a, b) => a + b, 0) : 0;
+
+  // The red number on the app icon follows what's waiting in the app.
+  useEffect(() => {
+    if (typeof badge === "number") showBadge(badge);
+  }, [badge]);
+
+  // The service worker shows notifications; a tapped one asks the open app to change screen.
+  useEffect(() => {
+    if (pushSupport() !== "supported") return;
+    navigator.serviceWorker.register(SERVICE_WORKER_URL).catch(() => undefined);
+    const open = (e: MessageEvent) => {
+      const data = e.data as { type?: string; path?: string } | null;
+      if (data?.type === "bookaah:open" && data.path?.startsWith("/"))
+        router.history.push(data.path);
+    };
+    navigator.serviceWorker.addEventListener("message", open);
+    return () => navigator.serviceWorker.removeEventListener("message", open);
+  }, [router]);
 
   function showTab(tab: TourTab | null) {
     setLit(tab);
@@ -84,7 +114,15 @@ function AppShell() {
                   touring && lit && (lit === t.to ? "bg-(--bk-pink-soft)" : "opacity-30"),
                 )}
               >
-                <t.icon className="size-6" aria-hidden="true" />
+                <span className="relative">
+                  <t.icon className="size-6" aria-hidden="true" />
+                  {t.to === "/app/messages" && unreadTexts > 0 ? (
+                    <span className="absolute -top-1.5 -right-2.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-(--bk-red) px-1 text-[11px] leading-none font-black text-(--bk-white)">
+                      {unreadTexts > 99 ? "99+" : unreadTexts}
+                      <span className="sr-only"> unread</span>
+                    </span>
+                  ) : null}
+                </span>
                 <span className="max-w-full truncate text-[11.5px] font-extrabold">{t.label}</span>
               </Link>
             ))}

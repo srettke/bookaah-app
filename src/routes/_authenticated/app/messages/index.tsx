@@ -15,6 +15,7 @@ import {
   useBookings,
   useClients,
   useLastMessages,
+  useUnreadTexts,
   useMessageSearch,
   useNetworkColours,
   useWorkPeriods,
@@ -35,6 +36,7 @@ export const Route = createFileRoute("/_authenticated/app/messages/")({
 function MessagesScreen() {
   const { data: clients, isLoading } = useClients();
   const { data: last } = useLastMessages();
+  const { data: unread } = useUnreadTexts();
   const { data: colours } = useNetworkColours();
   const { data: periods } = useWorkPeriods();
   const { data: bookings } = useBookings();
@@ -124,6 +126,7 @@ function MessagesScreen() {
         {shown.map((c) => {
           const m = last?.latest.get(c.id);
           const when = m ? new Date(m.created_at) : null;
+          const fresh = unread?.get(c.id) ?? 0;
           return (
             <Link key={c.id} to="/app/messages/$clientId" params={{ clientId: c.id }}>
               <Panel
@@ -137,7 +140,12 @@ function MessagesScreen() {
                   <span className="truncate text-[18px] font-black text-(--bk-plum)">
                     {clientName(c)}
                   </span>
-                  <span className="truncate text-[15px] text-(--bk-text)">
+                  <span
+                    className={cn(
+                      "truncate text-[15px]",
+                      fresh ? "font-extrabold text-(--bk-plum)" : "text-(--bk-text)",
+                    )}
+                  >
                     {m ? m.body : "No messages yet"}
                   </span>
                 </span>
@@ -145,6 +153,12 @@ function MessagesScreen() {
                   {when ? (
                     <span className="text-[13px] font-bold text-(--bk-muted)">
                       {dayHeading(when) === "Today" ? timeLabel(when) : dayHeading(when)}
+                    </span>
+                  ) : null}
+                  {fresh ? (
+                    <span className="grid h-6 min-w-6 place-items-center rounded-full bg-(--bk-red) px-1.5 text-[13px] leading-none font-black text-(--bk-white)">
+                      {fresh > 99 ? "99+" : fresh}
+                      <span className="sr-only"> unread</span>
                     </span>
                   ) : null}
                   {c.is_spam ? <Tag tone="grey">Spam</Tag> : null}
