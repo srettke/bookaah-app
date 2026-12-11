@@ -20,15 +20,17 @@ import { normaliseAuMobile } from "@/lib/phone";
 import {
   blockedStatesText,
   allowedIn,
+  bookableExtras,
   bookingTotal,
   extraMinutes,
   feeCost,
+  includedRefs,
   itemFlagged,
+  itemId,
   itemLabel,
   lengthPrice,
-  refOf,
+  parseExtras,
   type ChosenFee,
-  type ItemRef,
   type Kind,
 } from "@/lib/service-rules";
 import { isAuState, type AuState } from "@/lib/service-list";
@@ -36,7 +38,6 @@ import { cn } from "@/lib/utils";
 import { BottomSheet, Btn, Choice, Field, inputCls } from "./ui";
 
 const NO_SERVICE = "none";
-const refId = (r: ItemRef) => ("key" in r ? `k:${r.key}` : `o:${r.ownId}`);
 const toCents = (v: string) => Math.round(Number(v) * 100);
 const isTravel = (name: string) => /travel/i.test(name);
 const isLateNight = (name: string) => /11\s*pm|after\s*11/i.test(name);
@@ -156,25 +157,18 @@ export function BookingSheet({
       ? profile.home_state
       : null;
 
-  // Extras come from the service; items without protection can't be added where they're an offence.
-  const extraOptions = (service?.items ?? [])
-    .filter((i) => i.kind === "extra")
-    .flatMap((i) => {
-      const ref = refOf(i);
-      if (!ref) return [];
-      return [
-        {
-          id: refId(ref),
-          label: itemLabel(ref, ownItems),
-          price_cents: i.extra_price_cents ?? 0,
-          allowed: allowedIn(itemFlagged(ref, ownItems), state),
-        },
-      ];
-    });
-  const leftOut = (service?.items ?? []).flatMap((i) => {
-    const ref = refOf(i);
-    return ref && !allowedIn(itemFlagged(ref, ownItems), state) ? [itemLabel(ref, ownItems)] : [];
-  });
+  // Extras are the user's one list, less what the service already includes. Items without
+  // protection can't be added where they're an offence.
+  const extras = bookableExtras(service, parseExtras(profile?.extras));
+  const extraOptions = extras.map((x) => ({
+    id: itemId(x.ref),
+    label: itemLabel(x.ref, ownItems),
+    price_cents: x.price_cents,
+    allowed: allowedIn(itemFlagged(x.ref, ownItems), state),
+  }));
+  const leftOut = [...(service ? includedRefs(service) : []), ...extras.map((x) => x.ref)].flatMap(
+    (ref) => (allowedIn(itemFlagged(ref, ownItems), state) ? [] : [itemLabel(ref, ownItems)]),
+  );
   const chosenExtras = extraOptions
     .filter((x) => x.allowed && extrasOn.includes(x.id))
     .map((x) => ({ name: x.label, price_cents: x.price_cents }));

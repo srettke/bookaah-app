@@ -43,6 +43,13 @@
       "when": 1796957000000,
       "tag": "0005_services_builder",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796983000000,
+      "tag": "0006_extras_for_every_service",
+      "breakpoints": true
     }
   ]
 }

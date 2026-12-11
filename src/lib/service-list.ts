@@ -1,7 +1,7 @@
 /**
- * The built-in list of services and acronyms (scope v1.6, section 4.4.1). Users build their
- * services from it; clients use these words in their texts, so the AI matches on them too.
- * Keys are stable: services store them, so never change or reuse a key.
+ * The built-in list of services: the 78 that Sam kept from the full list (Dec 2026). Users tick
+ * them for each service and as extras; clients use these words in their texts, so the AI matches
+ * on them too. Keys are stable: services store them, so never change or reuse a key.
  */
 
 export const AU_STATES = ["WA", "NT", "SA", "QLD", "NSW", "ACT", "VIC", "TAS"] as const;
@@ -17,11 +17,22 @@ export function isAuState(v: unknown): v is AuState {
  */
 export const NO_PROTECTION_BLOCKED_STATES: readonly AuState[] = ["ACT"];
 
+/** A service is one of these three, picked first when it's added (Services screen, Dec 2026). */
+export const SERVICE_TYPES = ["Standard", "GFE", "PSE"] as const;
+export type ServiceType = (typeof SERVICE_TYPES)[number];
+
+export function isServiceType(v: unknown): v is ServiceType {
+  return typeof v === "string" && (SERVICE_TYPES as readonly string[]).includes(v);
+}
+
+/** The lengths every service is priced for, each with an incall and an outcall price. */
+export const SERVICE_MINUTES: readonly number[] = [15, 30, 60];
+
 export interface ListItem {
   key: string;
   category: string;
   name: string;
-  /** Acronyms and the words clients use, as in the scope's list. */
+  /** Acronyms and the words clients use. */
   words: readonly string[];
   noProtection: boolean;
   /** How the item is written on cards and bookings, e.g. "DFK". */
@@ -30,138 +41,175 @@ export interface ListItem {
   note?: string;
 }
 
-type Row = [
-  key: string,
-  name: string,
-  words: string[],
-  opts?: { flag?: boolean; label?: string; note?: string },
-];
+type Row = [key: string, name: string, words: string[], opts?: { flag?: boolean; note?: string }];
+
+const NO_PROTECTION = { flag: true };
 
 const CATEGORIES: [string, Row[]][] = [
   [
-    "Kissing",
+    "Kissing and cuddling",
     [
-      ["light_kissing", "Light kissing", ["LFK", "kissing", "pecks"], { label: "Kissing" }],
-      ["deep_french_kissing", "Deep French kissing", ["DFK", "FK", "French kissing"]],
+      ["light_kissing", "Kissing", ["kissing", "LFK"]],
+      ["passionate_kissing", "Passionate kissing", ["passionate kissing"]],
+      ["french_kissing", "FK", ["FK", "French kissing"]],
+      ["deep_french_kissing", "DFK", ["DFK", "deep French kissing"]],
+      ["cuddling_touching", "Cuddling and touching", ["cuddling", "cuddles", "touching"]],
     ],
   ],
   [
-    "Oral",
+    "Tease and show",
     [
-      ["oral_with_protection", "Oral with protection", ["CBJ", "OWC", "covered oral"]],
-      [
-        "oral_without_protection",
-        "Oral without protection",
-        ["BBBJ", "OWO", "natural"],
-        { flag: true },
-      ],
-      ["oral_to_completion", "Oral to completion", ["BBBJTC", "CIM"], { flag: true }],
-      ["swallow", "Swallow", ["CIMWS"], { flag: true }],
-      ["deep_throat", "Deep throat", ["DT"]],
-      ["finish_on_face", "Finish on face", ["COF", "facial"]],
-      ["finish_on_body", "Finish on body", ["COB"]],
-      ["oral_on_me", "Oral on me", ["DATY", "going down"]],
-      ["sixty_nine", "69", ["69", "sixty-nine"], { label: "69" }],
-      ["rimming_give", "Rimming (I give)", ["Rim", "rimming"], { flag: true, label: "Rimming" }],
-      ["rimming_receive", "Rimming (I receive)", ["Rim me"], { flag: true, label: "Rim me" }],
-    ],
-  ],
-  [
-    "Full service",
-    [
-      ["full_service", "Full service", ["FS"]],
-      [
-        "full_service_without_protection",
-        "Full service without protection",
-        ["BBFS", "bareback"],
-        { flag: true },
-      ],
-      ["more_than_one_finish", "More than one finish", ["MSOG"]],
-      ["greek", "Greek", ["A-level", "anal"], { label: "Greek" }],
-    ],
-  ],
-  [
-    "Hands and toys",
-    [
-      ["hand_relief", "Hand relief", ["HJ", "hand release"]],
-      ["toys_on_me", "Toys on me", ["Toys"], { label: "Toys on me" }],
-      ["toys_on_you", "Toys on you", ["Toys"], { label: "Toys on you" }],
-      ["strap_on", "Strap-on", ["Pegging"], { label: "Strap-on" }],
-      ["prostate_massage", "Prostate massage", ["P-spot"], { label: "Prostate massage" }],
-      ["squirting", "Squirting", ["Squirt"], { label: "Squirting" }],
+      ["teasing", "Teasing", ["teasing", "tease"]],
+      ["strip_tease", "Strip tease", ["strip tease", "striptease", "strip"]],
+      ["lingerie_request", "Sexy lingerie", ["lingerie", "stockings", "heels"]],
+      ["dirty_talk", "Dirty talk", ["dirty talk", "talk dirty"]],
+      ["shower_together", "Sexy shower for 2", ["shower"]],
     ],
   ],
   [
     "Massage",
     [
-      ["massage", "Massage", ["Rub"], { label: "Massage" }],
-      ["sensual_massage", "Sensual massage", ["Sensual"], { label: "Sensual massage" }],
-      ["body_to_body", "Body-to-body", ["B2B", "body slide"]],
-      ["nuru_massage", "Nuru massage", ["Nuru"], { label: "Nuru" }],
-      ["tantric_massage", "Tantric massage", ["Tantra"], { label: "Tantric" }],
-      ["lingam_massage", "Lingam massage", ["Lingam"], { label: "Lingam" }],
-      ["massage_with_release", "Massage with release", ["HE", "happy ending"]],
-      [
-        "four_hands_massage",
-        "Four-hands massage",
-        ["4 hands", "duo massage"],
-        { label: "Four hands" },
-      ],
+      ["massage", "Massage", ["massage", "rub"]],
+      ["body_to_body", "Body slide", ["body slide", "B2B", "body to body"]],
+      ["massage_with_release", "Happy ending", ["happy ending", "HE"]],
+      ["prostate_massage", "Prostate massage", ["prostate", "P-spot"]],
     ],
   ],
   [
-    "Kink and fetish",
+    "Hands",
     [
-      ["kinky_fun", "Kinky fun", ["Kink", "kinky"], { label: "Kinky fun" }],
-      ["domination", "Domination", ["Dom", "domme", "femdom"], { label: "Domination" }],
-      ["submission", "Submission", ["Sub"], { label: "Submission" }],
-      ["light_bondage", "Light bondage", ["Restraints", "tie up"], { label: "Light bondage" }],
-      ["spanking", "Spanking", ["Spank"], { label: "Spanking" }],
-      ["slapping", "Slapping", ["Slap"], { label: "Slapping" }],
-      ["hair_pulling", "Hair pulling", ["Hair pull"], { label: "Hair pulling" }],
-      ["role_play", "Role play (adult scenarios)", ["RP"], { label: "Role play" }],
-      ["dirty_talk", "Dirty talk", ["Talk dirty"], { label: "Dirty talk" }],
-      ["foot_fetish", "Foot fetish", ["Feet", "foot worship"], { label: "Foot fetish" }],
-      ["golden_shower", "Golden shower", ["GS", "WS", "watersports"]],
-      ["fetish_wear", "Fetish wear", ["Latex", "leather", "PVC"], { label: "Fetish wear" }],
-      ["cross_dressing", "Cross-dressing", ["CD"]],
-      ["other_fetish", "Other fetish", [], { label: "Other fetish", note: "Describe it" }],
+      ["hand_relief", "HJ", ["HJ", "hand job", "handjob", "hand relief"]],
+      ["masturbation", "Masturbation", ["masturbation"]],
+      ["mutual_masturbation", "Mutual masturbation", ["mutual masturbation"]],
+      ["fisting", "Fisting", ["fisting"]],
     ],
   ],
   [
-    "Experience",
+    "Oral",
     [
-      ["gfe", "Girlfriend experience", ["GFE"]],
-      ["bfe", "Boyfriend experience", ["BFE"]],
-      ["pse", "Porn star experience", ["PSE"]],
-      ["slow_and_sensual", "Slow and sensual", ["Unrushed"], { label: "Slow and sensual" }],
-      ["strip_tease", "Strip tease", ["Strip"], { label: "Strip tease" }],
-      ["lap_dance", "Lap dance", ["Lap dance"], { label: "Lap dance" }],
-      ["lingerie_request", "Lingerie request", ["Stockings", "heels"], { label: "Lingerie" }],
-      ["costume_or_uniform", "Costume or uniform", ["Costume", "uniform"], { label: "Costume" }],
-      ["shower_together", "Shower together", ["Shower"], { label: "Shower together" }],
-      ["bath_or_spa", "Bath or spa together", ["Spa"], { label: "Bath or spa" }],
+      ["bj", "BJ", ["BJ", "blow job", "blowjob"]],
+      ["oral_with_protection", "CBJ", ["CBJ", "OWC", "covered oral"]],
+      ["oral_without_protection", "BBBJ", ["BBBJ", "OWO"], NO_PROTECTION],
+      ["natural_oral", "Natural oral", ["natural oral", "natural"], NO_PROTECTION],
+      ["sixty_nine", "Mutual French (oral)", ["69", "sixty-nine", "mutual French"]],
       [
-        "photos_or_filming",
-        "Photos or filming",
-        ["photos", "filming"],
-        { label: "Photos or filming", note: "Agreed in advance" },
+        "mutual_natural_oral",
+        "Mutual natural oral",
+        ["mutual natural", "natural 69"],
+        NO_PROTECTION,
       ],
+      ["gagging", "Gagging", ["gagging"]],
+      ["fire_and_ice", "Fire and ice (hot and cold BJ)", ["fire and ice", "hot and cold"]],
+      ["bls", "BLS", ["BLS", "ball licking"]],
+      ["tea_bagging", "Tea bagging", ["tea bagging", "teabagging"]],
+      ["oral_on_me", "DATY", ["DATY", "going down"]],
+    ],
+  ],
+  [
+    "Finishing",
+    [
+      ["oral_to_completion", "CIM", ["CIM", "BBBJTC"], NO_PROTECTION],
+      ["swallow", "CIMWS", ["CIMWS", "swallow"], NO_PROTECTION],
+      ["snowballing", "Snowballing", ["snowballing", "snowball"], NO_PROTECTION],
+      ["finish_on_body", "COB", ["COB"]],
+      ["finish_on_face", "COF", ["COF"]],
+      ["facial", "Facial", ["facial"]],
+      ["pearl_necklace", "Pearl necklace", ["pearl necklace"]],
+    ],
+  ],
+  [
+    "Full service",
+    [
+      ["full_service", "Full service", ["FS", "full service"]],
+      ["doggy_style", "Doggy style", ["doggy", "doggy style"]],
+      ["multiple_positions", "Multiple positions", ["multiple positions"]],
+      ["double_penetration", "DP", ["DP", "double penetration"]],
+      ["spanish", "Spanish", ["Spanish"]],
+      ["squirting", "Squirting", ["squirting", "squirt"]],
+    ],
+  ],
+  [
+    "Anal",
+    [
+      ["greek", "Greek", ["Greek", "A-level", "anal"]],
+      ["anal_play", "Anal play", ["anal play"]],
+      ["anal_play_on_me", "Anal play (on me)", []],
+      ["anal_play_on_you", "Anal play (on you)", []],
+      ["rimming", "Rimming", ["rimming", "rim"], NO_PROTECTION],
+      ["rimming_receive", "Rimming (on me)", [], NO_PROTECTION],
+      ["rimming_give", "Rimming (on you)", [], NO_PROTECTION],
+      ["atm", "ATM", ["ATM"], NO_PROTECTION],
+    ],
+  ],
+  [
+    "Toys and strap-on",
+    [
+      ["toys", "Toys", ["toys", "sex toys", "vibrator"]],
+      ["strap_on_on_me", "Strap-on (on me)", []],
+      ["strap_on", "Strap-on (on you)", ["pegging", "strap-on", "strap on"]],
+    ],
+  ],
+  [
+    "Role play",
+    [
+      ["role_play", "Role play", ["role play", "roleplay", "RP"]],
+      ["costume_or_uniform", "Costumes", ["costume", "costumes", "uniform"]],
+      ["milf", "MILF", ["MILF"]],
+    ],
+  ],
+  [
+    "Kink and BDSM",
+    [
+      ["bdsm", "BDSM", ["BDSM"]],
+      ["bondage", "Bondage", ["bondage", "tie up", "restraints"]],
+      ["spanking_on_me", "Spanking (on me)", ["spanking", "spank"]],
+      ["ball_busting", "Ball busting", ["ball busting", "ballbusting"]],
+      ["submission", "Submissive", ["submissive", "sub"]],
+    ],
+  ],
+  [
+    "Fetish",
+    [
+      ["fetish", "Fetish", ["fetish", "kink", "kinky"]],
+      ["foot_fetish", "Foot fetish", ["feet", "foot fetish", "foot worship"]],
+      ["cross_dressing", "Cross dressing", ["cross dressing", "crossdressing", "CD"]],
+      ["golden_shower", "GS", ["GS", "WS", "watersports", "golden shower"]],
+      ["gs_on_me", "GS (on me)", []],
+      ["gs_on_you", "GS (on you)", []],
+      ["brown_showers", "Brown showers", ["brown shower", "brown showers", "scat"]],
     ],
   ],
   [
     "Couples and groups",
     [
-      ["couples", "Couples", ["MF couple"], { label: "Couples" }],
-      ["duo", "Duo with another provider", ["Duo", "FFM"], { label: "Duo" }],
-      ["bi_duo", "Bi duo", ["Bi"], { label: "Bi duo" }],
-      ["threesome", "Threesome", ["MFM", "FFM", "3some"], { label: "Threesome" }],
+      ["couples", "Couples", ["couples", "couple"]],
+      ["bi_duo", "Bi twin (double)", ["bi twin", "bi double", "bi duo"]],
+      ["mff", "MFF", ["MFF"]],
+      ["ffm", "FFM", ["FFM"]],
+      ["mmf", "MMF", ["MMF"]],
+    ],
+  ],
+  [
+    "Time and company",
+    [
+      ["escort", "Escort", ["escort"]],
+      ["dinner_companion", "Dinner companion", ["dinner", "dinner date"]],
+      ["overnight", "Overnight", ["overnight"]],
+    ],
+  ],
+  [
+    "Filming and photos",
+    [
+      ["filming", "Filming", ["filming", "video"], { note: "Agreed in advance" }],
+      [
+        "photography",
+        "Photography",
+        ["photos", "photography", "pics"],
+        { note: "Agreed in advance" },
+      ],
     ],
   ],
 ];
-
-/** An acronym such as DFK or B2B: capitals and digits, two to six long. */
-const isAcronym = (w: string) => /^[A-Z0-9]{2,6}$/.test(w) && /[A-Z]/.test(w);
 
 export const SERVICE_LIST: readonly ListItem[] = CATEGORIES.flatMap(([category, rows]) =>
   rows.map(([key, name, words, opts]) => ({
@@ -170,7 +218,7 @@ export const SERVICE_LIST: readonly ListItem[] = CATEGORIES.flatMap(([category, 
     name,
     words,
     noProtection: opts?.flag ?? false,
-    label: opts?.label ?? words.find(isAcronym) ?? name,
+    label: name,
     ...(opts?.note ? { note: opts.note } : {}),
   })),
 );
@@ -181,28 +229,6 @@ const BY_KEY = new Map(SERVICE_LIST.map((i) => [i.key, i]));
 export function listItem(key: string): ListItem | undefined {
   return BY_KEY.get(key);
 }
-
-/** Names offered when building a service (scope 4.4.1). */
-export const SERVICE_NAMES: readonly string[] = [
-  "Standard",
-  "GFE",
-  "BFE",
-  "PSE",
-  "Incall",
-  "Outcall",
-  "Dinner date",
-  "Social date",
-  "Overnight",
-  "Weekend",
-  "Fly me to you",
-  "Travel companion",
-  "Couples booking",
-  "Duo",
-  "Non-sexual companionship",
-  "Video call",
-  "Phone call",
-  "Text chat",
-];
 
 /** Fee names offered on the Services screen (scope 4.4.1). */
 export const FEE_NAMES: readonly string[] = [
@@ -220,8 +246,6 @@ export const CLIENT_TYPES = [
   { key: "couples", label: "Couples" },
   { key: "trans_nb", label: "Trans and non-binary clients" },
   { key: "disability", label: "Clients with disability" },
-  { key: "first_timers", label: "First-timers" },
-  { key: "mature", label: "Mature clients" },
 ] as const;
 export type ClientType = (typeof CLIENT_TYPES)[number]["key"];
 

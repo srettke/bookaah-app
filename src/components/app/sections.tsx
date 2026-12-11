@@ -358,8 +358,8 @@ export function LinkSection({ profile, onDone, cta = "Save" }: SectionProps) {
       }}
     >
       <Field
-        label="Personal link (optional)"
-        hint="Sent to clients who want more info, e.g. your directory listing."
+        label="Profile link (optional)"
+        hint="For example, your directory listing. Your assistant uses it to reply for you, and sends it to clients who ask."
       >
         <input
           className={inputCls}

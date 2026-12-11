@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const inserts: { table: string; payload: unknown }[] = [];
@@ -49,28 +49,25 @@ const standard = {
       kind: "included",
       extra_price_cents: null,
     },
+  ],
+};
+const costumesIncluded = {
+  ...standard,
+  items: [
+    ...standard.items,
     {
-      id: "i2",
-      user_id: "u",
-      created_at: "",
-      service_id: "s1",
-      item_key: "oral_without_protection",
-      own_item_id: null,
-      kind: "extra",
-      extra_price_cents: 10000,
-    },
-    {
-      id: "i3",
+      id: "i4",
       user_id: "u",
       created_at: "",
       service_id: "s1",
       item_key: "costume_or_uniform",
       own_item_id: null,
-      kind: "extra",
-      extra_price_cents: 5000,
+      kind: "included",
+      extra_price_cents: null,
     },
   ],
 };
+let services = [standard];
 let periods: { start_date: string; end_date: string; location: string; state: string | null }[] =
   [];
 
@@ -82,7 +79,7 @@ vi.mock("@/hooks/use-app-data", async (load) => {
       data: [{ id: "c1", nickname: "Dave", phone: "+61400111222", blocked: false }],
     }),
     useServiceSetup: () => ({
-      services: [standard],
+      services,
       ownItems: [],
       fees: [
         {
@@ -106,7 +103,17 @@ vi.mock("@/hooks/use-app-data", async (load) => {
     }),
     useBookings: () => ({ data: [] }),
     useWorkPeriods: () => ({ data: periods }),
-    useProfile: () => ({ data: { id: "u", buffer_minutes: 0, home_state: "WA" } }),
+    useProfile: () => ({
+      data: {
+        id: "u",
+        buffer_minutes: 0,
+        home_state: "WA",
+        extras: [
+          { key: "oral_without_protection", price_cents: 10000 },
+          { key: "costume_or_uniform", price_cents: 5000 },
+        ],
+      },
+    }),
     useSave: () => async () => true,
   };
 });
@@ -126,6 +133,7 @@ const book = () => screen.getByRole("button", { name: /^Book/ });
 beforeEach(() => {
   inserts.length = 0;
   periods = [];
+  services = [standard];
 });
 
 describe("Adding a booking", () => {
@@ -135,6 +143,17 @@ describe("Adding a booking", () => {
     const [bbbj] = screen.getAllByRole("checkbox");
     act(() => void fireEvent.click(bbbj!));
     expect(book()).toHaveTextContent("$500");
+  });
+
+  it("offers the extras from the Extras box, less what the service includes", () => {
+    open();
+    expect(screen.getByText("BBBJ")).toBeInTheDocument();
+    expect(screen.getByText("Costumes")).toBeInTheDocument();
+    cleanup();
+    services = [costumesIncluded];
+    open();
+    expect(screen.getByText("BBBJ")).toBeInTheDocument();
+    expect(screen.queryByText("Costumes")).toBeNull();
   });
 
   it("uses the outcall price and ticks travel for an outcall", () => {

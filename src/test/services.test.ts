@@ -3,17 +3,23 @@ import { describe, expect, it } from "vitest";
 import { listItem, SERVICE_CATEGORIES, SERVICE_LIST } from "@/lib/service-list";
 import {
   allowedIn,
+  bookableExtras,
   bookingTotal,
   checkOwnItem,
   extraMinutes,
+  extrasJson,
   feeCost,
+  includedRefs,
   includedSummary,
   isOffered,
   itemLabel,
   matchItems,
   offerFor,
+  parseExtras,
   parseWhoISee,
+  parseWontSee,
   serviceWithExtras,
+  withWhoISee,
   type ServiceSetup,
 } from "@/lib/service-rules";
 import { bookingLine } from "@/lib/format";
@@ -22,24 +28,47 @@ const keys = (refs: ReturnType<typeof matchItems>) =>
   refs.map((r) => ("key" in r ? r.key : `own:${r.ownId}`)).sort();
 
 describe("the list of services and acronyms", () => {
-  it("has the scope's 60 items, each with its own key", () => {
-    expect(SERVICE_LIST).toHaveLength(60);
-    expect(new Set(SERVICE_LIST.map((i) => i.key)).size).toBe(60);
-    expect(SERVICE_CATEGORIES).toHaveLength(8);
+  it("has the 78 items Sam kept, each with its own key, in 15 groups", () => {
+    expect(SERVICE_LIST).toHaveLength(78);
+    expect(new Set(SERVICE_LIST.map((i) => i.key)).size).toBe(78);
+    expect(SERVICE_CATEGORIES).toHaveLength(15);
+    const names = SERVICE_LIST.map((i) => i.name);
+    for (const kept of [
+      "Kissing",
+      "DFK",
+      "BBBJ",
+      "Greek",
+      "Toys",
+      "MILF",
+      "Overnight",
+      "Filming",
+    ]) {
+      expect(names).toContain(kept);
+    }
+    for (const dropped of ["DT", "MSOG", "Tromboning", "Needle play", "GFE", "PSE"]) {
+      expect(names).not.toContain(dropped);
+    }
   });
-  it("flags the items without protection, as the scope's list does", () => {
+  it("flags the items without protection", () => {
     expect(
       SERVICE_LIST.filter((i) => i.noProtection)
         .map((i) => i.key)
         .sort(),
     ).toEqual([
-      "full_service_without_protection",
+      "atm",
+      "mutual_natural_oral",
+      "natural_oral",
       "oral_to_completion",
       "oral_without_protection",
+      "rimming",
       "rimming_give",
       "rimming_receive",
+      "snowballing",
       "swallow",
     ]);
+  });
+  it("keeps nothing that the blocked words would refuse", () => {
+    for (const i of SERVICE_LIST) expect(checkOwnItem(i.name, i.words.join(" ")).ok).toBe(true);
   });
   it("writes items the short way on cards", () => {
     expect(listItem("deep_french_kissing")?.label).toBe("DFK");
@@ -60,7 +89,7 @@ describe("matching what clients text (4.4.2)", () => {
     expect(keys(matchItems("can you trim your hair"))).toEqual([]);
   });
   it("returns every item a shared word could mean", () => {
-    expect(keys(matchItems("do you use toys"))).toEqual(["toys_on_me", "toys_on_you"]);
+    expect(keys(matchItems("any anal play?"))).toEqual(["anal_play", "greek"]);
   });
   it("matches the user's own items too", () => {
     const own = [{ id: "o1", name: "Sauna", words: "steam room", no_protection: false }];
@@ -75,7 +104,7 @@ describe("items users add themselves", () => {
     expect(checkOwnItem("  ")).toEqual({ ok: false, reason: "empty" });
   });
   it("flags anything matching an item without protection", () => {
-    expect(checkOwnItem("Bareback special")).toEqual({ ok: true, noProtection: true });
+    expect(checkOwnItem("Natural special")).toEqual({ ok: true, noProtection: true });
     expect(checkOwnItem("Sauna", "steam room")).toEqual({ ok: true, noProtection: false });
   });
 });
@@ -94,12 +123,6 @@ const standard: ServiceSetup = {
       own_item_id: null,
       kind: "included",
       extra_price_cents: null,
-    },
-    {
-      item_key: "oral_without_protection",
-      own_item_id: null,
-      kind: "extra",
-      extra_price_cents: 10000,
     },
   ],
 };
@@ -124,28 +147,29 @@ const gfe: ServiceSetup = {
       kind: "included",
       extra_price_cents: null,
     },
-    { item_key: "greek", own_item_id: null, kind: "extra", extra_price_cents: 20000 },
   ],
 };
+const extras = [
+  { ref: { key: "oral_without_protection" }, price_cents: 10000 },
+  { ref: { key: "greek" }, price_cents: 20000 },
+];
 
 describe("what's offered (4.4.2)", () => {
-  it("says which services include an item and which have it as an extra", () => {
-    const offer = offerFor({ key: "oral_without_protection" }, [standard, gfe]);
-    expect(offer).toEqual({
-      includedIn: ["GFE"],
-      extraIn: [{ service: "Standard", price_cents: 10000 }],
+  it("says which services include an item, and its price as an extra", () => {
+    const offer = offerFor({ key: "oral_without_protection" }, [standard, gfe], { extras });
+    expect(offer).toEqual({ includedIn: ["GFE"], extraPrice: 10000 });
+    expect(offerFor({ key: "greek" }, [standard, gfe], { extras })).toEqual({
+      includedIn: [],
+      extraPrice: 20000,
     });
   });
-  it("isn't offered when it's in no service", () => {
-    expect(isOffered(offerFor({ key: "massage" }, [standard, gfe]))).toBe(false);
+  it("isn't offered when it's in no service and isn't an extra", () => {
+    expect(isOffered(offerFor({ key: "massage" }, [standard, gfe], { extras }))).toBe(false);
   });
   it("switches off items without protection for bookings in the ACT", () => {
-    expect(
-      isOffered(offerFor({ key: "oral_without_protection" }, [standard, gfe], { state: "ACT" })),
-    ).toBe(false);
-    expect(
-      isOffered(offerFor({ key: "oral_without_protection" }, [standard, gfe], { state: "WA" })),
-    ).toBe(true);
+    const bbbj = { key: "oral_without_protection" };
+    expect(isOffered(offerFor(bbbj, [standard, gfe], { state: "ACT", extras }))).toBe(false);
+    expect(isOffered(offerFor(bbbj, [standard, gfe], { state: "WA", extras }))).toBe(true);
     expect(allowedIn(true, "ACT")).toBe(false);
     expect(allowedIn(false, "ACT")).toBe(true);
     expect(allowedIn(true, null)).toBe(true);
@@ -155,6 +179,51 @@ describe("what's offered (4.4.2)", () => {
     expect(summary.base).toBe("Standard");
     expect(summary.refs.map((r) => itemLabel(r, []))).toEqual(["BBBJ"]);
     expect(includedSummary(standard, [standard, gfe]).base).toBeNull();
+  });
+});
+
+describe("extras for every service", () => {
+  it("reads the extras saved on the profile, leaving out anything unreadable", () => {
+    expect(
+      parseExtras([
+        { key: "greek", price_cents: 20000 },
+        { ownId: "o1", price_cents: 5000 },
+        { price_cents: 100 },
+        { key: "toys", price_cents: -1 },
+      ]),
+    ).toEqual([
+      { ref: { key: "greek" }, price_cents: 20000 },
+      { ref: { ownId: "o1" }, price_cents: 5000 },
+    ]);
+    expect(parseExtras(null)).toEqual([]);
+    expect(extrasJson([{ ref: { key: "greek" }, price_cents: 20000 }])).toEqual([
+      { key: "greek", price_cents: 20000 },
+    ]);
+  });
+  it("leaves out items taken out of the list, and an extra saved twice", () => {
+    const old = {
+      ...standard,
+      items: [
+        ...standard.items,
+        { item_key: "lap_dance", own_item_id: null, kind: "included", extra_price_cents: null },
+      ],
+    };
+    expect(includedRefs(old)).toEqual([{ key: "light_kissing" }, { key: "deep_french_kissing" }]);
+    expect(
+      parseExtras([
+        { key: "lap_dance", price_cents: 100 },
+        { key: "greek", price_cents: 20000 },
+        { key: "greek", price_cents: 30000 },
+      ]),
+    ).toEqual([{ ref: { key: "greek" }, price_cents: 20000 }]);
+  });
+  it("offers a booking every extra its service doesn't already include", () => {
+    expect(bookableExtras(standard, extras).map((x) => x.ref)).toEqual([
+      { key: "oral_without_protection" },
+      { key: "greek" },
+    ]);
+    expect(bookableExtras(gfe, extras).map((x) => x.ref)).toEqual([{ key: "greek" }]);
+    expect(bookableExtras(undefined, extras)).toHaveLength(2);
   });
 });
 
@@ -202,8 +271,24 @@ describe("cards and settings", () => {
     expect(line).toBe("3:30–4:30 pm · Dave · Standard + BBBJ · 1 hr · Incall · $500");
   });
   it("sees everyone until a client type is switched off", () => {
-    expect(parseWhoISee({})).toMatchObject({ men: true, couples: true, mature: true });
+    expect(parseWhoISee({})).toEqual({
+      men: true,
+      women: true,
+      couples: true,
+      trans_nb: true,
+      disability: true,
+    });
     expect(parseWhoISee({ couples: false }).couples).toBe(false);
+  });
+  it("keeps 'I won't see' in the user's own words beside who they see", () => {
+    expect(parseWontSee({ couples: false, wont_see: "  under 25s " })).toBe("under 25s");
+    expect(parseWontSee({})).toBe("");
+    expect(parseWontSee(null)).toBe("");
+    expect(withWhoISee({ couples: false, wont_see: "under 25s" }, { men: false })).toEqual({
+      couples: false,
+      wont_see: "under 25s",
+      men: false,
+    });
   });
 });
 
@@ -212,7 +297,7 @@ describe("the picker's search", () => {
     const { searchList, searchOwn, blockedStatesText } = await import("@/lib/service-rules");
     expect(searchList("dfk").map((i) => i.key)).toEqual(["deep_french_kissing"]);
     expect(searchList("gre").map((i) => i.key)).toEqual(["greek"]);
-    expect(searchList("")).toHaveLength(60);
+    expect(searchList("")).toHaveLength(78);
     expect(
       searchOwn([{ id: "o1", name: "Sauna", words: "", no_protection: false }], "sau"),
     ).toHaveLength(1);

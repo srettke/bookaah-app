@@ -1,33 +1,32 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { SERVICE_KEYS, type OwnItem } from "@/hooks/use-app-data";
-import { SERVICE_NAMES } from "@/lib/service-list";
+import { durationLabel } from "@/lib/format";
+import { isServiceType, SERVICE_TYPES } from "@/lib/service-list";
 import {
   blockedStatesText,
   itemFlagged,
-  itemLabel,
   sameItem,
   type ItemRef,
   type ServiceSetup,
 } from "@/lib/service-rules";
 import { cn } from "@/lib/utils";
-import { ItemPicker } from "./item-picker";
-import {
-  copyParts,
-  money,
-  toCents,
-  type ItemDraft,
-  type PickKind,
-  type ServiceDraft,
-} from "./service-draft";
-import { BottomSheet, Btn, Field, inputCls, ToggleRow } from "./ui";
+import { ItemTicks } from "./item-ticks";
+import { money, toCents, type ServiceDraft } from "./service-draft";
+import { BottomSheet, Btn, inputCls } from "./ui";
 
-/** "Build a service" (scope 4.4): name, description, incall and outcall, lengths, included and extras. */
+const lengthName = (minutes: number) => (minutes === 60 ? "1 hour" : durationLabel(minutes));
+const filled = (v: string) => v.trim() !== "";
+const priceGrid = "grid grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2";
+
+/**
+ * Add or change a service (Services screen, Dec 2026): Standard, GFE or PSE first, then tick what
+ * it includes, then its incall and outcall prices for 15 min, 30 min and 1 hour. A price left
+ * empty isn't offered.
+ */
 export function ServiceBuilder({
   draft,
   onDraftChange,
@@ -43,18 +42,22 @@ export function ServiceBuilder({
 }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
-  const [picker, setPicker] = useState<PickKind | null>(null);
 
   const d = draft;
   const set = (patch: Partial<ServiceDraft>) => onDraftChange({ ...d, ...patch });
-  const included = d.items.filter((i) => i.kind === "included");
-  const extras = d.items.filter((i) => i.kind === "extra");
-  const flaggedIn = (list: ItemDraft[]) => list.some((i) => itemFlagged(i.ref, ownItems));
   const others = services.filter((s) => s.id !== d.id);
+  const taken = (name: string) => others.some((s) => s.name === name);
+  const picked = isServiceType(d.name);
+  const copiedFrom = d.id ? undefined : others.find((s) => s.id === d.copiedFrom);
+  const flagged = d.included.some((r) => itemFlagged(r, ownItems));
 
-  function pick(ref: ItemRef) {
-    if (!picker || d.items.some((i) => sameItem(i.ref, ref))) return;
-    set({ items: [...d.items, { ref, kind: picker, price: "" }] });
+  function tick(ref: ItemRef, on: boolean) {
+    const rest = d.included.filter((r) => !sameItem(r, ref));
+    set({ included: on ? [...rest, ref] : rest });
+  }
+
+  function price(i: number, kind: "incall" | "outcall", value: string) {
+    set({ prices: d.prices.map((p, j) => (j === i ? { ...p, [kind]: money(value) } : p)) });
   }
 
   async function refresh() {
@@ -62,35 +65,22 @@ export function ServiceBuilder({
   }
 
   async function submit() {
-    const name = d.name.trim().slice(0, 60);
-    if (!name) return void toast.error("Give the service a name.");
-    if (!d.incall && !d.outcall) return void toast.error("Choose incall, outcall or both.");
-    const lengths = d.lengths.filter((l) => l.minutes.trim());
-    if (lengths.length === 0) return void toast.error("Add at least one length and its price.");
-    const badLength = lengths.some(
-      (l) =>
-        !(Number(l.minutes) > 0) ||
-        (d.incall && !(l.incall.trim() && toCents(l.incall) >= 0)) ||
-        (d.outcall && !(l.outcall.trim() && toCents(l.outcall) >= 0)),
-    );
-    if (badLength) {
-      return void toast.error(
-        d.incall && d.outcall
-          ? "Each length needs minutes, an incall price and an outcall price."
-          : `Each length needs minutes and ${d.incall ? "an incall" : "an outcall"} price.`,
-      );
+    if (!picked) return void toast.error("Choose Standard, GFE or PSE.");
+    if (taken(d.name)) return void toast.error(`You already have a ${d.name} service.`);
+    const typed = d.prices.flatMap((p) => [p.incall, p.outcall]).filter(filled);
+    if (typed.some((v) => !(Number(v) >= 0))) {
+      return void toast.error("Prices can only be numbers.");
     }
-    if (extras.some((x) => !(x.price.trim() && toCents(x.price) >= 0))) {
-      return void toast.error("Give each extra its price.");
-    }
+    const lengths = d.prices.filter((p) => filled(p.incall) || filled(p.outcall));
+    if (lengths.length === 0) return void toast.error("Add at least one price.");
 
     setBusy(true);
     try {
       const row = {
-        name,
-        description: d.description.trim().slice(0, 500),
-        incall: d.incall,
-        outcall: d.outcall,
+        name: d.name,
+        description: d.description,
+        incall: lengths.some((p) => filled(p.incall)),
+        outcall: lengths.some((p) => filled(p.outcall)),
         copied_from: d.copiedFrom,
       };
       let id = d.id;
@@ -108,24 +98,24 @@ export function ServiceBuilder({
         () => supabase.from("service_lengths").delete().eq("service_id", serviceId),
         () =>
           supabase.from("service_lengths").insert(
-            lengths.map((l) => ({
+            lengths.map((p) => ({
               service_id: serviceId,
-              minutes: Math.round(Number(l.minutes)),
-              incall_price_cents: d.incall ? toCents(l.incall) : null,
-              outcall_price_cents: d.outcall ? toCents(l.outcall) : null,
+              minutes: p.minutes,
+              incall_price_cents: filled(p.incall) ? toCents(p.incall) : null,
+              outcall_price_cents: filled(p.outcall) ? toCents(p.outcall) : null,
             })),
           ),
         () => supabase.from("service_items").delete().eq("service_id", serviceId),
-        ...(d.items.length > 0
+        ...(d.included.length > 0
           ? [
               () =>
                 supabase.from("service_items").insert(
-                  d.items.map((i) => ({
+                  d.included.map((r) => ({
                     service_id: serviceId,
-                    item_key: "key" in i.ref ? i.ref.key : null,
-                    own_item_id: "ownId" in i.ref ? i.ref.ownId : null,
-                    kind: i.kind,
-                    extra_price_cents: i.kind === "extra" ? toCents(i.price) : null,
+                    item_key: "key" in r ? r.key : null,
+                    own_item_id: "ownId" in r ? r.ownId : null,
+                    kind: "included",
+                    extra_price_cents: null,
                   })),
                 ),
             ]
@@ -161,293 +151,107 @@ export function ServiceBuilder({
     onClose();
   }
 
-  const priceCols = [d.incall, d.outcall].filter(Boolean).length;
-  const lengthGrid =
-    priceCols === 2
-      ? "grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
-      : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]";
-  const flagNote = (
-    <p className="text-[14px] leading-snug font-bold text-(--bk-orange-deep)">
-      No protection: switched off for bookings in {blockedStatesText()}.
-    </p>
-  );
-
   return (
-    <>
-      <BottomSheet
-        open
-        onOpenChange={(o) => !o && onClose()}
-        title={d.name.trim() ? `Build a service · ${d.name.trim()}` : "Build a service"}
-      >
-        <Field label="Name">
-          <input
-            className={inputCls}
-            value={d.name}
-            maxLength={60}
-            placeholder="e.g. Standard"
-            onChange={(e) => set({ name: e.target.value })}
-          />
-        </Field>
-        <div className="-mt-2 flex flex-wrap gap-1.5" aria-label="Name suggestions">
-          {SERVICE_NAMES.map((n) => (
+    <BottomSheet
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={d.id ? `Change ${d.name}` : "Add a service"}
+    >
+      <section className="flex flex-col gap-2">
+        <span className="text-[16px] font-extrabold text-(--bk-plum)">Choose one</span>
+        <div className="grid grid-cols-3 gap-2">
+          {SERVICE_TYPES.map((t) => (
             <button
-              key={n}
+              key={t}
               type="button"
-              onClick={() => set({ name: n })}
+              aria-pressed={d.name === t}
+              disabled={taken(t)}
+              onClick={() => set({ name: t })}
               className={cn(
-                "rounded-full border px-3 py-1.5 text-[14px] font-bold",
-                d.name === n
-                  ? "border-(--bk-pink) bg-(--bk-pink-soft) text-(--bk-pink-deep)"
-                  : "border-(--bk-border-strong) text-(--bk-plum)",
+                "h-14 rounded-2xl border text-[18px] font-black disabled:opacity-40",
+                d.name === t
+                  ? "border-(--bk-pink) bg-(--bk-pink) text-(--bk-white)"
+                  : "border-(--bk-border-strong) bg-(--bk-white) text-(--bk-plum)",
               )}
             >
-              {n}
+              {t}
             </button>
           ))}
         </div>
-
-        <Field label="Description" hint="One line your AI uses to explain it.">
-          <input
-            className={inputCls}
-            value={d.description}
-            maxLength={500}
-            placeholder="e.g. Relaxed and affectionate, like a date"
-            onChange={(e) => set({ description: e.target.value })}
-          />
-        </Field>
-
-        {!d.id && others.length > 0 ? (
-          <div className="flex flex-col gap-2">
-            <span className="text-[16px] font-extrabold text-(--bk-plum)">
-              Copy from another service
-            </span>
-            <span className="-mt-1 text-[14px] text-(--bk-muted)">
-              Starts with its lengths, prices and items. Then add or remove.
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {others.map((s) => (
-                <Btn
-                  key={s.id}
-                  size="sm"
-                  variant={d.copiedFrom === s.id ? "primary" : "outline"}
-                  onClick={() => set({ copiedFrom: s.id, ...copyParts(s) })}
-                >
-                  {s.name}
-                </Btn>
-              ))}
-            </div>
-          </div>
+        {d.id && !picked ? (
+          <p className="text-[14px] leading-snug text-(--bk-muted)">
+            This service was called “{d.name}”. Choose which one it is now.
+          </p>
         ) : null}
+      </section>
 
-        <div>
-          <ToggleRow label="Incall" hint="Clients come to you.">
-            <Switch
-              checked={d.incall}
-              onCheckedChange={(v) => set({ incall: v })}
-              aria-label="Incall"
-            />
-          </ToggleRow>
-          <ToggleRow label="Outcall" hint="You go to them. The AI asks for an address.">
-            <Switch
-              checked={d.outcall}
-              onCheckedChange={(v) => set({ outcall: v })}
-              aria-label="Outcall"
-            />
-          </ToggleRow>
-        </div>
-
-        <section className="flex flex-col gap-2">
-          <span className="text-[16px] font-extrabold text-(--bk-plum)">Lengths and prices</span>
-          {priceCols > 0 ? (
-            <div
-              className={cn(
-                "grid items-center gap-2 text-[13px] font-bold text-(--bk-muted)",
-                lengthGrid,
-              )}
-            >
-              <span>Minutes</span>
-              {d.incall ? <span>Incall $</span> : null}
-              {d.outcall ? <span>Outcall $</span> : null}
-              <span className="w-11" />
-            </div>
-          ) : null}
-          {d.lengths.map((l, i) => (
-            <div key={i} className={cn("grid items-center gap-2", lengthGrid)}>
-              <input
-                className={inputCls}
-                inputMode="numeric"
-                aria-label="Minutes"
-                placeholder="60"
-                value={l.minutes}
-                onChange={(e) =>
-                  set({
-                    lengths: d.lengths.map((x, j) =>
-                      j === i ? { ...x, minutes: e.target.value.replace(/\D/g, "") } : x,
-                    ),
-                  })
-                }
-              />
-              {d.incall ? (
-                <input
-                  className={inputCls}
-                  inputMode="decimal"
-                  aria-label="Incall price in dollars"
-                  placeholder="$"
-                  value={l.incall}
-                  onChange={(e) =>
-                    set({
-                      lengths: d.lengths.map((x, j) =>
-                        j === i ? { ...x, incall: money(e.target.value) } : x,
-                      ),
-                    })
-                  }
-                />
-              ) : null}
-              {d.outcall ? (
-                <input
-                  className={inputCls}
-                  inputMode="decimal"
-                  aria-label="Outcall price in dollars"
-                  placeholder="$"
-                  value={l.outcall}
-                  onChange={(e) =>
-                    set({
-                      lengths: d.lengths.map((x, j) =>
-                        j === i ? { ...x, outcall: money(e.target.value) } : x,
-                      ),
-                    })
-                  }
-                />
-              ) : null}
-              <button
-                type="button"
-                aria-label="Remove this length"
-                className="grid size-11 place-items-center text-(--bk-muted)"
-                onClick={() => set({ lengths: d.lengths.filter((_, j) => j !== i) })}
-              >
-                <Trash2 className="size-5" />
-              </button>
-            </div>
-          ))}
-          <Btn
-            variant="outline"
-            size="md"
-            onClick={() =>
-              set({ lengths: [...d.lengths, { minutes: "", incall: "", outcall: "" }] })
-            }
-          >
-            <Plus className="size-4" /> Another length
-          </Btn>
-        </section>
-
-        <section className="flex flex-col gap-2">
-          <span className="text-[16px] font-extrabold text-(--bk-plum)">What’s included</span>
-          {included.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
-              {included.map((i) => {
-                const label = itemLabel(i.ref, ownItems);
-                const flagged = itemFlagged(i.ref, ownItems);
-                return (
-                  <span
-                    key={label + ("key" in i.ref ? i.ref.key : i.ref.ownId)}
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-full py-1.5 pr-1.5 pl-3 text-[15px] font-extrabold",
-                      flagged
-                        ? "bg-(--bk-red-soft) text-(--bk-orange-deep)"
-                        : "bg-(--bk-pink-soft) text-(--bk-pink-deep)",
-                    )}
-                  >
-                    {label}
-                    <button
-                      type="button"
-                      aria-label={`Remove ${label}`}
-                      className="grid size-6 place-items-center rounded-full"
-                      onClick={() => set({ items: d.items.filter((x) => !sameItem(x.ref, i.ref)) })}
-                    >
-                      <X className="size-4" />
-                    </button>
-                  </span>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="text-[15px] text-(--bk-muted)">
-              Nothing yet. Not added means not offered.
+      {picked ? (
+        <>
+          <section className="flex flex-col gap-1">
+            <h3 className="text-[20px] leading-tight font-black text-(--bk-plum)">
+              Select services for {d.name}
+            </h3>
+            <p className="pb-1 text-[15px] leading-snug text-(--bk-muted)">
+              {copiedFrom
+                ? `Everything ${copiedFrom.name} includes is ticked. Untick anything ${d.name} doesn’t include, and tick anything it adds.`
+                : "Tick everything that’s included."}
             </p>
-          )}
-          {flaggedIn(included) ? flagNote : null}
-          <Btn variant="soft" size="md" onClick={() => setPicker("included")}>
-            <Plus className="size-4" /> Add from list
-          </Btn>
-        </section>
+            <ItemTicks ticked={d.included} onTick={tick} ownItems={ownItems} />
+            {flagged ? (
+              <p className="pt-1 text-[14px] leading-snug font-bold text-(--bk-orange-deep)">
+                No protection: switched off for bookings in {blockedStatesText()}.
+              </p>
+            ) : null}
+          </section>
 
-        <section className="flex flex-col gap-2">
-          <span className="text-[16px] font-extrabold text-(--bk-plum)">Extras</span>
-          {extras.map((x) => {
-            const label = itemLabel(x.ref, ownItems);
-            return (
-              <div
-                key={"key" in x.ref ? x.ref.key : x.ref.ownId}
-                className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] items-center gap-2"
-              >
-                <span
-                  className={cn(
-                    "truncate text-[16px] font-extrabold",
-                    itemFlagged(x.ref, ownItems) ? "text-(--bk-orange-deep)" : "text-(--bk-ink)",
-                  )}
-                >
-                  {label}
+          <section className="flex flex-col gap-2">
+            <h3 className="text-[20px] leading-tight font-black text-(--bk-plum)">
+              Prices for {d.name}
+            </h3>
+            <p className="-mt-1 text-[15px] leading-snug text-(--bk-muted)">
+              Leave a box empty if you don’t offer it.
+            </p>
+            <div className={cn(priceGrid, "text-[13px] font-bold text-(--bk-muted)")}>
+              <span />
+              <span>Incall $</span>
+              <span>Outcall $</span>
+            </div>
+            {d.prices.map((p, i) => (
+              <div key={p.minutes} className={priceGrid}>
+                <span className="text-[16px] font-extrabold text-(--bk-ink)">
+                  {lengthName(p.minutes)}
                 </span>
                 <input
                   className={inputCls}
                   inputMode="decimal"
-                  aria-label={`${label} extra price in dollars`}
-                  placeholder="+ $"
-                  value={x.price}
-                  onChange={(e) =>
-                    set({
-                      items: d.items.map((y) =>
-                        sameItem(y.ref, x.ref) ? { ...y, price: money(e.target.value) } : y,
-                      ),
-                    })
-                  }
+                  placeholder="—"
+                  aria-label={`${lengthName(p.minutes)} incall price in dollars`}
+                  value={p.incall}
+                  onChange={(e) => price(i, "incall", e.target.value)}
                 />
-                <button
-                  type="button"
-                  aria-label={`Remove ${label}`}
-                  className="grid size-11 place-items-center text-(--bk-muted)"
-                  onClick={() => set({ items: d.items.filter((y) => !sameItem(y.ref, x.ref)) })}
-                >
-                  <Trash2 className="size-5" />
-                </button>
+                <input
+                  className={inputCls}
+                  inputMode="decimal"
+                  placeholder="—"
+                  aria-label={`${lengthName(p.minutes)} outcall price in dollars`}
+                  value={p.outcall}
+                  onChange={(e) => price(i, "outcall", e.target.value)}
+                />
               </div>
-            );
-          })}
-          {flaggedIn(extras) ? flagNote : null}
-          <Btn variant="soft" size="md" onClick={() => setPicker("extra")}>
-            <Plus className="size-4" /> Add an extra from list
-          </Btn>
-        </section>
+            ))}
+          </section>
 
-        <Btn disabled={busy} onClick={() => void submit()}>
-          Save service
+          <Btn disabled={busy} onClick={() => void submit()}>
+            Save {d.name}
+          </Btn>
+        </>
+      ) : null}
+
+      {d.id ? (
+        <Btn variant="danger" size="md" disabled={busy} onClick={() => void remove()}>
+          Remove {d.name}
         </Btn>
-        {d.id ? (
-          <Btn variant="danger" size="md" disabled={busy} onClick={() => void remove()}>
-            Remove service
-          </Btn>
-        ) : null}
-      </BottomSheet>
-
-      <ItemPicker
-        open={picker !== null}
-        onOpenChange={(o) => !o && setPicker(null)}
-        kind={picker ?? "included"}
-        onKindChange={setPicker}
-        chosen={d.items.map((i) => ({ ref: i.ref, kind: i.kind }))}
-        ownItems={ownItems}
-        onPick={pick}
-      />
-    </>
+      ) : null}
+    </BottomSheet>
   );
 }

@@ -93,7 +93,10 @@ function SettingsScreen() {
       <Group title="Safety" hint="Emergency contact and I’m Safe.">
         <SafetySection profile={profile} />
       </Group>
-      <Group title="Personal link" hint="Sent to clients who want more info.">
+      <Group
+        title="Profile link"
+        hint="Your assistant uses it to reply, and sends it to clients who ask."
+      >
         <LinkSection profile={profile} />
       </Group>
       <Group title="Billing" hint="Your number, credits and top-ups.">

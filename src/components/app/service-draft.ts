@@ -1,68 +1,56 @@
 import type { ServiceFull } from "@/hooks/use-app-data";
-import { refOf, type ItemRef, type ServiceSetup } from "@/lib/service-rules";
+import { SERVICE_MINUTES } from "@/lib/service-list";
+import { includedRefs, type ItemRef, type ServiceSetup } from "@/lib/service-rules";
 
-export type PickKind = "included" | "extra";
-
-export interface LengthDraft {
-  minutes: string;
+/** One length's prices as typed, in dollars. An empty box means it isn't offered. */
+export interface PriceDraft {
+  minutes: number;
   incall: string;
   outcall: string;
 }
-export interface ItemDraft {
-  ref: ItemRef;
-  kind: PickKind;
-  price: string;
-}
+
 export interface ServiceDraft {
   id: string | null;
+  /** Standard, GFE or PSE; empty until one is picked. */
   name: string;
+  /** Kept as it was: the builder no longer asks for one. */
   description: string;
-  incall: boolean;
-  outcall: boolean;
   copiedFrom: string | null;
-  lengths: LengthDraft[];
-  items: ItemDraft[];
+  prices: PriceDraft[];
+  included: ItemRef[];
 }
-
-export const blankService: ServiceDraft = {
-  id: null,
-  name: "",
-  description: "",
-  incall: true,
-  outcall: false,
-  copiedFrom: null,
-  lengths: [{ minutes: "60", incall: "", outcall: "" }],
-  items: [],
-};
 
 export const dollarsText = (cents: number | null) => (cents == null ? "" : String(cents / 100));
 export const toCents = (v: string) => Math.round(Number(v) * 100);
 export const money = (v: string) => v.replace(/[^\d.]/g, "");
 
-/** The parts of a service that "Copy from another service" carries over. */
-export function copyParts(
-  s: ServiceSetup,
-): Pick<ServiceDraft, "incall" | "outcall" | "lengths" | "items"> {
+/** 15 min, 30 min and 1 hour, plus any other length the service already has. */
+function priceRows(lengths: ServiceSetup["lengths"]): PriceDraft[] {
+  const minutes = [...new Set([...SERVICE_MINUTES, ...lengths.map((l) => l.minutes)])].sort(
+    (a, b) => a - b,
+  );
+  return minutes.map((m) => {
+    const l = lengths.find((x) => x.minutes === m);
+    return {
+      minutes: m,
+      incall: dollarsText(l?.incall_price_cents ?? null),
+      outcall: dollarsText(l?.outcall_price_cents ?? null),
+    };
+  });
+}
+
+/**
+ * A new service. "Add another service" starts with everything the last one includes, to add to
+ * or take from; the prices start empty.
+ */
+export function blankService(from?: ServiceSetup): ServiceDraft {
   return {
-    incall: s.incall,
-    outcall: s.outcall,
-    lengths: s.lengths.map((l) => ({
-      minutes: String(l.minutes),
-      incall: dollarsText(l.incall_price_cents),
-      outcall: dollarsText(l.outcall_price_cents),
-    })),
-    items: s.items.flatMap((i) => {
-      const ref = refOf(i);
-      return ref
-        ? [
-            {
-              ref,
-              kind: i.kind === "extra" ? "extra" : "included",
-              price: dollarsText(i.extra_price_cents),
-            } as ItemDraft,
-          ]
-        : [];
-    }),
+    id: null,
+    name: "",
+    description: "",
+    copiedFrom: from?.id ?? null,
+    prices: priceRows([]),
+    included: from ? includedRefs(from) : [],
   };
 }
 
@@ -72,6 +60,7 @@ export function draftFrom(s: ServiceFull): ServiceDraft {
     name: s.name,
     description: s.description,
     copiedFrom: s.copied_from,
-    ...copyParts(s),
+    prices: priceRows(s.lengths),
+    included: includedRefs(s),
   };
 }

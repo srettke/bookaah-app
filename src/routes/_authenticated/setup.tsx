@@ -2,13 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
 import bookaahLogo from "@/assets/bookaah-logo.png";
-import {
-  HoursSection,
-  LinkSection,
-  NamesSection,
-  SafetySection,
-  ToneSection,
-} from "@/components/app/sections";
+import { HoursSection, NamesSection, SafetySection, ToneSection } from "@/components/app/sections";
 import { ServicesEditor } from "@/components/app/services-editor";
 import { Btn } from "@/components/app/ui";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,11 +20,10 @@ const STEPS = [
   {
     n: 4,
     title: "Services",
-    blurb: "Build what you offer: what’s included, extras, lengths and prices.",
+    blurb: "Add your profile link, then build what you offer: what’s included, prices and extras.",
   },
   { n: 5, title: "Working hours", blurb: "When you take bookings. Change it any time." },
   { n: 6, title: "Safety", blurb: "Who should we text if you don’t check in on an outcall?" },
-  { n: 7, title: "Personal link", blurb: "Where to send clients who want more info." },
   { n: 8, title: "Pay and get your number", blurb: "Last step." },
 ] as const;
 
@@ -45,12 +38,19 @@ function Setup() {
   if (!profile) return <main className="p-6 font-nunito text-(--bk-muted)">Loading…</main>;
 
   const stepNo = Math.min(Math.max(profile.setup_step, 2), 8);
-  const step = STEPS.find((s) => s.n === stepNo) ?? STEPS[0];
+  // The profile link moved from step 7 to the top of Services, so anyone on 7 goes on to 8.
+  const index = Math.max(
+    0,
+    STEPS.findIndex((s) => s.n >= stepNo),
+  );
+  const step = STEPS[index] ?? STEPS[0];
+  const shownNo = index + 2;
+  const shownOf = STEPS.length + 1;
   const go = (n: number) =>
     void save(supabase.from("profiles").update({ setup_step: n }).eq("id", profile.id), [
       "profile",
     ]);
-  const next = () => go(stepNo + 1);
+  const next = () => go(STEPS[index + 1]?.n ?? step.n);
 
   async function finish() {
     if (!profile) return;
@@ -82,19 +82,19 @@ function Setup() {
         </div>
         <div className="flex flex-col gap-2">
           <span className="text-[15px] font-extrabold text-(--bk-pink-deep)">
-            Step {stepNo} of 8
+            Step {shownNo} of {shownOf}
           </span>
           <div
             role="progressbar"
             aria-valuemin={1}
-            aria-valuemax={8}
-            aria-valuenow={stepNo}
+            aria-valuemax={shownOf}
+            aria-valuenow={shownNo}
             aria-label="Setup progress"
             className="h-3 overflow-hidden rounded-full bg-(--bk-pink-soft)"
           >
             <div
               className="h-full rounded-full bg-(--bk-pink) transition-all"
-              style={{ width: `${(stepNo / 8) * 100}%` }}
+              style={{ width: `${(shownNo / shownOf) * 100}%` }}
             />
           </div>
         </div>
@@ -104,28 +104,25 @@ function Setup() {
             <p className="text-[17px] leading-snug text-(--bk-text)">{step.blurb}</p>
           </div>
 
-          {stepNo === 2 ? (
+          {step.n === 2 ? (
             <NamesSection key="2" profile={profile} onDone={next} cta="Save and continue" />
           ) : null}
-          {stepNo === 3 ? (
+          {step.n === 3 ? (
             <ToneSection key="3" profile={profile} onDone={next} cta="Save and continue" />
           ) : null}
-          {stepNo === 4 ? (
+          {step.n === 4 ? (
             <>
               <ServicesEditor />
               <Btn onClick={next}>Continue</Btn>
             </>
           ) : null}
-          {stepNo === 5 ? (
+          {step.n === 5 ? (
             <HoursSection key="5" profile={profile} onDone={next} cta="Save and continue" />
           ) : null}
-          {stepNo === 6 ? (
+          {step.n === 6 ? (
             <SafetySection key="6" profile={profile} onDone={next} cta="Save and continue" />
           ) : null}
-          {stepNo === 7 ? (
-            <LinkSection key="7" profile={profile} onDone={next} cta="Save and continue" />
-          ) : null}
-          {stepNo === 8 ? (
+          {step.n === 8 ? (
             <>
               <div className="flex flex-col gap-2 rounded-2xl bg-(--bk-tint) p-4 text-[16px] leading-snug text-(--bk-text)">
                 <p className="text-[22px] font-black text-(--bk-plum)">$200 today</p>
@@ -154,14 +151,14 @@ function Setup() {
           ) : null}
 
           <div className="grid grid-cols-2 gap-2">
-            {stepNo > 2 ? (
-              <Btn variant="outline" size="md" onClick={() => go(stepNo - 1)}>
+            {index > 0 ? (
+              <Btn variant="outline" size="md" onClick={() => go(STEPS[index - 1]?.n ?? step.n)}>
                 Back
               </Btn>
             ) : (
               <span />
             )}
-            {stepNo > 2 && stepNo < 8 && stepNo !== 4 ? (
+            {index > 0 && step.n !== 8 && step.n !== 4 ? (
               <Btn variant="outline" size="md" onClick={next}>
                 Skip for now
               </Btn>

@@ -462,6 +462,7 @@ export type Database = {
           working_name: string
           home_state: string | null
           who_i_see: NonNullable<Json>
+          extras: NonNullable<Json>
         }
         ComputedFields: never
         Insert: {
@@ -490,6 +491,7 @@ export type Database = {
           working_name?: string
           home_state?: string | null
           who_i_see?: NonNullable<Json>
+          extras?: NonNullable<Json>
         }
         Update: {
           ai_stops_after_booking?: boolean
@@ -517,6 +519,7 @@ export type Database = {
           working_name?: string
           home_state?: string | null
           who_i_see?: NonNullable<Json>
+          extras?: NonNullable<Json>
         }
         Relationships: []
       }

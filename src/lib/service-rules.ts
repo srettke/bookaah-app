@@ -46,6 +46,16 @@ export function refOf(i: ItemColumns): ItemRef | null {
   return null;
 }
 
+/** A string id for an item, for keys and lookups. */
+export const itemId = (r: ItemRef) => ("key" in r ? `k:${r.key}` : `o:${r.ownId}`);
+
+/** Where an item sits in the list, so saved lists keep the list's order. Own items come last. */
+export function listOrder(r: ItemRef): number {
+  if (!("key" in r)) return SERVICE_LIST.length;
+  const i = SERVICE_LIST.findIndex((x) => x.key === r.key);
+  return i === -1 ? SERVICE_LIST.length : i;
+}
+
 export function sameItem(a: ItemRef, b: ItemRef): boolean {
   return "key" in a ? "key" in b && a.key === b.key : "ownId" in b && a.ownId === b.ownId;
 }
@@ -168,38 +178,98 @@ export interface ServiceSetup {
   items: ServiceItemLike[];
 }
 
+/** An extra the user offers with any service, and its price (the Extras box). */
+export interface ExtraSetting {
+  ref: ItemRef;
+  price_cents: number;
+}
+
+const extraSchema = z.object({
+  key: z.string().min(1).max(60).optional(),
+  ownId: z.string().min(1).optional(),
+  price_cents: z.number().int().min(0),
+});
+
+/**
+ * The extras saved on the profile, as [{ key | ownId, price_cents }]. Anything unreadable, taken
+ * out of the list or there twice is left out.
+ */
+export function parseExtras(v: unknown): ExtraSetting[] {
+  if (!Array.isArray(v)) return [];
+  const out: ExtraSetting[] = [];
+  for (const entry of v) {
+    const r = extraSchema.safeParse(entry);
+    if (!r.success) continue;
+    const x = r.data;
+    const ref: ItemRef | null = x.key ? { key: x.key } : x.ownId ? { ownId: x.ownId } : null;
+    if (!stillListed(ref) || out.some((o) => sameItem(o.ref, ref))) continue;
+    out.push({ ref, price_cents: x.price_cents });
+  }
+  return out;
+}
+
+/** The extras as they are saved on the profile. */
+export function extrasJson(extras: readonly ExtraSetting[]) {
+  return extras.map((x) =>
+    "key" in x.ref
+      ? { key: x.ref.key, price_cents: x.price_cents }
+      : { ownId: x.ref.ownId, price_cents: x.price_cents },
+  );
+}
+
+/** Whether an item is still offered: the user's own items, and anything still in the list. */
+const stillListed = (r: ItemRef | null): r is ItemRef =>
+  r !== null && (!("key" in r) || listItem(r.key) !== undefined);
+
+/** The items a service includes. Items taken out of the list are left out. */
+export function includedRefs(s: Pick<ServiceSetup, "items">): ItemRef[] {
+  return s.items
+    .filter((i) => i.kind === "included")
+    .map(refOf)
+    .filter(stillListed);
+}
+
+/** The extras a booking of this service can add: all of them, less what the service includes. */
+export function bookableExtras(
+  service: Pick<ServiceSetup, "items"> | undefined,
+  extras: readonly ExtraSetting[],
+): ExtraSetting[] {
+  if (!service) return [...extras];
+  const included = includedRefs(service);
+  return extras.filter((x) => !included.some((r) => sameItem(r, x.ref)));
+}
+
 export interface Offer {
   includedIn: string[];
-  extraIn: { service: string; price_cents: number }[];
+  /** The extra's price, or null when it isn't offered as an extra. */
+  extraPrice: number | null;
 }
 
 /**
- * What the AI can say about an item (scope 4.4.2): which services include it, and which have it
- * as an extra and at what price. Nothing in either list means it isn't offered, which is also the
- * answer for an item without protection in a state where that's an offence.
+ * What the AI can say about an item (scope 4.4.2): which services include it, and whether it's an
+ * extra and at what price. Neither means it isn't offered, which is also the answer for an item
+ * without protection in a state where that's an offence.
  */
 export function offerFor(
   ref: ItemRef,
   services: readonly ServiceSetup[],
-  opts: { state?: AuState | null; own?: readonly OwnItemLike[] } = {},
+  opts: {
+    state?: AuState | null;
+    own?: readonly OwnItemLike[];
+    extras?: readonly ExtraSetting[];
+  } = {},
 ): Offer {
-  const none: Offer = { includedIn: [], extraIn: [] };
-  if (!allowedIn(itemFlagged(ref, opts.own ?? []), opts.state)) return none;
-  const offer: Offer = { includedIn: [], extraIn: [] };
-  for (const s of services) {
-    const row = s.items.find((i) => {
-      const r = refOf(i);
-      return r !== null && sameItem(r, ref);
-    });
-    if (!row) continue;
-    if (row.kind === "extra")
-      offer.extraIn.push({ service: s.name, price_cents: row.extra_price_cents ?? 0 });
-    else offer.includedIn.push(s.name);
+  if (!allowedIn(itemFlagged(ref, opts.own ?? []), opts.state)) {
+    return { includedIn: [], extraPrice: null };
   }
-  return offer;
+  const includedIn = services
+    .filter((s) => includedRefs(s).some((r) => sameItem(r, ref)))
+    .map((s) => s.name);
+  const extra = (opts.extras ?? []).find((x) => sameItem(x.ref, ref));
+  return { includedIn, extraPrice: extra ? extra.price_cents : null };
 }
 
-export const isOffered = (o: Offer) => o.includedIn.length > 0 || o.extraIn.length > 0;
+export const isOffered = (o: Offer) => o.includedIn.length > 0 || o.extraPrice !== null;
 
 /**
  * What a service card lists as included. When a service includes everything the service it was
@@ -209,26 +279,37 @@ export function includedSummary(
   service: ServiceSetup,
   all: readonly ServiceSetup[],
 ): { base: string | null; refs: ItemRef[] } {
-  const included = (s: ServiceSetup) =>
-    s.items
-      .filter((i) => i.kind === "included")
-      .map(refOf)
-      .filter((r): r is ItemRef => r !== null);
-  const mine = included(service);
+  const mine = includedRefs(service);
   const parent = all.find((s) => s.id === service.copied_from);
-  const theirs = parent ? included(parent) : [];
+  const theirs = parent ? includedRefs(parent) : [];
   if (!parent || theirs.length === 0 || !theirs.every((t) => mine.some((m) => sameItem(m, t)))) {
     return { base: null, refs: mine };
   }
   return { base: parent.name, refs: mine.filter((m) => !theirs.some((t) => sameItem(m, t))) };
 }
 
+const asObject = (v: unknown) =>
+  (v && typeof v === "object" && !Array.isArray(v) ? v : {}) as Record<string, unknown>;
+
 /** Who the provider sees, on until switched off (scope 4.4). */
 export function parseWhoISee(v: unknown): Record<ClientType, boolean> {
-  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const o = asObject(v);
   const out = {} as Record<ClientType, boolean>;
   for (const t of CLIENT_TYPES) out[t.key] = o[t.key] !== false;
   return out;
+}
+
+export const WONT_SEE_MAX = 300;
+
+/** "I won't see": the provider's own words, kept with who they see. The AI says no without a reason. */
+export function parseWontSee(v: unknown): string {
+  const text = asObject(v)["wont_see"];
+  return typeof text === "string" ? text.trim().slice(0, WONT_SEE_MAX) : "";
+}
+
+/** Who I see with one change, keeping everything else saved there. */
+export function withWhoISee(v: unknown, patch: Record<string, boolean | string>) {
+  return { ...asObject(v), ...patch };
 }
 
 const chosenSchema = z.array(z.object({ name: z.string(), price_cents: z.number() }));
