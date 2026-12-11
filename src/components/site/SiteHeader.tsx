@@ -40,14 +40,18 @@ export function SiteHeader() {
             style={{ height: "40px", width: "176px", objectFit: "contain" }}
           />
         </a>
+        {/* One line on every phone: the gaps and text shrink a little on small screens. */}
         <nav
           aria-label="Main"
           style={{
             display: "flex",
-            flexWrap: "wrap",
+            flexWrap: "nowrap",
             alignItems: "center",
-            gap: "4px 26px",
-            fontSize: "16px",
+            gap: "4px clamp(10px, 3.2vw, 26px)",
+            maxWidth: "100%",
+            overflowX: "auto",
+            whiteSpace: "nowrap",
+            fontSize: "clamp(14px, 4.1vw, 16px)",
             fontWeight: "700",
           }}
         >
@@ -62,9 +66,6 @@ export function SiteHeader() {
           </a>
           <a href="#pricing" style={{ color: "var(--bk-plum)", padding: "10px 0" }}>
             Pricing
-          </a>
-          <a href="#faq" style={{ color: "var(--bk-plum)", padding: "10px 0" }}>
-            FAQ
           </a>
         </nav>
         <SessionLink />

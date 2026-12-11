@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { listenForInstallPrompt } from "@/lib/install";
 
 function NotFoundComponent() {
   return (
@@ -146,6 +147,9 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+
+  // Chrome offers its "install app" prompt once per page load, often before the app is opened.
+  useEffect(() => listenForInstallPrompt(), []);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {

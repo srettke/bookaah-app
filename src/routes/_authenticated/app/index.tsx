@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { BookingCard } from "@/components/app/booking-card";
+import { HomeScreenReminder, NotificationsNudge } from "@/components/app/install-guide";
 import { BookingSheet } from "@/components/app/booking-sheet";
 import { SafetyPanel } from "@/components/app/safety-panel";
 import { BottomSheet, Btn, Field, inputCls, PageTitle, Panel } from "@/components/app/ui";
@@ -19,6 +20,7 @@ import {
   useActivateNumber,
   type Profile,
 } from "@/hooks/use-app-data";
+import { useInstallGuide } from "@/hooks/use-install";
 import { useNow } from "@/hooks/use-now";
 import {
   assistantOn,
@@ -30,6 +32,7 @@ import {
 import { bookingNeeds } from "@/lib/booking-rules";
 import { creditWarning } from "@/lib/credits";
 import { dayKey } from "@/lib/format";
+import { installPlatform } from "@/lib/install";
 import { formatPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
@@ -188,6 +191,7 @@ function HomeScreen() {
   const [gettingNumber, setGettingNumber] = useState(false);
   const activateNumber = useActivateNumber();
   const now = useNow();
+  const install = useInstallGuide();
 
   const today = dayKey(new Date());
   const live = (bookings ?? []).slice().sort((a, b) => a.starts_at.localeCompare(b.starts_at));
@@ -220,6 +224,11 @@ function HomeScreen() {
   return (
     <>
       <PageTitle title={profile?.working_name ? `Hi ${profile.working_name}` : "Home"} />
+
+      {!install.done && installPlatform() !== "desktop" ? (
+        <HomeScreenReminder onShow={install.open} />
+      ) : null}
+      {installPlatform() === "installed" ? <NotificationsNudge /> : null}
 
       <SafetyPanel
         bookings={live}

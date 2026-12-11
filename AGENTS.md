@@ -88,6 +88,12 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 - The installable app is `public/manifest.webmanifest` plus `public/sw.js`, a service worker that
   only shows push notifications, sets the number on the app icon and opens the tapped screen. It
   caches nothing. Why: offline was not asked for, and notifications need a service worker.
+- Straight after setup, before the welcome tour, the app shows how to put Bookaah on the Home
+  Screen for the phone in hand (`src/components/app/install-guide.tsx`, platform rules in
+  `src/lib/install.ts`), and opens it each time Bookaah is opened in a browser until they say it's
+  done; Home keeps a reminder, and the Home Screen app asks once to turn notifications on. Why:
+  notifications and the icon's number only work from the Home Screen (owner's request, 12 Dec
+  2026).
 - Notifications (scope 14) are Web Push: VAPID signing and RFC 8291 encryption in plain WebCrypto
   (`src/lib/web-push.ts`, tested against the RFC's example), sending in `src/lib/push.server.ts`
   (subscriptions a push service calls gone are deleted), server fns in `src/lib/push.functions.ts`,

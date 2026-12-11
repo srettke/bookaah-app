@@ -1,6 +1,7 @@
 import { Btn, Choice, ToggleRow } from "@/components/app/ui";
 import { Switch } from "@/components/ui/switch";
 import { useSave, type Profile } from "@/hooks/use-app-data";
+import { useInstallGuide } from "@/hooks/use-install";
 import { usePush, type PushState } from "@/hooks/use-push";
 import { supabase } from "@/integrations/supabase/client";
 import { NOTIFY_PREVIEWS, parsePreview, type NotifyPreview } from "@/lib/notify";
@@ -27,6 +28,7 @@ const HELP: Partial<Record<PushState, string[]>> = {
 export function NotificationsSection({ profile }: { profile: Profile }) {
   const push = usePush();
   const save = useSave();
+  const install = useInstallGuide();
   const preview = parsePreview(profile.notify_preview);
   const help = HELP[push.state];
 
@@ -37,6 +39,11 @@ export function NotificationsSection({ profile }: { profile: Profile }) {
           {help.map((line) => (
             <p key={line}>{line}</p>
           ))}
+          {push.state === "install-first" ? (
+            <Btn size="md" className="mt-2 self-start" onClick={install.open}>
+              Show me how
+            </Btn>
+          ) : null}
         </div>
       ) : (
         <ToggleRow

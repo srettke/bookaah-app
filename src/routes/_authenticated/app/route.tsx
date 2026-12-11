@@ -7,12 +7,20 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 import { CalendarDays, Home, ListChecks, MessageCircle, Settings, Users } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { InstallGuide } from "@/components/app/install-guide";
 import { WelcomeTour } from "@/components/app/welcome-tour";
 import { useBadgeCount, useProfile, useSave, useUnreadTexts } from "@/hooks/use-app-data";
+import { InstallContext } from "@/hooks/use-install";
 import { TourContext } from "@/hooks/use-tour";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  homeScreenDone,
+  markHomeScreenDone,
+  markHomeScreenLater,
+  shouldOpenInstallGuide,
+} from "@/lib/install";
 import { pushSupport, SERVICE_WORKER_URL, showBadge } from "@/lib/push-support";
 import type { TourTab } from "@/lib/tour";
 import { cn } from "@/lib/utils";
@@ -43,8 +51,21 @@ function AppShell() {
   const [again, setAgain] = useState(false);
   const [finished, setFinished] = useState(false);
   const [lit, setLit] = useState<TourTab | null>(null);
-  // Shown once when setup is finished, and again whenever they ask for it in Settings.
-  const touring = again || (!!profile && !profile.tour_done_at && !finished);
+  // The Home Screen guide comes first: straight after setup, and each time Bookaah is opened in a
+  // browser until it's on the Home Screen. It's checked once the app is on screen.
+  const [guideChecked, setGuideChecked] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [homeDone, setHomeDone] = useState(true);
+  useEffect(() => {
+    setHomeDone(homeScreenDone());
+    setGuideOpen(shouldOpenInstallGuide());
+    setGuideChecked(true);
+  }, []);
+  const openGuide = useCallback(() => setGuideOpen(true), []);
+  const install = useMemo(() => ({ done: homeDone, open: openGuide }), [homeDone, openGuide]);
+  // The tour shows once when setup is finished, and again whenever they ask for it in Settings.
+  const touring =
+    guideChecked && !guideOpen && (again || (!!profile && !profile.tour_done_at && !finished));
   const startTour = useCallback(() => setAgain(true), []);
   const { data: badge } = useBadgeCount();
   const { data: unread } = useUnreadTexts();
@@ -68,6 +89,14 @@ function AppShell() {
     return () => navigator.serviceWorker.removeEventListener("message", open);
   }, [router]);
 
+  function closeGuide(how: "done" | "later") {
+    if (how === "done") {
+      markHomeScreenDone();
+      setHomeDone(true);
+    } else markHomeScreenLater();
+    setGuideOpen(false);
+  }
+
   function showTab(tab: TourTab | null) {
     setLit(tab);
     if (tab) void navigate({ to: tab });
@@ -90,48 +119,53 @@ function AppShell() {
   }
 
   return (
-    <TourContext.Provider value={startTour}>
-      <div className="min-h-dvh bg-(--bk-tint) font-nunito text-(--bk-ink)">
-        <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-28">
-          <Outlet />
-        </main>
-        <nav
-          aria-label="App"
-          className={cn(
-            "fixed inset-x-0 bottom-0 border-t border-(--bk-border) bg-(--bk-white) pb-[env(safe-area-inset-bottom)]",
-            // During the tour the tab bar sits above the dimmed screen, with the tab being explained lit up.
-            touring ? "pointer-events-none z-[60]" : "z-40",
-          )}
-        >
-          <div className="mx-auto grid w-full max-w-xl grid-cols-6 gap-0.5 px-0.5">
-            {TABS.map((t) => (
-              <Link
-                key={t.to}
-                to={t.to}
-                activeOptions={{ exact: t.exact }}
-                className={cn(
-                  "flex h-16 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl text-(--bk-muted) transition data-[status=active]:text-(--bk-pink)",
-                  touring && lit && (lit === t.to ? "bg-(--bk-pink-soft)" : "opacity-30"),
-                )}
-              >
-                <span className="relative">
-                  <t.icon className="size-6" aria-hidden="true" />
-                  {t.to === "/app/messages" && unreadTexts > 0 ? (
-                    <span className="absolute -top-1.5 -right-2.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-(--bk-red) px-1 text-[11px] leading-none font-black text-(--bk-white)">
-                      {unreadTexts > 99 ? "99+" : unreadTexts}
-                      <span className="sr-only"> unread</span>
-                    </span>
-                  ) : null}
-                </span>
-                <span className="max-w-full truncate text-[11.5px] font-extrabold">{t.label}</span>
-              </Link>
-            ))}
-          </div>
-        </nav>
-        {touring ? (
-          <WelcomeTour name={profile?.working_name ?? ""} onTab={showTab} onFinish={endTour} />
-        ) : null}
-      </div>
-    </TourContext.Provider>
+    <InstallContext.Provider value={install}>
+      <TourContext.Provider value={startTour}>
+        <div className="min-h-dvh bg-(--bk-tint) font-nunito text-(--bk-ink)">
+          <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-28">
+            <Outlet />
+          </main>
+          <nav
+            aria-label="App"
+            className={cn(
+              "fixed inset-x-0 bottom-0 border-t border-(--bk-border) bg-(--bk-white) pb-[env(safe-area-inset-bottom)]",
+              // During the tour the tab bar sits above the dimmed screen, with the tab being explained lit up.
+              touring ? "pointer-events-none z-[60]" : "z-40",
+            )}
+          >
+            <div className="mx-auto grid w-full max-w-xl grid-cols-6 gap-0.5 px-0.5">
+              {TABS.map((t) => (
+                <Link
+                  key={t.to}
+                  to={t.to}
+                  activeOptions={{ exact: t.exact }}
+                  className={cn(
+                    "flex h-16 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl text-(--bk-muted) transition data-[status=active]:text-(--bk-pink)",
+                    touring && lit && (lit === t.to ? "bg-(--bk-pink-soft)" : "opacity-30"),
+                  )}
+                >
+                  <span className="relative">
+                    <t.icon className="size-6" aria-hidden="true" />
+                    {t.to === "/app/messages" && unreadTexts > 0 ? (
+                      <span className="absolute -top-1.5 -right-2.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-(--bk-red) px-1 text-[11px] leading-none font-black text-(--bk-white)">
+                        {unreadTexts > 99 ? "99+" : unreadTexts}
+                        <span className="sr-only"> unread</span>
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="max-w-full truncate text-[11.5px] font-extrabold">
+                    {t.label}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </nav>
+          {touring ? (
+            <WelcomeTour name={profile?.working_name ?? ""} onTab={showTab} onFinish={endTour} />
+          ) : null}
+          {guideOpen ? <InstallGuide onClose={closeGuide} /> : null}
+        </div>
+      </TourContext.Provider>
+    </InstallContext.Provider>
   );
 }
