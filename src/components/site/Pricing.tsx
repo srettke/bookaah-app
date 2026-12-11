@@ -1,0 +1,251 @@
+import { Link } from "@tanstack/react-router";
+export function Pricing() {
+  return (
+    <section id="pricing" style={{ padding: "72px 24px" }}>
+      <div
+        style={{
+          maxWidth: "1160px",
+          margin: "0 auto",
+          display: "flex",
+          flexDirection: "column",
+          gap: "36px",
+          alignItems: "center",
+        }}
+      >
+        <div
+          style={{
+            textAlign: "center",
+            display: "flex",
+            flexDirection: "column",
+            gap: "12px",
+            alignItems: "center",
+          }}
+        >
+          <h2
+            style={{
+              margin: "0",
+              fontSize: "clamp(32px, 4.2vw, 52px)",
+              lineHeight: "1.08",
+              fontWeight: "900",
+              letterSpacing: "-0.01em",
+              color: "var(--bk-plum)",
+            }}
+          >
+            One booking pays for the week.
+          </h2>
+          <p style={{ margin: "0", fontSize: "19px", lineHeight: "1.5", color: "var(--bk-text)" }}>
+            No commission. No percentages. No surprises.
+          </p>
+        </div>
+        <div
+          style={{
+            width: "100%",
+            maxWidth: "540px",
+            boxSizing: "border-box",
+            padding: "30px",
+            borderRadius: "28px",
+            border: "3px solid var(--bk-pink)",
+            boxShadow: "0 24px 60px rgba(214,0,138,0.12)",
+            display: "flex",
+            flexDirection: "column",
+            gap: "22px",
+          }}
+        >
+          <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+            <span style={{ fontSize: "18px", fontWeight: "900", color: "var(--bk-pink)" }}>
+              Bookaah
+            </span>
+            <span
+              style={{
+                display: "flex",
+                alignItems: "baseline",
+                gap: "6px",
+                color: "var(--bk-plum)",
+              }}
+            >
+              <span
+                style={{
+                  fontSize: "72px",
+                  lineHeight: "1",
+                  fontWeight: "900",
+                  letterSpacing: "-0.02em",
+                }}
+              >
+                $100
+              </span>
+              <span style={{ fontSize: "22px", fontWeight: "800" }}>/ week</span>
+            </span>
+            <span style={{ fontSize: "18px", fontWeight: "800", color: "var(--bk-text)" }}>
+              1,000 messages included
+            </span>
+          </div>
+          <ul
+            style={{
+              listStyle: "none",
+              margin: "0",
+              padding: "0",
+              display: "flex",
+              flexDirection: "column",
+              gap: "10px",
+              fontSize: "17px",
+              lineHeight: "1.4",
+            }}
+          >
+            <li style={{ display: "flex", gap: "10px" }}>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{ stroke: "var(--bk-pink)", flex: "none", marginTop: "1px" }}
+              >
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+              Your own Australian work number
+            </li>
+            <li style={{ display: "flex", gap: "10px" }}>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{ stroke: "var(--bk-pink)", flex: "none", marginTop: "1px" }}
+              >
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+              AI assistant that texts like you
+            </li>
+            <li style={{ display: "flex", gap: "10px" }}>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{ stroke: "var(--bk-pink)", flex: "none", marginTop: "1px" }}
+              >
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+              Calendar, reminders and client records
+            </li>
+            <li style={{ display: "flex", gap: "10px" }}>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{ stroke: "var(--bk-pink)", flex: "none", marginTop: "1px" }}
+              >
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+              Shared traffic lights and deposit rules
+            </li>
+            <li style={{ display: "flex", gap: "10px" }}>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{ stroke: "var(--bk-pink)", flex: "none", marginTop: "1px" }}
+              >
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+              Bulk texts with automatic opt-out
+            </li>
+            <li style={{ display: "flex", gap: "10px" }}>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{ stroke: "var(--bk-pink)", flex: "none", marginTop: "1px" }}
+              >
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+              I'm Safe check-ins and panic button
+            </li>
+            <li
+              style={{ display: "flex", gap: "10px", fontWeight: "800", color: "var(--bk-plum)" }}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{ stroke: "var(--bk-pink)", flex: "none", marginTop: "1px" }}
+              >
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+              0% of your bookings. Ever.
+            </li>
+          </ul>
+          <p
+            style={{
+              margin: "0",
+              padding: "14px 16px",
+              borderRadius: "14px",
+              background: "var(--bk-tint)",
+              fontSize: "16px",
+              lineHeight: "1.45",
+              color: "var(--bk-ink)",
+            }}
+          >
+            {"Plus a one-off "}
+            <strong>$100</strong>
+            {" to set up your number. "}
+            <strong>$200 to get started.</strong>
+          </p>
+          <Link
+            to="/auth"
+            search={{ mode: "signup" }}
+            style={{
+              height: "58px",
+              borderRadius: "16px",
+              background: "var(--bk-pink)",
+              color: "var(--bk-white)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: "19px",
+              fontWeight: "900",
+            }}
+          >
+            Get your number
+          </Link>
+          <p style={{ margin: "0", fontSize: "14px", lineHeight: "1.5", color: "var(--bk-muted)" }}>
+            Prices in AUD, including GST. Your week ends at 1,000 messages or 7 days, whichever
+            comes first, and unused messages don't roll over. Top up $100 any time for another 1,000
+            and a fresh 7 days. A text over 160 characters counts as two.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
