@@ -1,0 +1,47 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { readInbound, sha256Hex, signatureOk } from "@/lib/replies";
+
+/** Mobile Message calls this when someone texts a Bookaah number. Only signed calls are accepted. */
+export const Route = createFileRoute("/api/public/mobile-message/inbound")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const secret = process.env["MOBILE_MESSAGE_WEBHOOK_SECRET"];
+        if (!secret) return new Response("Not set up", { status: 503 });
+
+        const raw = await request.text();
+        const ok = await signatureOk(
+          secret,
+          request.headers.get("x-mm-timestamp") ?? "",
+          raw,
+          request.headers.get("x-mm-signature") ?? "",
+          Date.now(),
+        );
+        if (!ok) return new Response("Invalid signature", { status: 401 });
+
+        let payload: unknown = null;
+        try {
+          payload = JSON.parse(raw);
+        } catch {
+          return new Response("ok");
+        }
+        const text = readInbound(payload);
+        if (!text) return new Response("ok");
+
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { error } = await supabaseAdmin.rpc("receive_text", {
+          p_to: text.to,
+          p_from: text.from,
+          p_body: text.body,
+          p_ref: await sha256Hex(text.key),
+          p_stop: text.stop,
+        });
+        if (error) {
+          console.error("Inbound text not saved", error.message);
+          return new Response("Try again", { status: 500 });
+        }
+        return new Response("ok");
+      },
+    },
+  },
+});
