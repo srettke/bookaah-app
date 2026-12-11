@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, CalendarPlus, Pencil, Send } from "lucide-react";
 
+import { AddToText } from "@/components/app/add-to-text";
 import { BookingSheet } from "@/components/app/booking-sheet";
 import { areaCls, BottomSheet, Btn, Dot, Field, inputCls, Panel, Tag } from "@/components/app/ui";
 import { Switch } from "@/components/ui/switch";
@@ -44,6 +45,7 @@ function Conversation() {
   const [busy, setBusy] = useState(false);
   const [naming, setNaming] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
 
   const client = clients?.find((c) => c.id === clientId);
   useEffect(() => {
@@ -227,6 +229,7 @@ function Conversation() {
       <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] flex flex-col gap-1.5 rounded-3xl border border-(--bk-border) bg-(--bk-white) p-2.5">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
           <textarea
+            ref={box}
             className={cn(areaCls, "resize-none border-0 bg-transparent px-2")}
             rows={2}
             aria-label="Your message"
@@ -246,19 +249,27 @@ function Conversation() {
             <Send className="size-5" />
           </button>
         </div>
-        {full ? (
-          <span
-            className={cn(
-              "px-2 text-[13px] font-bold",
-              credits > 1 ? "text-(--bk-orange-deep)" : "text-(--bk-muted)",
-            )}
-          >
-            {full.length}/{limit * Math.max(credits, 1)} · {credits}{" "}
-            {credits === 1 ? "credit" : "credits"}
-            {hasEmoji(full) ? " · an emoji cuts each credit to 70 characters" : ""}
-            {signature ? " · includes your signature" : ""}
-          </span>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1">
+          <AddToText
+            box={box}
+            value={text}
+            onChange={(t) => setText(t.slice(0, 1500))}
+            disabled={client?.blocked ?? false}
+          />
+          {full ? (
+            <span
+              className={cn(
+                "min-w-0 flex-1 text-[13px] font-bold",
+                credits > 1 ? "text-(--bk-orange-deep)" : "text-(--bk-muted)",
+              )}
+            >
+              {full.length}/{limit * Math.max(credits, 1)} · {credits}{" "}
+              {credits === 1 ? "credit" : "credits"}
+              {hasEmoji(full) ? " · an emoji cuts each credit to 70 characters" : ""}
+              {signature ? " · includes your signature" : ""}
+            </span>
+          ) : null}
+        </div>
       </div>
 
       <BookingSheet open={booking} onOpenChange={setBooking} clientId={clientId} />

@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { AddToText } from "@/components/app/add-to-text";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -69,6 +70,8 @@ export function BookingCard({
   const [tellThem, setTellThem] = useState(true);
   const [cancelNote, setCancelNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const draftBox = useRef<HTMLTextAreaElement>(null);
+  const cancelBox = useRef<HTMLTextAreaElement>(null);
 
   const templates = () => parseTemplates(profile?.templates);
   const set = (patch: Partial<Booking>, done?: string) =>
@@ -284,12 +287,18 @@ export function BookingCard({
         {...(draft ? { description: TEXT_NAMES[draft.kind] } : {})}
       >
         <textarea
+          ref={draftBox}
           className={areaCls}
           aria-label="Text to send"
           rows={4}
           maxLength={1600}
           value={draft?.body ?? ""}
           onChange={(e) => draft && setDraft({ ...draft, body: e.target.value })}
+        />
+        <AddToText
+          box={draftBox}
+          value={draft?.body ?? ""}
+          onChange={(t) => draft && setDraft({ ...draft, body: t.slice(0, 1600) })}
         />
         {draft && isOwnText(draft.kind) && !templates()[draft.kind].trim() ? (
           <p className="text-[14px] leading-snug text-(--bk-muted)">
@@ -323,14 +332,22 @@ export function BookingCard({
               />
             </ToggleRow>
             {tellThem ? (
-              <textarea
-                className={areaCls}
-                aria-label="Text to send"
-                rows={3}
-                maxLength={1600}
-                value={cancelNote}
-                onChange={(e) => setCancelNote(e.target.value)}
-              />
+              <>
+                <textarea
+                  ref={cancelBox}
+                  className={areaCls}
+                  aria-label="Text to send"
+                  rows={3}
+                  maxLength={1600}
+                  value={cancelNote}
+                  onChange={(e) => setCancelNote(e.target.value)}
+                />
+                <AddToText
+                  box={cancelBox}
+                  value={cancelNote}
+                  onChange={(t) => setCancelNote(t.slice(0, 1600))}
+                />
+              </>
             ) : null}
           </>
         ) : (

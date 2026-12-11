@@ -3,9 +3,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { BULK_SENDING_ON, canText } from "@/lib/sending";
 import { deliverBulk } from "@/lib/sending.functions";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 
+import { AddToText } from "@/components/app/add-to-text";
 import { ClientFilterBar } from "@/components/app/client-filter-bar";
 import { areaCls, BottomSheet, Btn, PageTitle, Panel, ToggleRow } from "@/components/app/ui";
 import { Switch } from "@/components/ui/switch";
@@ -62,6 +63,7 @@ function BulkScreen() {
   const [text, setText] = useState("");
   const [leaveOutRed, setLeaveOutRed] = useState(true);
   const [addLink, setAddLink] = useState(false);
+  const box = useRef<HTMLTextAreaElement>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<number | null>(null);
@@ -222,6 +224,7 @@ function BulkScreen() {
           ))}
         </div>
         <textarea
+          ref={box}
           className={areaCls}
           rows={3}
           aria-label="Your message"
@@ -230,6 +233,7 @@ function BulkScreen() {
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
+        <AddToText box={box} value={text} onChange={setText} onLink={() => setAddLink(true)} />
         {profileLink ? (
           <ToggleRow
             label="Add my profile link"

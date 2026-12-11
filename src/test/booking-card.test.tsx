@@ -16,7 +16,9 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 vi.mock("@/hooks/use-app-data", async (load) => ({
   ...(await load<typeof import("@/hooks/use-app-data")>()),
-  useProfile: () => ({ data: { templates: {}, signature_on: false, working_name: "Mia" } }),
+  useProfile: () => ({
+    data: { templates: {}, signature_on: false, working_name: "Mia", personal_link: "" },
+  }),
   useSave: () => async (work: { patch: Record<string, unknown> }) => {
     saved.push(work.patch);
     return true;
