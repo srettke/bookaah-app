@@ -10,6 +10,12 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   `.output/`, and `wrangler deploy` (or Cloudflare's GitHub builds) deploys it. Worker settings
   are in `wrangler.jsonc`, which the build merges into the deploy config. Why: the move off
   Lovable (`docs/move-plan.md`) kept the same build target, so little code changed.
+- **Address:** `https://bookaah.com` (11 Dec 2026): bookaah.com's DNS is on Cloudflare (registrar
+  still GoDaddy), with `bookaah.com` and `www.bookaah.com` as the Worker's custom domains and a
+  redirect rule sending www to bookaah.com. The Microsoft 365 email records (MX, SPF, DMARC, DKIM,
+  autodiscover and the Teams/Skype ones) are DNS only; leave them unproxied. Supabase's Site URL is
+  bookaah.com. `bookaah-app.sam-dc4.workers.dev` stays on because Mobile Message's reply webhook
+  points at it.
 - **Database and sign-in:** Supabase, Sydney region. Why: data stays in Australia (scope 15).
 - **Texts:** Mobile Message, called directly at `https://api.mobilemessage.com.au` with basic
   auth from `MOBILE_MESSAGE_API_USERNAME` and `MOBILE_MESSAGE_API_PASSWORD`
