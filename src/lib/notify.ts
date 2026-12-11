@@ -56,12 +56,16 @@ export function newTextNotification(
   return { title: "Bookaah", body: "New text", tag: "texts", url: "/app/messages", badge };
 }
 
-export function testNotification(badge: number): PushMessage {
+/**
+ * A test that looks like a new text: one more on the icon's number, which goes back to the real
+ * count when Bookaah is next opened.
+ */
+export function testNotification(unread: number): PushMessage {
   return {
     title: "Bookaah",
-    body: "Notifications are on. This is how Bookaah will tell you about new texts.",
+    body: "Notifications are on. New texts show like this, with a red number on the Bookaah icon until you read them.",
     tag: "test",
     url: "/app/settings",
-    badge,
+    badge: unread + 1,
   };
 }

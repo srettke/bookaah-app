@@ -68,8 +68,9 @@ describe("what a notification says", () => {
     expect(long.endsWith("…")).toBe(true);
   });
 
-  it("has a test notification that opens Settings", () => {
-    expect(testNotification(0)).toMatchObject({ url: "/app/settings", badge: 0 });
+  it("has a test notification that opens Settings and shows on the icon's number", () => {
+    expect(testNotification(0)).toMatchObject({ url: "/app/settings", badge: 1 });
+    expect(testNotification(2).badge).toBe(3);
   });
 });
 
