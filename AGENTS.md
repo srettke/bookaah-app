@@ -1,0 +1,107 @@
+# Rules for anyone working on Bookaah (Claude, Grok or a developer)
+
+Bookaah is an SMS booking assistant for independent sex workers in Australia. The agreed scope is
+`docs/product-scope.md` (v1.6). Build to it section by section and keep `roadmap.md` in step.
+
+## Where it runs
+
+- **App and website:** Cloudflare Workers, Worker name `bookaah-app`. `vite.config.ts` builds
+  TanStack Start with nitro's `cloudflare-module` preset; `bun run build` writes the Worker to
+  `.output/`, and `wrangler deploy` (or Cloudflare's GitHub builds) deploys it. Worker settings
+  are in `wrangler.jsonc`, which the build merges into the deploy config. Why: the move off
+  Lovable (`docs/move-plan.md`) kept the same build target, so little code changed.
+- **Database and sign-in:** Supabase, Sydney region. Why: data stays in Australia (scope 15).
+- **Texts:** Mobile Message, called directly at `https://api.mobilemessage.com.au` with basic
+  auth from `MOBILE_MESSAGE_API_USERNAME` and `MOBILE_MESSAGE_API_PASSWORD`
+  (`src/lib/mobile-message.server.ts`). Server code only.
+- Don't add Lovable packages or Lovable-hosted assets back in. Why: Lovable's rules don't allow
+  this product, and it was moved off Lovable on 11 December 2026.
+
+## Settings and secrets
+
+- Public values, needed at build time: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
+  (Cloudflare: Settings › Build › Build variables and secrets; locally: `.env`). The build copies
+  them into the Worker as `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+- Secrets, needed at run time, set as Worker secrets in Cloudflare (Settings › Variables and
+  Secrets): `SUPABASE_SERVICE_ROLE_KEY`, `MOBILE_MESSAGE_API_USERNAME`,
+  `MOBILE_MESSAGE_API_PASSWORD`, `MOBILE_MESSAGE_WEBHOOK_SECRET`.
+- Never commit `.env` or any secret, and never ask the owner to paste a secret into a chat.
+  `.env.example` lists every setting.
+- Keep this repository private.
+
+## Database changes
+
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0005_…`). Never edit one
+  that has already run.
+- Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
+  Supabase project) includes it. A test fails if you forget.
+- Run the new file once in the Supabase SQL editor, and say so in your summary.
+- Every table has row-level security; new tables need policies that limit rows to their owner.
+- Keep `src/integrations/supabase/types.ts` in step with the database: regenerate it with the
+  Supabase CLI (`supabase gen types typescript`) when it's linked, or edit it by hand in the same
+  shape.
+
+## Checks before you push
+
+`bun run typecheck`, `bun run test` and `bun run build` must all pass.
+
+## Project rules
+
+- Marketing page sections live in `src/components/site/`, one file per section, composed by
+  `BookaahPage.tsx`. Why: the page was imported from a single HTML file and is edited section by
+  section.
+- Brand colours are the `--bk-*` variables in `src/styles.css`; components reference them with
+  `var(--bk-…)`, never raw hex. Why: one place to change the palette.
+- Images are real files: imported ones in `src/assets/` (logo and mark), fixed-address ones in
+  `public/` (favicon, and the app icons in `public/icons/`). Why: nothing depends on Lovable.
+- App screens live under `src/routes/_authenticated/app/`, setup at `/setup`, sign-in at `/auth`;
+  shared app pieces in `src/components/app/`. The marketing site stays in `src/components/site/`.
+  Why: keeps the public site and the signed-in app apart.
+- Screens read and write through the hooks in `src/hooks/use-app-data.ts` (browser client,
+  row-level security); saves go through `useSave`. Why: one place for queries, cache keys and
+  error messages.
+- Business rules are pure functions in `src/lib/` (`credits.ts`, `traffic-light.ts`, `phone.ts`,
+  `format.ts`) with tests in `src/test/rules.test.ts`. Why: the rules come from the scope and must
+  stay testable.
+- Number, credits and plan dates live in `accounts`, which the browser can read but never write;
+  only server code changes them. Why: users must not be able to grant themselves credits.
+- Other providers' data is never read from the browser: the network colour comes from
+  `getNetworkColours`, which returns colours only. Why: the shared history is colour-only by
+  design.
+- Services (scope 4.4): the built-in list is `src/lib/service-list.ts` (keys are stored in the
+  database, so never change or reuse one), with the blocked words and the states where items
+  without protection are switched off (`NO_PROTECTION_BLOCKED_STATES`). Totals, matching, offers
+  and own-item checks are pure functions in `src/lib/service-rules.ts`, tested in
+  `src/test/services.test.ts`. Why: the AI must answer from exactly the same rules the screens use.
+- Phone numbers are stored as `+614XXXXXXXX`; money as integer cents. Why: one format for matching
+  numbers across providers and no rounding errors.
+- The installable app is manifest-only (`public/manifest.webmanifest`); no service worker. Why:
+  offline was not asked for.
+- Outgoing texts are rows in `messages` with `delivery = 'waiting'`, written through `useSendText`
+  (or the bulk screen); the only code that sends an SMS is `deliverTextFor` in
+  `src/lib/sending.server.ts` (server fn `deliverText`), which claims the row and its credits in
+  the database (`claim_text_send`), sends with the message id as idempotency key, then settles or
+  refunds (`settle_text_send`). Why: a text must never be charged or sent twice, and credits
+  change only on the server.
+- Clock-based booking rules (prompts, reminders, I'm Safe) are in `src/lib/booking-rules.ts`, set
+  texts in `src/lib/texts.ts`, bulk rules in `src/lib/bulk.ts`, client filters in
+  `src/lib/client-filters.ts`. Why: the Clients and bulk screens must filter identically, and
+  automation added later must reuse the same rules.
+- Numbers are ordered only by `orderNumberFor` in `src/lib/number.server.ts` (called from
+  `activateNumber`), which claims the order in the database first and reuses its idempotency key;
+  reading the supplier's answer is `orderOutcome` in `src/lib/number-order.ts`. Why: a number
+  costs money, so an order must never run twice or from the browser.
+- Whether texts really go out is decided only by the switches in `src/lib/sending.ts`
+  (`SENDING_ON` with `canText(account)` for typed texts, `BULK_SENDING_ON`, `ALERT_TEXTS_ON`);
+  screens never infer it from having a number. Why: each kind of text is connected separately, and
+  the app must not claim a text was sent.
+- Replies arrive only at `src/routes/api/public/mobile-message.inbound.ts`, which accepts a call
+  only with a valid Mobile Message signature (`signatureOk`, secret
+  `MOBILE_MESSAGE_WEBHOOK_SECRET`) and saves it through the `receive_text` database function;
+  reading the notice and the STOP rule are in `src/lib/replies.ts`. Why: the address is public, so
+  an unsigned call must never write a message or opt a client out.
+- Bulk texts go through `deliverBulk` (a few ids per call, looped by the bulk screen), which
+  refuses opted-out clients; single texts ignore opt-out and the supplier's own opt-out list. Why:
+  STOP stops promotional messages only, booking texts still go.
+- When the AI assistant is added (scope 5–7, on hold), model calls stay in server code with keys
+  in Worker secrets, and the AI never denies being an AI when sincerely asked (scope 6).

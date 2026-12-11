@@ -1,0 +1,13 @@
+// Cloudflare Worker settings. `bun run build` merges these into the deploy config it writes
+// to .output/, which `wrangler deploy` then uses. The name must match the Worker's name in
+// the Cloudflare dashboard.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bookaah-app",
+  // Pinned, so a rebuild never changes how the Worker runs. Move it forward on purpose.
+  "compatibility_date": "2026-12-11",
+  "compatibility_flags": ["nodejs_compat"],
+  // Settings typed into the Cloudflare dashboard stay in place on every deploy.
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

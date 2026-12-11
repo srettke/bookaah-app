@@ -1,0 +1,48 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796894080880,
+      "tag": "0000_bookaah_app_core",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796898334197,
+      "tag": "0001_booking_deposit_and_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796913520554,
+      "tag": "0002_number_ordering",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796914605671,
+      "tag": "0003_text_sending",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796915366221,
+      "tag": "0004_receive_texts",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796957000000,
+      "tag": "0005_services_builder",
+      "breakpoints": true
+    }
+  ]
+}

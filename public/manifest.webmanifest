@@ -1,0 +1,14 @@
+{
+  "name": "Bookaah",
+  "short_name": "Bookaah",
+  "description": "Your work number and AI booking assistant.",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#D6008A",
+  "icons": [
+    { "src": "/icons/bookaah-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/bookaah-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
