@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { asJson, useAccount, useProfile, useSave, type Profile } from "@/hooks/use-app-data";
 import { useSignOut } from "@/hooks/use-sign-out";
+import { useStartTour } from "@/hooks/use-tour";
 import {
   NOTIFICATION_FIELDS,
   parseNotifications,
@@ -45,6 +46,7 @@ function SettingsScreen() {
   const { data: profile } = useProfile();
   const { data: account } = useAccount();
   const signOut = useSignOut();
+  const startTour = useStartTour();
   if (!profile) return <p className="text-(--bk-muted)">Loading…</p>;
   return (
     <>
@@ -105,6 +107,9 @@ function SettingsScreen() {
         />
         <Btn onClick={() => toast("Top-ups aren’t switched on yet.")}>Top up</Btn>
       </Group>
+      <Btn variant="outline" onClick={startTour}>
+        Show me around again
+      </Btn>
       <Btn variant="outline" onClick={() => void signOut()}>
         Sign out
       </Btn>

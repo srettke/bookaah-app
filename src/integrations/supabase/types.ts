@@ -458,6 +458,7 @@ export type Database = {
           tone_examples: NonNullable<Json>
           tone_mode: string
           tone_style: NonNullable<Json>
+          tour_done_at: string | null
           weekly_hours: NonNullable<Json>
           working_name: string
           home_state: string | null
@@ -489,6 +490,7 @@ export type Database = {
           tone_examples?: NonNullable<Json>
           tone_mode?: string
           tone_style?: NonNullable<Json>
+          tour_done_at?: string | null
           weekly_hours?: NonNullable<Json>
           working_name?: string
           home_state?: string | null
@@ -519,6 +521,7 @@ export type Database = {
           tone_examples?: NonNullable<Json>
           tone_mode?: string
           tone_style?: NonNullable<Json>
+          tour_done_at?: string | null
           weekly_hours?: NonNullable<Json>
           working_name?: string
           home_state?: string | null

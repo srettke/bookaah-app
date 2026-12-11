@@ -514,3 +514,8 @@ UPDATE public.profiles SET ai_on = (status <> 'paused');
 -- Once a client books, the AI stops replying to them unless the provider keeps it on.
 ALTER TABLE public.profiles ALTER COLUMN ai_stops_after_booking SET DEFAULT true;
 UPDATE public.profiles SET ai_stops_after_booking = true;
+
+-- ===== 0008_welcome_tour.sql =====
+-- Welcome tour (Dec 2026): a short look around the app, shown once when setup is finished. Set when
+-- they finish or skip it; until then, the app shows the tour.
+ALTER TABLE public.profiles ADD COLUMN tour_done_at timestamptz;
