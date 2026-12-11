@@ -24,7 +24,7 @@ import {
 import { parseFilters, type GroupFilters } from "@/lib/app-types";
 import { BULK_STARTERS, bulkAudience, bulkMessage, bulkRoom, signOff } from "@/lib/bulk";
 import { clientStats, matchesFilters, placesOf } from "@/lib/client-filters";
-import { hasEmoji } from "@/lib/credits";
+import { creditsFor, hasEmoji } from "@/lib/credits";
 import { cn } from "@/lib/utils";
 
 interface BulkSearch {
@@ -61,6 +61,7 @@ function BulkScreen() {
 
   const [text, setText] = useState("");
   const [leaveOutRed, setLeaveOutRed] = useState(true);
+  const [addLink, setAddLink] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<number | null>(null);
@@ -88,11 +89,15 @@ function BulkScreen() {
   const leftOut = matching.length - audience.length;
 
   const name = profile?.working_name ?? "";
-  const message = bulkMessage(text, name);
-  const room = bulkRoom(text, name);
+  const profileLink = profile?.personal_link.trim() ?? "";
+  const link = addLink ? profileLink : "";
+  const message = bulkMessage(text, name, link);
+  const room = bulkRoom(text, name, link);
+  const each = Math.max(1, creditsFor(message));
+  const total = audience.length * each;
   const ready = text.trim().length > 0 && room >= 0 && audience.length > 0;
   const live = BULK_SENDING_ON && canText(account);
-  const short = live && (account?.credits ?? 0) < audience.length;
+  const short = live && (account?.credits ?? 0) < total;
 
   async function sendAll() {
     setBusy(true);
@@ -106,7 +111,7 @@ function BulkScreen() {
           direction: "out",
           sender: "user",
           body: message,
-          credits: 1,
+          credits: each,
           delivery: "waiting",
         })),
       ),
@@ -225,6 +230,18 @@ function BulkScreen() {
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
+        {profileLink ? (
+          <ToggleRow
+            label="Add my profile link"
+            hint="Links are long, so this makes it 2 texts for each client."
+          >
+            <Switch
+              aria-label="Add my profile link"
+              checked={addLink}
+              onCheckedChange={setAddLink}
+            />
+          </ToggleRow>
+        ) : null}
         <span
           className={cn(
             "text-[14px] font-bold",
@@ -239,7 +256,7 @@ function BulkScreen() {
             What clients will get
           </span>
           <span className="self-start rounded-3xl bg-(--bk-pink) px-4 py-2.5 text-[17px] leading-snug break-words whitespace-pre-wrap text-(--bk-white)">
-            {text.trim() ? message : `… ${signOff(name)}`}
+            {text.trim() ? message : `… ${link ? `${link} ` : ""}${signOff(name)}`}
           </span>
           <span className="text-[14px] leading-snug text-(--bk-muted)">
             The ending is added for you and can’t be removed.
@@ -249,19 +266,20 @@ function BulkScreen() {
 
       {short ? (
         <p className="rounded-2xl bg-(--bk-red-soft) px-4 py-3 text-[15px] leading-snug font-bold text-(--bk-red-deep)">
-          You have {account?.credits ?? 0} credits. Top up or pick a smaller group.
+          You have {account?.credits ?? 0} credits and this needs {total}. Top up or pick a smaller
+          group.
         </p>
       ) : null}
       <Btn disabled={!ready || short} onClick={() => setConfirming(true)}>
-        Send to {audience.length} {audience.length === 1 ? "client" : "clients"} · uses{" "}
-        {audience.length} {audience.length === 1 ? "credit" : "credits"}
+        Send to {audience.length} {audience.length === 1 ? "client" : "clients"} · uses {total}{" "}
+        {total === 1 ? "credit" : "credits"}
       </Btn>
 
       <BottomSheet
         open={confirming}
         onOpenChange={setConfirming}
         title={`Send to ${audience.length} ${audience.length === 1 ? "client" : "clients"}?`}
-        description={`Uses ${audience.length} ${audience.length === 1 ? "credit" : "credits"}.`}
+        description={`Uses ${total} ${total === 1 ? "credit" : "credits"}${each > 1 ? `, ${each} for each client` : ""}.`}
       >
         <span className="self-start rounded-3xl bg-(--bk-pink) px-4 py-2.5 text-[17px] leading-snug break-words whitespace-pre-wrap text-(--bk-white)">
           {message}

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { BookingCard, bookingNeeds } from "@/components/app/booking-card";
 import { BookingSheet } from "@/components/app/booking-sheet";
 import { SafetyPanel } from "@/components/app/safety-panel";
-import { Btn, PageTitle, Panel } from "@/components/app/ui";
+import { BottomSheet, Btn, Field, inputCls, PageTitle, Panel } from "@/components/app/ui";
 import { supabase } from "@/integrations/supabase/client";
 import {
   colourOf,
@@ -17,8 +17,16 @@ import {
   useProfile,
   useSave,
   useActivateNumber,
+  type Profile,
 } from "@/hooks/use-app-data";
 import { useNow } from "@/hooks/use-now";
+import {
+  assistantOn,
+  localInputValue,
+  nextSwitch,
+  offChoices,
+  switchTimeLabel,
+} from "@/lib/assistant";
 import { creditWarning } from "@/lib/credits";
 import { dayKey } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
@@ -29,15 +37,144 @@ export const Route = createFileRoute("/_authenticated/app/")({
   component: HomeScreen,
 });
 
-const STATUSES = [
-  {
-    value: "working",
-    label: "Working now",
-    hint: "With a client. Your AI keeps taking bookings for later.",
-  },
-  { value: "off", label: "Off", hint: "Your AI tells clients when you’re next working." },
-  { value: "paused", label: "AI paused", hint: "Your AI stays quiet. You reply yourself." },
-] as const;
+/**
+ * The assistant's switch (Home, Dec 2026): on or off, off for a while or until a set time, or on
+ * until a set time. Switching never touches bookings or messages the person handled themselves.
+ */
+function AssistantPanel({ profile, now }: { profile: Profile | undefined; now: Date }) {
+  const save = useSave();
+  const [choosingOff, setChoosingOff] = useState(false);
+  const [pickingTime, setPickingTime] = useState<"off-until" | "off-at" | null>(null);
+  const [picked, setPicked] = useState("");
+  if (!profile) return null;
+  const on = assistantOn(profile, now);
+  const next = nextSwitch(profile, now);
+
+  const set = async (patch: { ai_on: boolean; ai_switch_at: string | null }, done?: string) => {
+    const ok = await save(
+      supabase.from("profiles").update(patch).eq("id", profile.id),
+      ["profile"],
+      done,
+    );
+    if (ok) {
+      setChoosingOff(false);
+      setPickingTime(null);
+    }
+  };
+  const turnOn = () => void set({ ai_on: true, ai_switch_at: null }, "Your assistant is on");
+  const turnOff = (until: Date | null) =>
+    void set({ ai_on: false, ai_switch_at: until?.toISOString() ?? null }, "Your assistant is off");
+  const startPicking = (kind: "off-until" | "off-at") => {
+    setPicked(localInputValue(new Date(now.getTime() + 60 * 60_000)));
+    setPickingTime(kind);
+  };
+  const usePicked = () => {
+    const at = new Date(picked);
+    if (Number.isNaN(at.getTime()) || at.getTime() <= Date.now()) {
+      return void toast.error("Pick a time later than now.");
+    }
+    if (pickingTime === "off-until") turnOff(at);
+    else void set({ ai_on: true, ai_switch_at: at.toISOString() }, "Saved");
+  };
+
+  return (
+    <Panel className="flex flex-col gap-3">
+      <span className="text-[20px] font-black text-(--bk-plum)">Your assistant</span>
+      <div
+        role="radiogroup"
+        aria-label="Your assistant"
+        className="grid grid-cols-2 gap-1.5 rounded-2xl bg-(--bk-lilac) p-1.5"
+      >
+        <button
+          type="button"
+          role="radio"
+          aria-checked={on}
+          onClick={() => !on && turnOn()}
+          className={cn(
+            "h-16 rounded-xl text-[20px] font-black",
+            on ? "bg-(--bk-green) text-(--bk-white)" : "text-(--bk-plum)",
+          )}
+        >
+          On
+        </button>
+        <button
+          type="button"
+          role="radio"
+          aria-checked={!on}
+          onClick={() => on && setChoosingOff(true)}
+          className={cn(
+            "h-16 rounded-xl text-[20px] font-black",
+            !on ? "bg-(--bk-plum) text-(--bk-white)" : "text-(--bk-plum)",
+          )}
+        >
+          Off
+        </button>
+      </div>
+      <p className="text-[15px] leading-snug text-(--bk-text)">
+        {on
+          ? "Replying to clients and booking your free times."
+          : "Staying quiet. You reply to clients yourself."}
+        {next ? (
+          <strong className="font-extrabold text-(--bk-plum)">
+            {" "}
+            {on ? "Turns off" : "Back on"} at {switchTimeLabel(next, now)}.
+          </strong>
+        ) : null}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {on && !next ? (
+          <Btn size="sm" variant="outline" onClick={() => startPicking("off-at")}>
+            Turn off at a set time
+          </Btn>
+        ) : null}
+        {next ? (
+          <Btn
+            size="sm"
+            variant="outline"
+            onClick={() => void set({ ai_on: on, ai_switch_at: null }, "Saved")}
+          >
+            {on ? "Don’t turn off" : "Stay off until I turn it on"}
+          </Btn>
+        ) : null}
+      </div>
+      <p className="text-[13px] leading-snug text-(--bk-muted)">
+        Turning your assistant on or off never changes bookings or messages you’ve handled yourself.
+      </p>
+
+      <BottomSheet
+        open={choosingOff}
+        onOpenChange={setChoosingOff}
+        title="Turn your assistant off"
+        description="It comes back on by itself, unless you choose otherwise."
+      >
+        {offChoices(now).map((c) => (
+          <Btn key={c.label} variant="outline" onClick={() => turnOff(c.until)}>
+            {c.label}
+          </Btn>
+        ))}
+        <Btn variant="soft" onClick={() => startPicking("off-until")}>
+          Until a time I pick
+        </Btn>
+      </BottomSheet>
+
+      <BottomSheet
+        open={pickingTime !== null}
+        onOpenChange={(o) => !o && setPickingTime(null)}
+        title={pickingTime === "off-until" ? "Off until" : "Turn off at"}
+      >
+        <Field label={pickingTime === "off-until" ? "Back on at" : "Turn off at"}>
+          <input
+            className={inputCls}
+            type="datetime-local"
+            value={picked}
+            onChange={(e) => setPicked(e.target.value)}
+          />
+        </Field>
+        <Btn onClick={usePicked}>Save</Btn>
+      </BottomSheet>
+    </Panel>
+  );
+}
 
 function HomeScreen() {
   const { data: profile } = useProfile();
@@ -73,7 +210,6 @@ function HomeScreen() {
     );
   };
 
-  const current = STATUSES.find((s) => s.value === profile?.status) ?? STATUSES[1];
   const daysLeft = account?.period_ends_at
     ? Math.max(0, Math.ceil((new Date(account.period_ends_at).getTime() - Date.now()) / 86400000))
     : 0;
@@ -92,43 +228,7 @@ function HomeScreen() {
         now={now}
       />
 
-      <Panel className="flex flex-col gap-3">
-        <div
-          role="radiogroup"
-          aria-label="Your status"
-          className="grid grid-cols-3 gap-1.5 rounded-2xl bg-(--bk-lilac) p-1.5"
-        >
-          {STATUSES.map((s) => (
-            <button
-              key={s.value}
-              type="button"
-              role="radio"
-              aria-checked={current.value === s.value}
-              disabled={!profile}
-              onClick={() =>
-                profile &&
-                void save(
-                  supabase.from("profiles").update({ status: s.value }).eq("id", profile.id),
-                  ["profile"],
-                )
-              }
-              className={cn(
-                "h-16 rounded-xl px-1 text-[16px] leading-tight font-black",
-                current.value === s.value
-                  ? s.value === "working"
-                    ? "bg-(--bk-green) text-(--bk-white)"
-                    : s.value === "off"
-                      ? "bg-(--bk-plum) text-(--bk-white)"
-                      : "bg-(--bk-orange) text-(--bk-white)"
-                  : "text-(--bk-plum)",
-              )}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-        <p className="text-[15px] leading-snug text-(--bk-text)">{current.hint}</p>
-      </Panel>
+      <AssistantPanel profile={profile} now={now} />
 
       <Panel className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <div className="flex min-w-0 flex-col">

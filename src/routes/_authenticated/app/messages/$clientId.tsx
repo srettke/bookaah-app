@@ -1,10 +1,10 @@
 import { canText } from "@/lib/sending";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, CalendarPlus, Send } from "lucide-react";
+import { ArrowLeft, CalendarPlus, Pencil, Send } from "lucide-react";
 
 import { BookingSheet } from "@/components/app/booking-sheet";
-import { areaCls, Dot, Panel, Tag } from "@/components/app/ui";
+import { areaCls, BottomSheet, Btn, Dot, Field, inputCls, Panel, Tag } from "@/components/app/ui";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -42,6 +42,7 @@ function Conversation() {
   const [text, setText] = useState("");
   const [booking, setBooking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [naming, setNaming] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   const client = clients?.find((c) => c.id === clientId);
@@ -89,9 +90,27 @@ function Conversation() {
             <span className="truncate text-[20px] font-black text-(--bk-plum)">
               {clientName(client)}
             </span>
+            {client?.nickname ? (
+              <button
+                type="button"
+                aria-label="Edit name"
+                className="grid size-8 shrink-0 place-items-center rounded-full text-(--bk-muted)"
+                onClick={() => setNaming(client.nickname)}
+              >
+                <Pencil className="size-4" />
+              </button>
+            ) : null}
           </span>
           {client?.nickname ? (
             <span className="text-[14px] text-(--bk-muted)">{formatPhone(client.phone)}</span>
+          ) : client ? (
+            <button
+              type="button"
+              className="self-start text-[14px] font-extrabold text-(--bk-pink-deep)"
+              onClick={() => setNaming("")}
+            >
+              Add a name
+            </button>
           ) : null}
         </span>
         <button
@@ -243,6 +262,39 @@ function Conversation() {
       </div>
 
       <BookingSheet open={booking} onOpenChange={setBooking} clientId={clientId} />
+
+      <BottomSheet
+        open={naming !== null}
+        onOpenChange={(o) => !o && setNaming(null)}
+        title={client?.nickname ? "Edit name" : "Add a name"}
+        {...(client ? { description: formatPhone(client.phone) } : {})}
+      >
+        <Field label="Name" hint="Only you see this. Never shared.">
+          <input
+            className={inputCls}
+            aria-label="Name"
+            maxLength={40}
+            value={naming ?? ""}
+            onChange={(e) => setNaming(e.target.value)}
+          />
+        </Field>
+        <Btn
+          onClick={async () => {
+            if (!client) return;
+            const ok = await save(
+              supabase
+                .from("clients")
+                .update({ nickname: (naming ?? "").trim().slice(0, 40) })
+                .eq("id", client.id),
+              ["clients"],
+              "Saved",
+            );
+            if (ok) setNaming(null);
+          }}
+        >
+          Save name
+        </Btn>
+      </BottomSheet>
     </>
   );
 }

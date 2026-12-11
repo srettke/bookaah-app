@@ -157,7 +157,7 @@ function AuthPage() {
               {mode === "signup" ? (
                 <Field
                   label="Your mobile"
-                  hint="Your own phone. Booking alerts, credit warnings and I’m Safe prompts go here."
+                  hint="Your own phone. We keep it so you can text your Bookaah number from it any time and tell your assistant what to do, like “Move my 1pm to 3pm and text me when it’s done.” Booking alerts and credit warnings come here too."
                 >
                   <input
                     className={inputCls}

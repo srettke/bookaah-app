@@ -64,13 +64,13 @@ describe("reading an Escorts and Babes profile", () => {
       "overnight",
     ]);
   });
-  it("takes the 15 min, 30 min and 1 hour prices from Rates From, and notes the others", () => {
-    const r = readEscortsAndBabes(PAGE);
-    expect(r.prices).toEqual([
+  it("takes every length's prices from Rates From", () => {
+    expect(readEscortsAndBabes(PAGE).prices).toEqual([
       { minutes: 15, incall_cents: 20000, outcall_cents: null },
+      { minutes: 45, incall_cents: 35000, outcall_cents: null },
       { minutes: 60, incall_cents: 40000, outcall_cents: 150000 },
+      { minutes: 90, incall_cents: 100000, outcall_cents: 110000 },
     ]);
-    expect(r.otherLengths).toEqual([45, 90]);
   });
   it("takes extras written as an item and a price, and leaves out everything else", () => {
     expect(readEscortsAndBabes(PAGE).extras).toEqual([
@@ -91,7 +91,6 @@ describe("reading an Escorts and Babes profile", () => {
       items: [],
       prices: [],
       extras: [],
-      otherLengths: [],
     });
   });
   it("reads the site's labels, lengths and prices", () => {

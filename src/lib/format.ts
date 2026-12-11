@@ -25,6 +25,14 @@ export function durationLabel(minutes: number): string {
   return m === 0 ? `${h} hr` : `${h} hr ${m} min`;
 }
 
+/** A length as the price table writes it: "15 min", "1 hour", "1.5 hours", "2 hours". */
+export function lengthName(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  if (minutes === 60) return "1 hour";
+  if (minutes % 30 === 0) return `${minutes / 60} hours`;
+  return durationLabel(minutes);
+}
+
 /** "$400", "$1,050" or "$12.50". */
 export function money(cents: number): string {
   const dollars = cents / 100;

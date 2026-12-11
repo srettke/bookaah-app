@@ -39,7 +39,7 @@ export function ClientFilterBar({
           value={filters.where}
           onChange={(e) => onChange({ ...filters, where: e.target.value })}
         >
-          <option value="">Anywhere</option>
+          <option value="">Any</option>
           {places.map((p) => (
             <option key={p} value={p}>
               {p}
@@ -47,7 +47,7 @@ export function ClientFilterBar({
           ))}
         </select>
       </Field>
-      <Field label="Colour">
+      <Field label="Client rating">
         <select
           className={inputCls}
           value={filters.colour}

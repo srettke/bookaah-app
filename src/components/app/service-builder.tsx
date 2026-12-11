@@ -4,8 +4,10 @@ import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { SERVICE_KEYS, type OwnItem } from "@/hooks/use-app-data";
-import { durationLabel } from "@/lib/format";
-import { isServiceType, SERVICE_TYPES } from "@/lib/service-list";
+import { Plus, X } from "lucide-react";
+
+import { lengthName } from "@/lib/format";
+import { isServiceType, LONGER_MINUTES, SERVICE_MINUTES, SERVICE_TYPES } from "@/lib/service-list";
 import {
   blockedStatesText,
   itemFlagged,
@@ -18,9 +20,9 @@ import { ItemTicks } from "./item-ticks";
 import { money, toCents, type ServiceDraft } from "./service-draft";
 import { BottomSheet, Btn, inputCls } from "./ui";
 
-const lengthName = (minutes: number) => (minutes === 60 ? "1 hour" : durationLabel(minutes));
 const filled = (v: string) => v.trim() !== "";
-const priceGrid = "grid grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2";
+const priceGrid =
+  "grid grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2";
 
 /**
  * Add or change a service (Services screen, Dec 2026): Standard, GFE or PSE first, then tick what
@@ -59,6 +61,13 @@ export function ServiceBuilder({
   function price(i: number, kind: "incall" | "outcall", value: string) {
     set({ prices: d.prices.map((p, j) => (j === i ? { ...p, [kind]: money(value) } : p)) });
   }
+
+  function addLength(minutes: number) {
+    const prices = [...d.prices, { minutes, incall: "", outcall: "" }];
+    set({ prices: prices.sort((a, b) => a.minutes - b.minutes) });
+  }
+
+  const moreLengths = LONGER_MINUTES.filter((m) => !d.prices.some((p) => p.minutes === m));
 
   async function refresh() {
     await Promise.all(SERVICE_KEYS.map((k) => qc.invalidateQueries({ queryKey: [k] })));
@@ -215,6 +224,7 @@ export function ServiceBuilder({
               <span />
               <span>Incall $</span>
               <span>Outcall $</span>
+              <span />
             </div>
             {d.prices.map((p, i) => (
               <div key={p.minutes} className={priceGrid}>
@@ -237,8 +247,37 @@ export function ServiceBuilder({
                   value={p.outcall}
                   onChange={(e) => price(i, "outcall", e.target.value)}
                 />
+                {SERVICE_MINUTES.includes(p.minutes) ? (
+                  <span />
+                ) : (
+                  <button
+                    type="button"
+                    aria-label={`Remove ${lengthName(p.minutes)}`}
+                    className="grid size-9 place-items-center rounded-full text-(--bk-muted)"
+                    onClick={() => set({ prices: d.prices.filter((_, j) => j !== i) })}
+                  >
+                    <X className="size-5" />
+                  </button>
+                )}
               </div>
             ))}
+            {moreLengths.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <span className="text-[14px] font-bold text-(--bk-muted)">
+                  Add a longer length:
+                </span>
+                {moreLengths.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => addLength(m)}
+                    className="inline-flex h-9 items-center gap-1 rounded-full border border-(--bk-border-strong) px-3 text-[14px] font-bold text-(--bk-plum)"
+                  >
+                    <Plus className="size-3.5" /> {lengthName(m)}
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </section>
 
           <Btn disabled={busy} onClick={() => void submit()}>

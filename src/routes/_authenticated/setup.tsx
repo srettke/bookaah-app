@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
 import bookaahLogo from "@/assets/bookaah-logo.png";
-import { HoursSection, NamesSection, SafetySection, ToneSection } from "@/components/app/sections";
+import { HoursSection, NamesSection, ToneSection } from "@/components/app/sections";
 import { ServicesEditor } from "@/components/app/services-editor";
 import { Btn } from "@/components/app/ui";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,7 +23,6 @@ const STEPS = [
     blurb: "Add your profile link, then build what you offer: what’s included, prices and extras.",
   },
   { n: 5, title: "Working hours", blurb: "When you take bookings. Change it any time." },
-  { n: 6, title: "Safety", blurb: "Who should we text if you don’t check in on an outcall?" },
   { n: 8, title: "Pay and get your number", blurb: "Last step." },
 ] as const;
 
@@ -38,7 +37,8 @@ function Setup() {
   if (!profile) return <main className="p-6 font-nunito text-(--bk-muted)">Loading…</main>;
 
   const stepNo = Math.min(Math.max(profile.setup_step, 2), 8);
-  // The profile link moved from step 7 to the top of Services, so anyone on 7 goes on to 8.
+  // The profile link moved from step 7 to the top of Services, and I'm Safe (step 6) to Settings,
+  // so anyone on 6 or 7 goes on to 8.
   const index = Math.max(
     0,
     STEPS.findIndex((s) => s.n >= stepNo),
@@ -118,9 +118,6 @@ function Setup() {
           ) : null}
           {step.n === 5 ? (
             <HoursSection key="5" profile={profile} onDone={next} cta="Save and continue" />
-          ) : null}
-          {step.n === 6 ? (
-            <SafetySection key="6" profile={profile} onDone={next} cta="Save and continue" />
           ) : null}
           {step.n === 8 ? (
             <>

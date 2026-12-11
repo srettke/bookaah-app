@@ -49,10 +49,10 @@ const DOT: Record<Colour, string> = {
   grey: "bg-(--bk-grey)",
 };
 const DOT_LABEL: Record<Colour, string> = {
-  green: "Green",
-  orange: "Orange",
-  red: "Red",
-  grey: "Grey, not enough history",
+  green: "Client rating green",
+  orange: "Client rating orange",
+  red: "Client rating red",
+  grey: "Client rating grey, not enough history",
 };
 
 export function Dot({ colour, small }: { colour: Colour; small?: boolean }) {

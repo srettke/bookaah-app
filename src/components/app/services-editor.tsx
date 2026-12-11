@@ -35,7 +35,7 @@ import {
   type FeeCharge,
   type ItemRef,
 } from "@/lib/service-rules";
-import { durationLabel, money } from "@/lib/format";
+import { durationLabel, lengthName, money } from "@/lib/format";
 import { profileSite, type ProfileReading } from "@/lib/profile-import";
 import { importProfile } from "@/lib/profile-import.functions";
 import { cn } from "@/lib/utils";
@@ -43,9 +43,9 @@ import { ItemTicks } from "./item-ticks";
 import { ServiceBuilder } from "./service-builder";
 import {
   blankService,
-  dollarsText,
   draftFrom,
   money as dollars,
+  priceRows,
   toCents,
   type ServiceDraft,
 } from "./service-draft";
@@ -140,8 +140,7 @@ const joinList = (parts: string[]) =>
   parts.length <= 1
     ? (parts[0] ?? "")
     : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1] ?? ""}`;
-const lengthList = (minutes: number[]) =>
-  joinList(minutes.map((m) => (m === 60 ? "1 hour" : durationLabel(m))));
+const lengthList = (minutes: number[]) => joinList(minutes.map(lengthName));
 
 /** What reading the profile link found, ready to start a service or the extras with. */
 function ProfileReadingPanel({
@@ -173,7 +172,7 @@ function ProfileReadingPanel({
       </Panel>
     );
   }
-  const { items, prices, extras, otherLengths } = reading.found;
+  const { items, prices, extras } = reading.found;
   const parts = [
     ...(items.length > 0 ? [`${items.length} ${items.length === 1 ? "service" : "services"}`] : []),
     ...(extras.length > 0 ? [`${extras.length} ${extras.length === 1 ? "extra" : "extras"}`] : []),
@@ -185,12 +184,6 @@ function ProfileReadingPanel({
       <p className="text-[15px] leading-snug text-(--bk-text)">
         We found {joinList(parts)}. Check them before you save: nothing changes until you do.
       </p>
-      {otherLengths.length > 0 ? (
-        <p className="text-[14px] leading-snug text-(--bk-muted)">
-          Your prices for {lengthList(otherLengths)} aren’t brought in. Services here have 15 min,
-          30 min and 1 hour.
-        </p>
-      ) : null}
       {items.length > 0 || prices.length > 0 ? (
         <Btn size="md" onClick={onStartService}>
           Start a service with these
@@ -675,16 +668,16 @@ export function ServicesEditor() {
   function startFromProfile() {
     if (reading?.status !== "found") return;
     const { items, prices } = reading.found;
-    const blank = blankService();
     setDraft({
-      ...blank,
+      ...blankService(),
       included: items.map((key) => ({ key })),
-      prices: blank.prices.map((row) => {
-        const p = prices.find((x) => x.minutes === row.minutes);
-        return p
-          ? { ...row, incall: dollarsText(p.incall_cents), outcall: dollarsText(p.outcall_cents) }
-          : row;
-      }),
+      prices: priceRows(
+        prices.map((p) => ({
+          minutes: p.minutes,
+          incall_price_cents: p.incall_cents,
+          outcall_price_cents: p.outcall_cents,
+        })),
+      ),
     });
   }
 

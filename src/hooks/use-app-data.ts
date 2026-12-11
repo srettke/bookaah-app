@@ -9,6 +9,7 @@ import { getNetworkColours } from "@/lib/network.functions";
 import { activateNumber } from "@/lib/number.functions";
 import { deliverText } from "@/lib/sending.functions";
 import { canText, sendFailText } from "@/lib/sending";
+import { textPattern } from "@/lib/client-search";
 import { creditsFor } from "@/lib/credits";
 import { dayKey } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
@@ -125,6 +126,28 @@ export function useServiceSetup() {
 }
 const NO_OWN_ITEMS: OwnItem[] = [];
 const NO_FEES: Fee[] = [];
+
+/**
+ * Which clients have a message containing the search words, looked up on the server so every
+ * message counts, not just the latest. Empty until at least two characters are typed.
+ */
+export function useMessageSearch(query: string) {
+  const q = query.trim();
+  return useQuery({
+    queryKey: ["message-search", q],
+    enabled: q.length >= 2,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("messages")
+        .select("client_id")
+        .ilike("body", textPattern(q))
+        .limit(2000);
+      if (error) fail(error.message);
+      return new Set((data ?? []).map((r) => r.client_id));
+    },
+  });
+}
 
 /** Query keys to refresh after a service is saved. */
 export const SERVICE_KEYS = ["services", "service_lengths", "service_items", "own_items"];

@@ -28,6 +28,9 @@ export function isServiceType(v: unknown): v is ServiceType {
 /** The lengths every service is priced for, each with an incall and an outcall price. */
 export const SERVICE_MINUTES: readonly number[] = [15, 30, 60];
 
+/** Longer lengths a service can add to its price table. */
+export const LONGER_MINUTES: readonly number[] = [45, 90, 120, 180, 240];
+
 export interface ListItem {
   key: string;
   category: string;

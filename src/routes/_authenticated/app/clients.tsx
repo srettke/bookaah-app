@@ -24,15 +24,20 @@ import {
   useClients,
   useGroups,
   useLastMessages,
+  useMessageSearch,
   useNetworkColours,
   useSave,
   useWorkPeriods,
 } from "@/hooks/use-app-data";
 import { ClientFilterBar } from "@/components/app/client-filter-bar";
+import { ClientKey, SearchBox } from "@/components/app/client-list";
+import { useDebounced } from "@/hooks/use-debounced";
+import { clientRowCls, isKnown, matchesSearch } from "@/lib/client-search";
 import { NO_FILTERS, parseFilters, type GroupFilters } from "@/lib/app-types";
 import { clientStats, isFiltered, matchesFilters, placesOf } from "@/lib/client-filters";
 import { shortDate } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/app/clients")({
   head: () => ({ meta: [{ title: "Clients — Bookaah" }] }),
@@ -49,14 +54,19 @@ function ClientsScreen() {
   const save = useSave();
 
   const [filters, setFilters] = useState<GroupFilters>(NO_FILTERS);
+  const [query, setQuery] = useState("");
+  const search = useDebounced(query);
+  const { data: hits } = useMessageSearch(search);
   const [openId, setOpenId] = useState<string | null>(null);
   const [nickname, setNickname] = useState("");
   const [groupName, setGroupName] = useState("");
 
   const stats = useMemo(() => clientStats(bookings ?? []), [bookings]);
   const places = useMemo(() => placesOf(periods, clients), [periods, clients]);
-  const shown = (clients ?? []).filter((c) =>
-    matchesFilters(c, stats.get(c.id), colourOf(colours, c.phone), filters),
+  const shown = (clients ?? []).filter(
+    (c) =>
+      matchesFilters(c, stats.get(c.id), colourOf(colours, c.phone), filters) &&
+      matchesSearch(c, search, hits),
   );
 
   const open = clients?.find((c) => c.id === openId);
@@ -109,6 +119,7 @@ function ClientsScreen() {
       ) : null}
 
       <Panel className="flex flex-col gap-3">
+        <SearchBox value={query} onChange={setQuery} />
         <ClientFilterBar filters={filters} onChange={setFilters} places={places} />
         {filtered ? (
           <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2">
@@ -148,6 +159,7 @@ function ClientsScreen() {
           </Link>
         ) : null}
       </div>
+      <ClientKey />
       {isLoading ? <p className="text-(--bk-muted)">Loading…</p> : null}
       {clients?.length === 0 ? (
         <Panel className="text-[16px] leading-snug text-(--bk-text)">
@@ -165,7 +177,12 @@ function ClientsScreen() {
               setNickname(c.nickname);
             }}
           >
-            <Panel className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+            <Panel
+              className={cn(
+                "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3",
+                clientRowCls(c.blocked, isKnown(stats.get(c.id))),
+              )}
+            >
               <Dot colour={colourOf(colours, c.phone)} />
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-[18px] font-black text-(--bk-plum)">
@@ -194,10 +211,10 @@ function ClientsScreen() {
           <>
             <Panel className="flex flex-col gap-2 text-[16px] text-(--bk-text)">
               <span className="flex items-center gap-2 font-extrabold text-(--bk-plum)">
-                Network <Dot colour={colourOf(colours, open.phone)} />
+                Client rating <Dot colour={colourOf(colours, open.phone)} />
               </span>
               <span className="flex flex-wrap items-center gap-1.5">
-                <span className="font-extrabold text-(--bk-plum)">You</span>
+                <span className="font-extrabold text-(--bk-plum)">Your ratings</span>
                 {openStats && openStats.seen > 0 ? (
                   <>
                     {openStats.ratings.map((r, i) => (
@@ -227,7 +244,7 @@ function ClientsScreen() {
                 <span className="text-[15px] text-(--bk-muted)">{open.address}</span>
               ) : null}
             </Panel>
-            <Field label="Private name" hint="Only you see this. Never shared.">
+            <Field label="Name" hint="Only you see this. Never shared.">
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                 <input
                   className={inputCls}

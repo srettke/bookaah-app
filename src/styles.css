@@ -191,6 +191,9 @@
   --bk-green-border: oklch(0.8844 0.0581 155.85);
   --bk-orange-deep: oklch(0.4732 0.1247 46.20);
   --bk-grey: oklch(0.6218 0.0265 304.25);
+  --bk-blue: oklch(0.5900 0.1500 245.00);
+  --bk-blue-soft: oklch(0.9700 0.0180 240.00);
+  --bk-blue-border: oklch(0.8000 0.0850 240.00);
 }
 
 html {

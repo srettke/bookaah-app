@@ -17,7 +17,10 @@ import { Btn } from "./ui";
 const callCls =
   "flex h-12 items-center justify-center rounded-xl border border-(--bk-border-strong) bg-(--bk-white) px-4 text-[16px] font-extrabold text-(--bk-plum)";
 
-/** I'm Safe and the panic button, shown on Home for every outcall that is on right now. */
+/**
+ * I'm Safe and the panic button, shown on Home for every outcall that is on right now, only for
+ * people who have switched I'm Safe on in Settings.
+ */
 export function SafetyPanel({
   bookings,
   clients,
@@ -57,7 +60,7 @@ export function SafetyPanel({
     }
   }, [missed, save]);
 
-  if (active.length === 0 || !profile) return null;
+  if (active.length === 0 || !profile || !checkIn) return null;
   const contact = profile.emergency_name.trim() || "your emergency contact";
   const texting =
     ALERT_TEXTS_ON && Boolean(account?.bookaah_number) && Boolean(profile.emergency_mobile);

@@ -25,7 +25,7 @@ export const toCents = (v: string) => Math.round(Number(v) * 100);
 export const money = (v: string) => v.replace(/[^\d.]/g, "");
 
 /** 15 min, 30 min and 1 hour, plus any other length the service already has. */
-function priceRows(lengths: ServiceSetup["lengths"]): PriceDraft[] {
+export function priceRows(lengths: ServiceSetup["lengths"]): PriceDraft[] {
   const minutes = [...new Set([...SERVICE_MINUTES, ...lengths.map((l) => l.minutes)])].sort(
     (a, b) => a - b,
   );

@@ -151,9 +151,11 @@ const found = {
   status: "found",
   found: {
     items: ["deep_french_kissing", "oral_without_protection"],
-    prices: [{ minutes: 60, incall_cents: 40000, outcall_cents: 50000 }],
+    prices: [
+      { minutes: 60, incall_cents: 40000, outcall_cents: 50000 },
+      { minutes: 90, incall_cents: 60000, outcall_cents: null },
+    ],
     extras: [{ key: "greek", price_cents: 30000 }],
-    otherLengths: [90],
   },
 };
 
@@ -214,9 +216,8 @@ describe("Services screen", () => {
     await press("Fill in from my profile");
     expect(importProfile).toHaveBeenCalledWith({ data: { link: EAB } });
     expect(
-      screen.getByText(/We found 2 services, 1 extra and your prices for 1 hour/),
+      screen.getByText(/We found 2 services, 1 extra and your prices for 1 hour and 1.5 hours/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Your prices for 1 hr 30 min aren’t brought in/)).toBeInTheDocument();
 
     click(screen.getByRole("button", { name: "Start a service with these" }));
     click(screen.getByRole("button", { name: "PSE" }));
@@ -227,6 +228,7 @@ describe("Services screen", () => {
     expect(screen.getByLabelText("1 hour incall price in dollars")).toHaveValue("400");
     expect(screen.getByLabelText("1 hour outcall price in dollars")).toHaveValue("500");
     expect(screen.getByLabelText("15 min incall price in dollars")).toHaveValue("");
+    expect(screen.getByLabelText("1.5 hours incall price in dollars")).toHaveValue("600");
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     click(screen.getByRole("button", { name: "Add the extras" }));
@@ -318,6 +320,28 @@ describe("Services screen", () => {
         own_item_id: null,
         kind: "included",
         extra_price_cents: null,
+      },
+    ]);
+  });
+
+  it("adds a longer length to the price table, and takes it away again", async () => {
+    services = [];
+    wrap(<ServicesEditor />);
+    click(screen.getByRole("button", { name: /Add a service/ }));
+    click(screen.getByRole("button", { name: "GFE" }));
+    expect(screen.queryByLabelText("2 hours incall price in dollars")).toBeNull();
+    click(screen.getByRole("button", { name: "2 hours" }));
+    type("2 hours incall price in dollars", "900");
+    click(screen.getByRole("button", { name: "45 min" }));
+    click(screen.getByRole("button", { name: "Remove 45 min" }));
+    expect(screen.queryByLabelText("45 min incall price in dollars")).toBeNull();
+    await press("Save GFE");
+    expect(saved("service_lengths")).toEqual([
+      {
+        service_id: "services-new",
+        minutes: 120,
+        incall_price_cents: 90000,
+        outcall_price_cents: null,
       },
     ]);
   });

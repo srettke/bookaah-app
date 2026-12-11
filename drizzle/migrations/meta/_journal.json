@@ -50,6 +50,13 @@
       "when": 1796983000000,
       "tag": "0006_extras_for_every_service",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796988000000,
+      "tag": "0007_assistant_switch",
+      "breakpoints": true
     }
   ]
 }

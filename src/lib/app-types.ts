@@ -59,8 +59,12 @@ export function stripPhoneNumbers(text: string): string {
 }
 
 export const TEMPLATE_FIELDS = [
-  { key: "not_working", label: "Not working", hint: "Sent when you are Off." },
-  { key: "arrival", label: "Arrival reply", hint: "Sent when a client texts “I’m here”." },
+  {
+    key: "not_working",
+    label: "Not working",
+    hint: "Sent when someone texts outside your working hours.",
+  },
+  { key: "arrival", label: "Client arrived reply", hint: "Sent when a client texts “I’m here”." },
   { key: "confirmation", label: "Confirmation text", hint: "Sent 1 hour before a booking." },
   { key: "reminder", label: "Reminder", hint: "Sent 30 minutes before if they haven’t confirmed." },
   { key: "deposit", label: "Deposit request", hint: "Your PayID details and amount." },

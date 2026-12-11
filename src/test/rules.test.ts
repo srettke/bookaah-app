@@ -145,6 +145,15 @@ describe("bulk messages", () => {
     expect(bulkRoom("a".repeat(132), "Sarah")).toBe(-1);
     expect(bulkRoom("a".repeat(40) + "😀", "Sarah")).toBe(-1);
   });
+  it("adds the profile link before the sign-off, with room for two texts", () => {
+    const link = "https://www.escortsandbabes.com.au/Profile/QLD/Brisbane/Independent/Sarah/";
+    expect(bulkMessage("Working today", "Sarah", link)).toBe(
+      `Working today ${link} Sarah. Reply STOP to opt out`,
+    );
+    const used = bulkMessage("", "Sarah", link).length + 1;
+    expect(bulkRoom("a".repeat(320 - used), "Sarah", link)).toBe(0);
+    expect(bulkRoom("a".repeat(321 - used), "Sarah", link)).toBe(-1);
+  });
   it("always leaves out opted-out and blocked numbers, and red clients unless kept in", () => {
     const list = [
       client,

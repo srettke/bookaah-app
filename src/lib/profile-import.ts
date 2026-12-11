@@ -4,7 +4,7 @@
  * From" table and extras written as "CIM $100" in About Me. Pure functions, so they run on the
  * server and in tests alike.
  */
-import { SERVICE_LIST, SERVICE_MINUTES } from "./service-list";
+import { SERVICE_LIST } from "./service-list";
 import { normaliseWords } from "./service-rules";
 
 export type ProfileSite = "escortsandbabes";
@@ -18,12 +18,10 @@ export interface ImportedPrice {
 export interface ProfileImport {
   /** Keys of the list items the profile offers, in the list's order. */
   items: string[];
-  /** Prices for the lengths the Services screen has: 15 min, 30 min and 1 hour. */
+  /** Prices for each length the profile has, shortest first. */
   prices: ImportedPrice[];
   /** Extras with their prices, e.g. CIM +$100. Not also in items. */
   extras: { key: string; price_cents: number }[];
-  /** Other lengths the profile prices, e.g. 120 for 2 hours, which aren't brought in. */
-  otherLengths: number[];
 }
 
 export type ProfileReading =
@@ -197,22 +195,15 @@ export function readEscortsAndBabes(html: string): ProfileImport {
 
   // Rates From: one row per length, with an in-call and an out-call price.
   const prices: ImportedPrice[] = [];
-  const otherLengths: number[] = [];
   for (const [, row] of html.matchAll(classRe("advertiser-rates__row"))) {
     const minutes = lengthMinutes(spanText(row ?? "", "time-block"));
-    if (minutes === null) continue;
+    if (minutes === null || prices.some((p) => p.minutes === minutes)) continue;
     const incall = priceCents(spanText(row ?? "", "rate-incall"));
     const outcall = priceCents(spanText(row ?? "", "rate-outcall"));
     if (incall === null && outcall === null) continue;
-    if (!SERVICE_MINUTES.includes(minutes)) {
-      if (!otherLengths.includes(minutes)) otherLengths.push(minutes);
-      continue;
-    }
-    if (prices.some((p) => p.minutes === minutes)) continue;
     prices.push({ minutes, incall_cents: incall, outcall_cents: outcall });
   }
   prices.sort((a, b) => a.minutes - b.minutes);
-  otherLengths.sort((a, b) => a - b);
 
   // Extras written in About Me, one to a line.
   const extras: { key: string; price_cents: number }[] = [];
@@ -231,7 +222,7 @@ export function readEscortsAndBabes(html: string): ProfileImport {
   const items = [...listed]
     .filter((k) => !extras.some((x) => x.key === k))
     .sort((a, b) => order(a) - order(b));
-  return { items, prices, extras, otherLengths };
+  return { items, prices, extras };
 }
 
 /** Whether a reading found anything worth filling in. */

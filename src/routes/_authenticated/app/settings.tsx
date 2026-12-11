@@ -66,31 +66,18 @@ function SettingsScreen() {
           profile={profile}
           field="primary_mobile"
           label="Primary mobile"
-          hint="Booking alerts, credit warnings and I’m Safe prompts go here."
+          hint="Booking alerts and credit warnings go here. You can also text your Bookaah number from it to tell your assistant what to do."
           required
         />
         <Alerts profile={profile} />
-      </Group>
-      <Group title="Call forwarding" hint="Where calls to your Bookaah number go.">
-        <Mobile
-          profile={profile}
-          field="call_forward_number"
-          label="Forward calls to"
-          hint="Leave empty and callers get a text: “I don’t take calls, please text.”"
-        />
       </Group>
       <Group title="Message templates" hint="The set texts your AI sends for you.">
         <Templates profile={profile} />
       </Group>
       <Group title="After a booking" hint="What your AI does once a time is locked in.">
-        <Flag
-          profile={profile}
-          field="ai_stops_after_booking"
-          label="AI stops once a booking is made"
-          hint="Reminders and the confirmation text still send."
-        />
+        <KeepAiOn profile={profile} />
       </Group>
-      <Group title="Safety" hint="Emergency contact and I’m Safe.">
+      <Group title="I’m Safe" hint="Off unless you switch it on. Check-ins for outcalls.">
         <SafetySection profile={profile} />
       </Group>
       <Group
@@ -125,13 +112,38 @@ function SettingsScreen() {
   );
 }
 
-function flagPatch(field: "signature_on" | "ai_stops_after_booking" | "auto_topup", v: boolean) {
+function flagPatch(field: "signature_on" | "auto_topup", v: boolean) {
   const patch: TablesUpdate<"profiles"> = {};
   patch[field] = v;
   return patch;
 }
 
-function mobilePatch(field: "primary_mobile" | "call_forward_number", v: string) {
+/**
+ * By default the AI stops replying to a client once they've booked, and the provider takes over.
+ * This switch keeps it replying instead.
+ */
+function KeepAiOn({ profile }: { profile: Profile }) {
+  const save = useSave();
+  return (
+    <ToggleRow
+      label="Keep AI replying after a booking"
+      hint="Off: once a client books, your AI stops replying to them and you take over. Reminders and the confirmation text still send."
+    >
+      <Switch
+        aria-label="Keep AI replying after a booking"
+        checked={!profile.ai_stops_after_booking}
+        onCheckedChange={(v) =>
+          void save(
+            supabase.from("profiles").update({ ai_stops_after_booking: !v }).eq("id", profile.id),
+            ["profile"],
+          )
+        }
+      />
+    </ToggleRow>
+  );
+}
+
+function mobilePatch(field: "primary_mobile", v: string) {
   const patch: TablesUpdate<"profiles"> = {};
   patch[field] = v;
   return patch;
@@ -144,7 +156,7 @@ function Flag({
   hint,
 }: {
   profile: Profile;
-  field: "signature_on" | "ai_stops_after_booking" | "auto_topup";
+  field: "signature_on" | "auto_topup";
   label: string;
   hint: string;
 }) {
@@ -172,7 +184,7 @@ function Mobile({
   required,
 }: {
   profile: Profile;
-  field: "primary_mobile" | "call_forward_number";
+  field: "primary_mobile";
   label: string;
   hint: string;
   required?: boolean;

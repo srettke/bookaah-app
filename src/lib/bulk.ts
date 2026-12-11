@@ -7,15 +7,18 @@ export function signOff(workingName: string): string {
   return `${name ? `${name}. ` : ""}Reply STOP to opt out`;
 }
 
-/** Exactly what clients receive. */
-export function bulkMessage(text: string, workingName: string): string {
-  return `${text.trim()} ${signOff(workingName)}`.trim();
+/** Exactly what clients receive: the text, the profile link if added, then the ending. */
+export function bulkMessage(text: string, workingName: string, link = ""): string {
+  return [text.trim(), link.trim(), signOff(workingName)].filter(Boolean).join(" ");
 }
 
-/** Characters left in the one message a bulk send is allowed (160, or 70 with an emoji). Negative when too long. */
-export function bulkRoom(text: string, workingName: string): number {
-  const full = bulkMessage(text, workingName);
-  return charsPerCredit(full) - full.length;
+/**
+ * Characters left in a bulk send: one text (160, or 70 with an emoji), or two when the profile
+ * link is added, since links are long. Negative when too long.
+ */
+export function bulkRoom(text: string, workingName: string, link = ""): number {
+  const full = bulkMessage(text, workingName, link);
+  return charsPerCredit(full) * (link.trim() ? 2 : 1) - full.length;
 }
 
 /** Opted-out, blocked and spam numbers are always left out; red clients too unless the provider keeps them in. */
