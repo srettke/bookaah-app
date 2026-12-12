@@ -477,6 +477,7 @@ export type Database = {
           ai_on: boolean
           ai_switch_at: string | null
           time_zone: string
+          home_city: string
         }
         ComputedFields: never
         Insert: {
@@ -511,6 +512,7 @@ export type Database = {
           ai_on?: boolean
           ai_switch_at?: string | null
           time_zone?: string
+          home_city?: string
         }
         Update: {
           ai_stops_after_booking?: boolean
@@ -544,6 +546,7 @@ export type Database = {
           ai_on?: boolean
           ai_switch_at?: string | null
           time_zone?: string
+          home_city?: string
         }
         Relationships: []
       }

@@ -6,7 +6,13 @@ import { toast } from "sonner";
 import { AiSection } from "@/components/app/ai-section";
 import { LegalLinks } from "@/components/app/legal-links";
 import { NotificationsSection } from "@/components/app/notifications-section";
-import { LinkSection, NamesSection, SafetySection, ToneSection } from "@/components/app/sections";
+import {
+  BaseSection,
+  LinkSection,
+  NamesSection,
+  SafetySection,
+  ToneSection,
+} from "@/components/app/sections";
 import { areaCls, Btn, Field, inputCls, PageTitle, ToggleRow } from "@/components/app/ui";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
@@ -62,6 +68,9 @@ function SettingsScreen() {
           label="Signature"
           hint="Adds your working name to the end of each text. It counts towards the length."
         />
+      </Group>
+      <Group title="Where you’re based" hint="Your state and city. Tours go in the Calendar.">
+        <BaseSection profile={profile} />
       </Group>
       <Group title="Tone of voice" hint="How your AI texts.">
         <ToneSection profile={profile} />

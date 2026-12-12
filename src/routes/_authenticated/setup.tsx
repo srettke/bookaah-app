@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
 import bookaahLogo from "@/assets/bookaah-logo.png";
-import { HoursSection, NamesSection, ToneSection } from "@/components/app/sections";
+import { BaseSection, HoursSection, NamesSection, ToneSection } from "@/components/app/sections";
 import { ServicesEditor } from "@/components/app/services-editor";
 import { Btn } from "@/components/app/ui";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +15,12 @@ export const Route = createFileRoute("/_authenticated/setup")({
 });
 
 const STEPS = [
+  {
+    n: 1,
+    title: "Where you’re based",
+    blurb:
+      "Your state sets the time your hours and bookings are in. Your city is what your AI tells clients.",
+  },
   { n: 2, title: "Your names", blurb: "What should your AI call itself when it texts?" },
   { n: 3, title: "Tone of voice", blurb: "So your AI texts like you." },
   {
@@ -22,7 +28,11 @@ const STEPS = [
     title: "Services",
     blurb: "Add your profile link, then build what you offer: what’s included, prices and extras.",
   },
-  { n: 5, title: "Working hours", blurb: "When you take bookings. Change it any time." },
+  {
+    n: 5,
+    title: "Working hours",
+    blurb: "When you take bookings, in your local time. Change it any time.",
+  },
   { n: 8, title: "Pay and get your number", blurb: "Last step." },
 ] as const;
 
@@ -36,7 +46,7 @@ function Setup() {
 
   if (!profile) return <main className="p-6 font-nunito text-(--bk-muted)">Loading…</main>;
 
-  const stepNo = Math.min(Math.max(profile.setup_step, 2), 8);
+  const stepNo = Math.min(Math.max(profile.setup_step, 1), 8);
   // The profile link moved from step 7 to the top of Services, and I'm Safe (step 6) to Settings,
   // so anyone on 6 or 7 goes on to 8.
   const index = Math.max(
@@ -104,6 +114,9 @@ function Setup() {
             <p className="text-[17px] leading-snug text-(--bk-text)">{step.blurb}</p>
           </div>
 
+          {step.n === 1 ? (
+            <BaseSection key="1" profile={profile} onDone={next} cta="Save and continue" />
+          ) : null}
           {step.n === 2 ? (
             <NamesSection key="2" profile={profile} onDone={next} cta="Save and continue" />
           ) : null}

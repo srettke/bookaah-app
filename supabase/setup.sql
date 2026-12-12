@@ -666,3 +666,13 @@ ALTER TABLE public.profiles
 -- to its own push subscriptions, and server_keys stays server-only (no browser role, no policies).
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.server_keys TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.push_subscriptions TO service_role, authenticated;
+
+-- ===== 0013_home_city.sql =====
+-- Where she's based: her city, next to her state (home_state). Her times follow the state's time
+-- zone, and on days without a tour the AI tells clients the city when they ask where she is.
+ALTER TABLE public.profiles
+  ADD COLUMN home_city text NOT NULL DEFAULT '';
+
+-- Setup now starts by asking where she's based (step 1).
+ALTER TABLE public.profiles
+  ALTER COLUMN setup_step SET DEFAULT 1;

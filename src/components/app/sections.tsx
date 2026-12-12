@@ -209,10 +209,58 @@ export function ToneSection({ profile, onDone, cta = "Save" }: SectionProps) {
   );
 }
 
+/** Where she's based: her state (her times follow its time zone) and city. */
+export function BaseSection({ profile, onDone, cta = "Save" }: SectionProps) {
+  const [state, setState] = useState(profile.home_state ?? "");
+  const [city, setCity] = useState(profile.home_city);
+  const { busy, submit } = useProfileSave(profile, onDone);
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!isAuState(state)) return void toast.error("Choose your state.");
+        if (!city.trim()) return void toast.error("Add your city or suburb.");
+        void submit({ home_state: state, home_city: city.trim().slice(0, 60) });
+      }}
+    >
+      <Field
+        label="State"
+        hint="Your hours, and the times your AI offers, are in this state’s time. Some services are switched off in some states."
+      >
+        <Choice
+          value={state}
+          onChange={setState}
+          options={AU_STATES.map((st) => ({ value: st, label: st }))}
+        />
+      </Field>
+      <Field
+        label="City or suburb"
+        hint="Your AI tells clients this when they ask where you are, like “I’m in Perth”. Not your address."
+      >
+        <input
+          className={inputCls}
+          value={city}
+          maxLength={60}
+          autoComplete="address-level2"
+          onChange={(e) => setCity(e.target.value)}
+          placeholder="e.g. Perth"
+        />
+      </Field>
+      <p className="rounded-2xl bg-(--bk-lilac) p-3 text-[15px] leading-snug text-(--bk-text)">
+        You can change this any time in Settings. Touring? Add the city and dates in the Calendar,
+        and your times switch to that state while you’re there.
+      </p>
+      <Btn type="submit" disabled={busy}>
+        {cta}
+      </Btn>
+    </form>
+  );
+}
+
 export function HoursSection({ profile, onDone, cta = "Save" }: SectionProps) {
   const [hours, setHours] = useState(() => parseHours(profile.weekly_hours));
   const [buffer, setBuffer] = useState(String(profile.buffer_minutes));
-  const [homeState, setHomeState] = useState(profile.home_state ?? "");
   const { busy, submit } = useProfileSave(profile, onDone);
   const patch = (day: number, p: Partial<(typeof hours)[number]>) =>
     setHours((list) => list.map((d) => (d.day === day ? { ...d, ...p } : d)));
@@ -223,11 +271,9 @@ export function HoursSection({ profile, onDone, cta = "Save" }: SectionProps) {
         e.preventDefault();
         if (hours.some((d) => d.on && d.end <= d.start))
           return void toast.error("Each day needs to finish after it starts.");
-        if (!isAuState(homeState)) return void toast.error("Choose the state you’re based in.");
         void submit({
           weekly_hours: asJson(hours),
           buffer_minutes: Number(buffer),
-          home_state: isAuState(homeState) ? homeState : null,
         });
       }}
     >
@@ -260,16 +306,6 @@ export function HoursSection({ profile, onDone, cta = "Save" }: SectionProps) {
           ) : null}
         </div>
       ))}
-      <Field
-        label="Where you’re based"
-        hint="Your hours, and the times your AI offers, are in this state’s time. A location in the Calendar changes it for those days. Some services are switched off in some states."
-      >
-        <Choice
-          value={homeState}
-          onChange={setHomeState}
-          options={AU_STATES.map((st) => ({ value: st, label: st }))}
-        />
-      </Field>
       <Field label="Break between bookings" hint="Kept free after each booking.">
         <Choice
           value={buffer}

@@ -331,7 +331,8 @@ async function provider(admin: Admin, userId: string, now: Date): Promise<Provid
       freeDays,
       whereabouts: freeDays.map((d) => {
         const p = periodOn(d.day);
-        return { day: d.day, text: p ? p.ai_description.trim() || p.location.trim() : "" };
+        const text = p ? p.ai_description.trim() || p.location.trim() : profile.home_city.trim();
+        return { day: d.day, text };
       }),
       busy,
       bufferMinutes: profile.buffer_minutes,
