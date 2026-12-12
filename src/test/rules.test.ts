@@ -349,3 +349,25 @@ describe("her own templates", () => {
     ]);
   });
 });
+
+describe("ratings from every provider", () => {
+  it("shows the average, and says when it's mixed", async () => {
+    const { ratingSummary } = await import("@/lib/traffic-light");
+    expect(ratingSummary({ green: 0, orange: 0, red: 0, grey: 2 })).toEqual({
+      total: 0,
+      average: "grey",
+      label: null,
+    });
+    expect(ratingSummary({ green: 5, orange: 5, red: 5, grey: 0 })).toEqual({
+      total: 15,
+      average: "orange",
+      label: "Mixed ratings",
+    });
+    expect(ratingSummary({ green: 8, orange: 1, red: 1, grey: 3 })).toEqual({
+      total: 10,
+      average: "green",
+      label: "Mostly green",
+    });
+    expect(ratingSummary({ green: 1, orange: 0, red: 1, grey: 0 }).label).toBeNull();
+  });
+});

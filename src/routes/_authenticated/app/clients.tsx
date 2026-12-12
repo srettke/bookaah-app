@@ -1,3 +1,4 @@
+import { ClientRating } from "@/components/app/client-rating";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { X } from "lucide-react";
@@ -213,6 +214,7 @@ function ClientsScreen() {
               <span className="flex items-center gap-2 font-extrabold text-(--bk-plum)">
                 Client rating <Dot colour={colourOf(colours, open.phone)} />
               </span>
+              <ClientRating clientId={open.id} phone={open.phone} />
               <span className="flex flex-wrap items-center gap-1.5">
                 <span className="font-extrabold text-(--bk-plum)">Your ratings</span>
                 {openStats && openStats.seen > 0 ? (

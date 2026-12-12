@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import type { Json, Tables } from "@/integrations/supabase/types";
-import { getNetworkColours } from "@/lib/network.functions";
+import { getNetworkColours, getRatingCounts } from "@/lib/network.functions";
 import { activateNumber } from "@/lib/number.functions";
 import { deliverText } from "@/lib/sending.functions";
 import { canText, sendFailText } from "@/lib/sending";
@@ -322,6 +322,23 @@ export function useGroups() {
 export function useNetworkColours() {
   const fn = useServerFn(getNetworkColours);
   return useQuery({ queryKey: ["network"], queryFn: () => fn(), staleTime: 60_000 });
+}
+
+/** How many providers rated each number each colour (counts only), and her own ratings. */
+export function useRatingCounts() {
+  const fn = useServerFn(getRatingCounts);
+  return useQuery({ queryKey: ["rating-counts"], queryFn: () => fn(), staleTime: 60_000 });
+}
+
+export function useMyRatings() {
+  return useQuery({
+    queryKey: ["my-ratings"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("client_ratings").select("client_id, colour");
+      if (error) fail(error.message);
+      return new Map(data.map((r) => [r.client_id, r.colour]));
+    },
+  });
 }
 
 export function colourOf(colours: Record<string, Colour> | undefined, phone: string): Colour {

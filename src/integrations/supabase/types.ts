@@ -8,6 +8,45 @@ export type Database = {
   };
   public: {
     Tables: {
+      client_ratings: {
+        Row: {
+          client_id: string;
+          colour: string;
+          created_at: string;
+          id: string;
+          phone: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          colour: string;
+          created_at?: string;
+          id?: string;
+          phone: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          client_id?: string;
+          colour?: string;
+          created_at?: string;
+          id?: string;
+          phone?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_ratings_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       assistant_actions: {
         Row: {
           change: NonNullable<Json>;
@@ -903,6 +942,16 @@ export type Database = {
         Returns: string;
       };
       mark_read: { Args: { p_client: string }; Returns: undefined };
+      rating_counts: {
+        Args: { p_user: string };
+        Returns: {
+          green: number;
+          grey: number;
+          orange: number;
+          phone: string;
+          red: number;
+        }[];
+      };
       network_stats: {
         Args: { p_user: string };
         Returns: {

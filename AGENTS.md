@@ -42,7 +42,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0022_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0023_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
@@ -90,6 +90,14 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 - Other providers' data is never read from the browser: the network colour comes from
   `getNetworkColours`, which returns colours only. Why: the shared history is colour-only by
   design.
+- Ratings any time (owner's request, 12 Dec 2026): she can rate any number that has texted her
+  (green, orange, red, or grey for "not sure"), one rating per provider per number, changeable
+  (`client_ratings`; the insert policy checks the number has texted her). `provider_ratings` takes
+  each provider's rating, else their latest booking rating, and feeds `network_stats`' rating
+  signals and `rating_counts` (counts by colour only, via `getRatingCounts`). `ratingSummary` shows
+  the average and "Mixed ratings" when no colour has 60% of at least 3. Booking history still needs
+  3 bookings from 2 providers before a colour shows. `ClientRating` is in each conversation and
+  the client sheet.
 - Services (scope 4.4): the built-in list is `src/lib/service-list.ts` (keys are stored in the
   database, so never change or reuse one), with the blocked words and the states where items
   without protection are switched off (`NO_PROTECTION_BLOCKED_STATES`). Totals, matching, offers

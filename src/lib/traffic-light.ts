@@ -41,3 +41,31 @@ export function canChangeRating(ratedAt: string | null, now: Date = new Date()):
 export function isRegular(seenCount: number): boolean {
   return seenCount >= 3;
 }
+
+export interface RatingCounts {
+  green: number;
+  orange: number;
+  red: number;
+  grey: number;
+}
+
+/**
+ * What providers think of a number, from one rating each (owner's request, 12 Dec 2026): the
+ * counts, the average colour, and "Mixed ratings" when no colour has a clear majority (60% or
+ * more of at least 3 ratings). Grey ("not sure") is shown but doesn't count.
+ */
+export function ratingSummary(c: RatingCounts): {
+  total: number;
+  average: Colour;
+  label: string | null;
+} {
+  const total = c.green + c.orange + c.red;
+  if (total === 0) return { total, average: "grey", label: null };
+  const score = (c.green * 1 + c.orange * 2 + c.red * 3) / total;
+  const average: Colour = score < 1.5 ? "green" : score < 2.5 ? "orange" : "red";
+  if (total < 3) return { total, average, label: null };
+  const top = Math.max(c.green, c.orange, c.red);
+  if (top / total < 0.6) return { total, average, label: "Mixed ratings" };
+  const name = top === c.green ? "green" : top === c.orange ? "orange" : "red";
+  return { total, average, label: `Mostly ${name}` };
+}

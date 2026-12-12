@@ -1,3 +1,4 @@
+import { ClientRating } from "@/components/app/client-rating";
 import { canText } from "@/lib/sending";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -139,6 +140,11 @@ function Conversation() {
         </button>
       </div>
 
+      {client ? (
+        <Panel className="py-3">
+          <ClientRating clientId={client.id} phone={client.phone} />
+        </Panel>
+      ) : null}
       {client ? (
         <Panel className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
           <span className="text-[16px] font-extrabold text-(--bk-plum)">
