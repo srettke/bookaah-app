@@ -60,6 +60,7 @@ function ClientsScreen() {
   const { data: hits } = useMessageSearch(search);
   const [openId, setOpenId] = useState<string | null>(null);
   const [nickname, setNickname] = useState("");
+  const [place, setPlace] = useState("");
   const [groupName, setGroupName] = useState("");
 
   const stats = useMemo(() => clientStats(bookings ?? []), [bookings]);
@@ -176,6 +177,7 @@ function ClientsScreen() {
             onClick={() => {
               setOpenId(c.id);
               setNickname(c.nickname);
+              setPlace(c.location);
             }}
           >
             <Panel
@@ -263,6 +265,36 @@ function ClientsScreen() {
                       supabase
                         .from("clients")
                         .update({ nickname: nickname.trim().slice(0, 40) })
+                        .eq("id", open.id),
+                      ["clients"],
+                      "Saved",
+                    )
+                  }
+                >
+                  Save
+                </Btn>
+              </div>
+            </Field>
+            <Field
+              label="Location"
+              hint="Where they see you, e.g. Perth or Melbourne. Shown next to their name, and used for group texts by place."
+            >
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                <input
+                  className={inputCls}
+                  maxLength={60}
+                  value={place}
+                  onChange={(e) => setPlace(e.target.value)}
+                />
+                <Btn
+                  size="md"
+                  variant="soft"
+                  className="h-12"
+                  onClick={() =>
+                    void save(
+                      supabase
+                        .from("clients")
+                        .update({ location: place.trim().slice(0, 60) })
                         .eq("id", open.id),
                       ["clients"],
                       "Saved",

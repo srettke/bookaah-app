@@ -105,6 +105,9 @@ function Conversation() {
             <Dot colour={colourOf(colours, client?.phone ?? "")} />
             <span className="truncate text-[20px] font-black text-(--bk-plum)">
               {clientName(client)}
+              {client?.location.trim() ? (
+                <span className="font-bold text-(--bk-muted)"> – {client.location.trim()}</span>
+              ) : null}
             </span>
             {client?.nickname ? (
               <button

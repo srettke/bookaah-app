@@ -42,7 +42,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0024_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0025_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
@@ -109,6 +109,11 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   `bookableExtras`). A new service started from another shows that one's extras first,
   highlighted with their old price, to tick Included or Extra again. There's no shared Extras box:
   0023 copied `profiles.extras` into each service, and nothing reads that column now.
+- Each client has a place (`clients.location`), shown after the name in Messages ("Simon – Perth")
+  and changeable on the client sheet. A new client is tagged by the `clients_tag_location` trigger
+  (0024) with where she's working that day in her local date: a Calendar location, else her home
+  city (`working_place`, `local_day`). Group texts by place use it. Why: one place per client,
+  set the moment they first text, so "text my Melbourne clients" works without tagging by hand.
 - Phone numbers are stored as `+614XXXXXXXX`; money as integer cents. Why: one format for matching
   numbers across providers and no rounding errors.
 - The installable app is `public/manifest.webmanifest` plus `public/sw.js`, a service worker that

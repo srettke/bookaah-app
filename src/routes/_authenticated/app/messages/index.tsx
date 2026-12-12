@@ -150,6 +150,9 @@ function MessagesScreen() {
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-[18px] font-black text-(--bk-plum)">
                     {clientName(c)}
+                    {c.location.trim() ? (
+                      <span className="font-bold text-(--bk-muted)"> – {c.location.trim()}</span>
+                    ) : null}
                   </span>
                   <span
                     className={cn(
