@@ -59,9 +59,10 @@ function MeScreen() {
           off for clients. You’re never treated as a client.
         </p>
         <p>
-          Ask what’s on, change your hours or bookings, or get it to text clients. It checks with
-          you first, and group texts or cancelling more than one booking need your PIN (Settings ›
-          Text your assistant). These texts use credits like any other.
+          Ask what’s on, change your hours or bookings, or get it to text clients. It tells you what
+          it’s done, and you can reply UNDO within 15 minutes. Group texts, or cancelling more than
+          one booking, need your PIN (Settings › Text your assistant). These texts use credits like
+          any other.
         </p>
       </Panel>
 

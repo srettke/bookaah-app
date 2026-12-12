@@ -6,8 +6,13 @@ import { creditsFor } from "@/lib/credits";
 import {
   changeBlocked,
   doneText,
+  askUntil,
+  clientAnswer,
   groupAudience,
   isThanks,
+  isUndo,
+  moveAnswerText,
+  undoneText,
   ownerMessages,
   ownerPrompt,
   parseOwnerDecision,
@@ -195,16 +200,14 @@ describe("Grok's answer to her", () => {
   });
 });
 
-describe("changes are read back and wait for her YES", () => {
+describe("everyday changes happen straight away", () => {
   it("sets her hours for a day", () => {
     const plan = planOwner(
       decide({ action: "set_hours", date: "2026-12-16", start: "10:00", end: "18:00" }),
       context(),
     );
-    expect(plan).toMatchObject({
-      kind: "confirm",
-      needsPin: false,
-      text: "Set your hours on Wed 16 Dec to 10am–6pm? Reply YES to go ahead.",
+    expect(plan).toEqual({
+      kind: "do",
       change: { kind: "set_hours", day: "2026-12-16", start: "10:00", end: "18:00" },
     });
   });
@@ -224,44 +227,47 @@ describe("changes are read back and wait for her YES", () => {
     ).toBe("refuse");
   });
 
-  it("marks days off and says bookings on them stay", () => {
+  it("marks days off", () => {
     const plan = planOwner(decide({ action: "day_off", dates: ["2026-12-16"] }), context());
-    expect(plan).toMatchObject({
-      kind: "confirm",
-      text: "Mark Wed 16 Dec off? Your booking on that day stays in your calendar. Reply YES to go ahead.",
-    });
+    expect(plan).toEqual({ kind: "do", change: { kind: "day_off", days: ["2026-12-16"] } });
   });
 
-  it("moves a booking, and texts the client only when she asks", () => {
+  it("asks the client before moving a booking", () => {
     const plan = planOwner(
       decide({ action: "move_booking", bookings: ["B1"], date: "2026-12-15", start: "16:00" }),
       context(),
     );
     expect(plan).toMatchObject({
-      kind: "confirm",
-      text: "Move Tom from Tue 15 Dec 12pm to 4pm? Reply YES to go ahead.",
+      kind: "do",
       change: {
         kind: "move_booking",
         bookingId: "b-tom",
         starts_at: "2026-12-15T08:00:00.000Z",
         ends_at: "2026-12-15T09:00:00.000Z",
         wasConfirmed: true,
-        clientText: "",
+        ask: true,
+        fromLabel: "Tue 15 Dec 12pm",
+        clientText: "Hi, so sorry, any chance we could do 4pm instead of 12pm? x",
       },
     });
-    const told = planOwner(
+  });
+
+  it("just moves it when she says to, with her own words to the client", () => {
+    const plan = planOwner(
       decide({
         action: "move_booking",
         bookings: ["B1"],
         date: "2026-12-15",
         start: "16:00",
-        text: "Can we do 4pm instead? x",
+        ask_client: false,
+        text: "See you at 4 instead x",
       }),
       context({ signatureOn: true }),
     );
-    expect(told.kind === "confirm" && told.text).toBe(
-      'Move Tom from Tue 15 Dec 12pm to 4pm? I\'ll text them: "Can we do 4pm instead? x Samantha" Reply YES to go ahead.',
-    );
+    expect(plan).toMatchObject({
+      kind: "do",
+      change: { ask: false, clientText: "See you at 4 instead x Samantha" },
+    });
   });
 
   it("won't move a booking onto another one", () => {
@@ -277,11 +283,7 @@ describe("changes are read back and wait for her YES", () => {
 
   it("needs her PIN to cancel more than one booking", () => {
     const one = planOwner(decide({ action: "cancel_bookings", bookings: ["B1"] }), context());
-    expect(one).toMatchObject({
-      kind: "confirm",
-      needsPin: false,
-      text: "Cancel Tom's booking on Tue 15 Dec 12pm? Reply YES to go ahead.",
-    });
+    expect(one).toMatchObject({ kind: "do", change: { kind: "cancel_bookings" } });
     const two = planOwner(decide({ action: "cancel_bookings", bookings: ["B1", "B2"] }), context());
     expect(two).toMatchObject({ kind: "confirm", needsPin: true });
     expect(two.kind === "confirm" && two.text).toContain("Reply YES and your PIN to go ahead.");
@@ -306,8 +308,7 @@ describe("changes are read back and wait for her YES", () => {
       context(),
     );
     expect(plan).toMatchObject({
-      kind: "confirm",
-      text: "Book 0499 111 222 for Wed 16 Dec 11am, 30 min Standard, incall, $250? Reply YES to go ahead.",
+      kind: "do",
       change: {
         kind: "add_booking",
         clientId: null,
@@ -367,9 +368,8 @@ describe("changes are read back and wait for her YES", () => {
       context(),
     );
     expect(plan).toMatchObject({
-      kind: "confirm",
-      needsPin: false,
-      text: 'Text Tom: "Running 10 min late sorry"? Reply YES to go ahead.',
+      kind: "do",
+      change: { kind: "text_client", who: "Tom", text: "Running 10 min late sorry" },
     });
   });
 
@@ -464,7 +464,7 @@ describe("her PIN", () => {
   });
 });
 
-describe("doing the change once she says YES", () => {
+describe("doing a change", () => {
   const move: OwnerChange = {
     kind: "move_booking",
     bookingId: "b-tom",
@@ -473,6 +473,8 @@ describe("doing the change once she says YES", () => {
     starts_at: "2026-12-16T06:30:00.000Z",
     ends_at: "2026-12-16T07:30:00.000Z",
     wasConfirmed: false,
+    ask: false,
+    fromLabel: "Tue 15 Dec 12pm",
     clientText: "",
   };
 
@@ -490,13 +492,21 @@ describe("doing the change once she says YES", () => {
     const ctx = context();
     expect(
       doneText({ kind: "set_hours", day: "2026-12-16", start: "10:00", end: "18:00" }, ctx),
-    ).toBe("Done, you're working 10am–6pm on Wed 16 Dec.");
+    ).toBe("Done, you're working 10am–6pm on Wed 16 Dec. Reply UNDO to change it back.");
     expect(doneText({ kind: "day_off", days: ["2026-12-16", "2026-12-17"] }, ctx)).toBe(
-      "Done, Wed 16 Dec and Thu 17 Dec are off.",
+      "Done, Wed 16 Dec and Thu 17 Dec are off. Reply UNDO to change it back.",
     );
     expect(
       doneText({ ...move, starts_at: "2026-12-15T08:00:00.000Z" }, ctx, { ok: 1, failed: 0 }),
-    ).toBe("Done, Tom is now Tue 15 Dec 4pm. I've texted them.");
+    ).toBe("Done, Tom is now Tue 15 Dec 4pm. I've texted them. Reply UNDO to change it back.");
+    expect(
+      doneText({ ...move, ask: true, starts_at: "2026-12-15T08:00:00.000Z" }, ctx, {
+        ok: 1,
+        failed: 0,
+      }),
+    ).toBe(
+      "I've asked Tom if Tue 15 Dec 4pm works instead of Tue 15 Dec 12pm. I'll let you know what they say.",
+    );
     expect(
       doneText({ kind: "group_text", clientIds: ["a", "b", "c"], text: "Hi" }, ctx, {
         ok: 2,
@@ -514,5 +524,68 @@ describe("the welcome text", () => {
     );
     expect(creditsFor(text)).toBe(3);
     expect(welcomeText("", " ")).toMatch(/^Hi, I am your virtual assistant\. /);
+  });
+});
+
+describe("UNDO and asking clients", () => {
+  const move: OwnerChange = {
+    kind: "move_booking",
+    bookingId: "b-tom",
+    clientId: "c-tom",
+    who: "Tom",
+    starts_at: "2026-12-15T06:00:00.000Z",
+    ends_at: "2026-12-15T07:00:00.000Z",
+    wasConfirmed: false,
+    ask: true,
+    fromLabel: "Tue 15 Dec 12pm",
+    clientText: "",
+  };
+
+  it("hears UNDO on its own", () => {
+    expect(isUndo("UNDO")).toBe(true);
+    expect(isUndo("undo that please x")).toBe(true);
+    expect(isUndo("can you undo Friday and book Tom")).toBe(false);
+  });
+
+  it("reads a client's answer to moving", () => {
+    expect(clientAnswer("Yeah 2 is fine")).toBe("yes");
+    expect(clientAnswer("No worries see you then")).toBe("yes");
+    expect(clientAnswer("Sorry can't do 2")).toBe("no");
+    expect(clientAnswer("What about 3?")).toBe("unclear");
+  });
+
+  it("waits for the client up to 3 hours, or 15 minutes before the booking", () => {
+    expect(askUntil(NOW, new Date("2026-12-16T01:00:00Z")).toISOString()).toBe(
+      "2026-12-15T04:00:00.000Z",
+    );
+    expect(askUntil(NOW, new Date("2026-12-15T02:00:00Z")).toISOString()).toBe(
+      "2026-12-15T01:45:00.000Z",
+    );
+    expect(askUntil(NOW, new Date("2026-12-15T01:10:00Z")).toISOString()).toBe(
+      "2026-12-15T01:20:00.000Z",
+    );
+  });
+
+  it("tells her what the client said", () => {
+    const ctx = context();
+    expect(moveAnswerText("yes", move, ctx)).toBe(
+      "Tom said yes to Tue 15 Dec 2pm, so I've updated your calendar. Reply UNDO to change it back.",
+    );
+    expect(moveAnswerText("no", move, ctx, "Can't sorry")).toBe(
+      "Tom can't do Tue 15 Dec 2pm, so they're still Tue 15 Dec 12pm. They said: \"Can't sorry\"",
+    );
+    expect(moveAnswerText("no_reply", move, ctx)).toBe(
+      "Tom hasn't replied about moving to Tue 15 Dec 2pm, so they're still Tue 15 Dec 12pm.",
+    );
+  });
+
+  it("says what UNDO put back", () => {
+    const ctx = context();
+    expect(undoneText(move, ctx)).toBe(
+      "Undone, Tom is back at Tue 15 Dec 12pm. They haven't been told.",
+    );
+    expect(undoneText({ kind: "day_off", days: ["2026-12-16"] }, ctx)).toBe(
+      "Undone, Wed 16 Dec is back how it was.",
+    );
   });
 });

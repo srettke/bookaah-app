@@ -46,12 +46,12 @@ export function AiSection() {
         {data === undefined
           ? "Checking Grok…"
           : data.connected
-            ? `Grok is connected (${data.model}). While your assistant is on, it answers clients a minute or so after they text.`
+            ? `Grok is connected (${data.model}). While your booking agent is on, it answers clients a minute or so after they text.`
             : "Grok isn’t connected yet. Add your Grok key in Cloudflare as a secret named XAI_API_KEY."}
       </p>
       <Field
         label="A client texts"
-        hint="See what your AI would reply, using your services, prices and calendar. Nothing is sent or booked."
+        hint="See what your booking agent would reply, using your services, prices and calendar. Nothing is sent or booked."
       >
         <textarea
           className={areaCls}

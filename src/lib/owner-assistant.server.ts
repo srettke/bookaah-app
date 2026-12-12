@@ -14,8 +14,15 @@ import { creditsFor } from "./credits";
 import { askGrok } from "./grok.server";
 import { textHer } from "./me.server";
 import {
+  askUntil,
   ASSIST_TOOL,
   changeBlocked,
+  clientAnswer,
+  isUndo,
+  moveAnswerText,
+  movedText,
+  undoneText,
+  UNDO_FOR_MS,
   CONFIRM_FOR_MS,
   doneText,
   isThanks,
@@ -35,6 +42,7 @@ import {
 import { BULK_SENDING_ON, sendBlock } from "./sending";
 import { deliverTextFor } from "./sending.server";
 import { networkColour, type Colour } from "./traffic-light";
+import { providerTimeZone } from "./zoned-time";
 
 type Admin = SupabaseClient<Database>;
 type Account = {
@@ -102,6 +110,11 @@ export async function answerOwner(
       .eq("id", id)
       .eq("status", "waiting");
 
+  if (isUndo(last.body)) {
+    await say(await undoLast(admin, me, now));
+    return "sent";
+  }
+
   const heard = readConfirmation(last.body);
   const pending = waiting && t - Date.parse(waiting.created_at) < CONFIRM_FOR_MS ? waiting : null;
   if (waiting && !pending) {
@@ -159,7 +172,14 @@ export async function answerOwner(
       }
       let text: string;
       try {
-        text = await carryOut(admin, me, change, ctx, say);
+        const done = await carryOut(admin, me, change, ctx, say);
+        text = done.text;
+        if (done.undo) {
+          await admin
+            .from("assistant_actions")
+            .update({ undo: done.undo as NonNullable<Json> })
+            .eq("id", pending.id);
+        }
       } catch (e) {
         console.error("Assistant change failed", e instanceof Error ? e.message : e);
         await admin.from("assistant_actions").update({ status: "failed" }).eq("id", pending.id);
@@ -185,6 +205,34 @@ export async function answerOwner(
     return "sent";
   }
   const plan = planOwner(decision, ctx);
+  if (plan.kind === "do") {
+    // Everyday changes happen straight away; she's told what was done and can reply UNDO.
+    let text: string;
+    try {
+      const done = await carryOut(admin, me, plan.change, ctx, say);
+      text = done.text;
+      const asking = plan.change.kind === "move_booking" && plan.change.ask && done.asked;
+      const { error } = await admin.from("assistant_actions").insert({
+        user_id: userId,
+        change: plan.change as unknown as NonNullable<Json>,
+        summary: text,
+        status: asking ? "asking" : "done",
+        done_at: asking ? null : now.toISOString(),
+        undo: (done.undo ?? null) as Json,
+        client_id: plan.change.kind === "move_booking" ? plan.change.clientId : null,
+        expires_at:
+          asking && plan.change.kind === "move_booking"
+            ? askUntil(now, new Date(done.oldStart ?? plan.change.starts_at)).toISOString()
+            : null,
+      });
+      if (error) console.error("Assistant change not recorded", error.message);
+    } catch (e) {
+      console.error("Assistant change failed", e instanceof Error ? e.message : e);
+      text = OWNER_TEXTS.changeFailed;
+    }
+    await say(text);
+    return "sent";
+  }
   if (plan.kind === "confirm") {
     const { error } = await admin.from("assistant_actions").insert({
       user_id: userId,
@@ -348,20 +396,41 @@ async function textClient(
   return (await deliverTextFor(userId, message.id)).status === "sent";
 }
 
-/** Does a change she said YES to, and says how it went. */
+type Done = {
+  text: string;
+  /** What UNDO needs to put it back, or nothing when it can't be undone. */
+  undo?: Record<string, unknown> | null;
+  /** A move: the client was asked. */
+  asked?: boolean;
+  /** A move: when the booking was. */
+  oldStart?: string;
+};
+
+type DayRow = { day: string; is_off: boolean; start_time: string | null; end_time: string | null };
+
+/** Does a change, and says how it went (with what UNDO needs). */
 async function carryOut(
   admin: Admin,
   me: Provider,
   change: OwnerChange,
   ctx: OwnerContext,
   say: (text: string) => Promise<unknown>,
-): Promise<string> {
+): Promise<Done> {
   const userId = me.profile.id;
   const fail = (what: string, error: { message: string } | null) => {
     if (error) throw new Error(`${what}: ${error.message}`);
   };
+  const daysBefore = async (days: string[]): Promise<DayRow[]> => {
+    const { data } = await admin
+      .from("day_overrides")
+      .select("day, is_off, start_time, end_time")
+      .eq("user_id", userId)
+      .in("day", days);
+    return data ?? [];
+  };
   switch (change.kind) {
     case "set_hours": {
+      const before = await daysBefore([change.day]);
       const { error } = await admin.from("day_overrides").upsert(
         {
           user_id: userId,
@@ -373,9 +442,10 @@ async function carryOut(
         { onConflict: "user_id,day" },
       );
       fail("Hours not saved", error);
-      return doneText(change, ctx);
+      return { text: doneText(change, ctx), undo: { days: [change.day], before } };
     }
     case "day_off": {
+      const before = await daysBefore(change.days);
       const { error } = await admin.from("day_overrides").upsert(
         change.days.map((day) => ({
           user_id: userId,
@@ -387,23 +457,35 @@ async function carryOut(
         { onConflict: "user_id,day" },
       );
       fail("Days off not saved", error);
-      return doneText(change, ctx);
+      return { text: doneText(change, ctx), undo: { days: change.days, before } };
     }
     case "move_booking": {
-      const { data, error } = await admin
+      const { data: old } = await admin
         .from("bookings")
-        .update({
-          starts_at: change.starts_at,
-          ends_at: change.ends_at,
-          // The client confirmed the old time, not the new one.
-          ...(change.wasConfirmed ? { status: "booked" } : {}),
-        })
+        .select("starts_at, ends_at, status")
         .eq("id", change.bookingId)
         .eq("user_id", userId)
-        .neq("status", "cancelled")
-        .select("id");
-      fail("Booking not moved", error);
-      if (!data?.length) return "That booking's been cancelled, so I haven't moved it.";
+        .maybeSingle();
+      if (!old || old.status === "cancelled") {
+        return { text: "That booking's been cancelled, so I haven't moved it." };
+      }
+      if (change.ask) {
+        // Ask the client first; the booking moves only when they say yes.
+        const ok = await textClient(
+          admin,
+          userId,
+          { clientId: change.clientId, phone: "" },
+          change.clientText,
+          change.bookingId,
+        );
+        return {
+          text: doneText(change, ctx, ok ? { ok: 1, failed: 0 } : { ok: 0, failed: 1 }),
+          asked: ok,
+          oldStart: old.starts_at,
+        };
+      }
+      const moved = await moveBooking(admin, userId, change);
+      if (!moved) return { text: "That booking's been cancelled, so I haven't moved it." };
       let sent = { ok: 0, failed: 0 };
       if (change.clientText) {
         const ok = await textClient(
@@ -415,9 +497,20 @@ async function carryOut(
         );
         sent = ok ? { ok: 1, failed: 0 } : { ok: 0, failed: 1 };
       }
-      return doneText(change, ctx, sent);
+      return {
+        text: doneText(change, ctx, sent),
+        undo: { booking: { id: change.bookingId, ...old } },
+      };
     }
     case "cancel_bookings": {
+      const { data: before } = await admin
+        .from("bookings")
+        .select("id, status")
+        .in(
+          "id",
+          change.bookings.map((b) => b.id),
+        )
+        .eq("user_id", userId);
       const { data, error } = await admin
         .from("bookings")
         .update({ status: "cancelled" })
@@ -431,7 +524,7 @@ async function carryOut(
       fail("Bookings not cancelled", error);
       const done = new Set((data ?? []).map((b) => b.id));
       const cancelled = change.bookings.filter((b) => done.has(b.id));
-      if (cancelled.length === 0) return "Those bookings were already cancelled.";
+      if (cancelled.length === 0) return { text: "Those bookings were already cancelled." };
       const sent = { ok: 0, failed: 0 };
       if (change.clientText) {
         for (const b of cancelled) {
@@ -446,7 +539,13 @@ async function carryOut(
           else sent.failed += 1;
         }
       }
-      return doneText({ ...change, bookings: cancelled }, ctx, sent);
+      return {
+        text: doneText({ ...change, bookings: cancelled }, ctx, sent),
+        undo:
+          cancelled.length === 1
+            ? { bookings: (before ?? []).filter((b) => done.has(b.id)) }
+            : null,
+      };
     }
     case "add_booking": {
       let clientId = change.clientId;
@@ -457,7 +556,7 @@ async function carryOut(
           .eq("user_id", userId)
           .eq("phone", change.phone)
           .maybeSingle();
-        if (existing?.is_me) return "That's your own number, so I haven't booked it.";
+        if (existing?.is_me) return { text: "That's your own number, so I haven't booked it." };
         clientId = existing?.id ?? null;
         if (!clientId) {
           const { data: made, error } = await admin
@@ -470,21 +569,25 @@ async function carryOut(
         }
       }
       if (!clientId) throw new Error("Client not saved");
-      const { error } = await admin.from("bookings").insert({
-        user_id: userId,
-        client_id: clientId,
-        starts_at: change.starts_at,
-        ends_at: change.ends_at,
-        minutes: change.minutes,
-        kind: change.booking_kind,
-        service_id: change.service_id,
-        service_name: change.service_name,
-        price_cents: change.price_cents,
-        status: "booked",
-        state: me.stateOn(change.day),
-      });
+      const { data: booking, error } = await admin
+        .from("bookings")
+        .insert({
+          user_id: userId,
+          client_id: clientId,
+          starts_at: change.starts_at,
+          ends_at: change.ends_at,
+          minutes: change.minutes,
+          kind: change.booking_kind,
+          service_id: change.service_id,
+          service_name: change.service_name,
+          price_cents: change.price_cents,
+          status: "booked",
+          state: me.stateOn(change.day),
+        })
+        .select("id")
+        .single();
       fail("Booking not saved", error);
-      return doneText(change, ctx);
+      return { text: doneText(change, ctx), undo: booking ? { added: booking.id } : null };
     }
     case "text_client": {
       const ok = await textClient(
@@ -493,10 +596,11 @@ async function carryOut(
         { clientId: change.clientId, phone: change.phone },
         change.text,
       );
-      return doneText(change, ctx, ok ? { ok: 1, failed: 0 } : { ok: 0, failed: 1 });
+      return { text: doneText(change, ctx, ok ? { ok: 1, failed: 0 } : { ok: 0, failed: 1 }) };
     }
     case "group_text": {
-      if (!BULK_SENDING_ON) return "Group texts aren't switched on yet, so I haven't sent it.";
+      if (!BULK_SENDING_ON)
+        return { text: "Group texts aren't switched on yet, so I haven't sent it." };
       const n = change.clientIds.length;
       // She hears it's under way first: a big group takes a while to send.
       if (n > 10) await say(`Sending to ${n} clients now. I'll let you know when it's done.`);
@@ -521,7 +625,216 @@ async function carryOut(
         if (result.status === "sent") sent.ok += 1;
         else sent.failed += 1;
       }
-      return doneText(change, ctx, sent);
+      return { text: doneText(change, ctx, sent) };
     }
+  }
+}
+
+/** Moves a booking to its new time. False if it has been cancelled. */
+async function moveBooking(
+  admin: Admin,
+  userId: string,
+  change: Extract<OwnerChange, { kind: "move_booking" }>,
+): Promise<boolean> {
+  const { data, error } = await admin
+    .from("bookings")
+    .update({
+      starts_at: change.starts_at,
+      ends_at: change.ends_at,
+      // The client confirmed the old time, not the new one.
+      ...(change.wasConfirmed ? { status: "booked" } : {}),
+    })
+    .eq("id", change.bookingId)
+    .eq("user_id", userId)
+    .neq("status", "cancelled")
+    .select("id");
+  if (error) throw new Error(`Booking not moved: ${error.message}`);
+  return Boolean(data?.length);
+}
+
+/** Puts back her last change, if it's within 15 minutes and can be undone. */
+async function undoLast(admin: Admin, me: Provider, now: Date): Promise<string> {
+  const userId = me.profile.id;
+  const { data: last } = await admin
+    .from("assistant_actions")
+    .select("id, change, undo, done_at")
+    .eq("user_id", userId)
+    .eq("status", "done")
+    .not("undo", "is", null)
+    .gt("done_at", new Date(now.getTime() - UNDO_FOR_MS).toISOString())
+    .order("done_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!last) return "There's nothing I can undo right now. Changes can be undone for 15 minutes.";
+  const { data: claimed } = await admin
+    .from("assistant_actions")
+    .update({ status: "undone" })
+    .eq("id", last.id)
+    .eq("status", "done")
+    .select("id")
+    .maybeSingle();
+  if (!claimed) return "That's already been undone.";
+  const change = last.change as unknown as OwnerChange;
+  const undo = (last.undo ?? {}) as {
+    days?: string[];
+    before?: DayRow[];
+    booking?: { id: string; starts_at: string; ends_at: string; status: string };
+    bookings?: { id: string; status: string }[];
+    added?: string;
+  };
+  try {
+    if (undo.days) {
+      const kept = new Set((undo.before ?? []).map((d) => d.day));
+      const gone = undo.days.filter((d) => !kept.has(d));
+      if (gone.length) {
+        await admin.from("day_overrides").delete().eq("user_id", userId).in("day", gone);
+      }
+      if (undo.before?.length) {
+        await admin.from("day_overrides").upsert(
+          undo.before.map((d) => ({ user_id: userId, ...d })),
+          { onConflict: "user_id,day" },
+        );
+      }
+    } else if (undo.booking) {
+      const { id, ...was } = undo.booking;
+      await admin.from("bookings").update(was).eq("id", id).eq("user_id", userId);
+    } else if (undo.bookings) {
+      for (const b of undo.bookings) {
+        await admin
+          .from("bookings")
+          .update({ status: b.status })
+          .eq("id", b.id)
+          .eq("user_id", userId);
+      }
+    } else if (undo.added) {
+      await admin
+        .from("bookings")
+        .update({ status: "cancelled" })
+        .eq("id", undo.added)
+        .eq("user_id", userId);
+    }
+  } catch (e) {
+    console.error("Undo failed", e instanceof Error ? e.message : e);
+    return OWNER_TEXTS.changeFailed;
+  }
+  const zone = providerTimeZone(me.profile.time_zone, me.profile.home_state);
+  return undoneText(change, { days: me.ctx.freeDays, zone });
+}
+
+/**
+ * A client's reply while she's waiting on their answer to a move. Returns null when there's no
+ * move waiting on them (the usual client reply runs instead).
+ */
+export async function answerMoveRequest(
+  admin: Admin,
+  me: Provider,
+  account: Account,
+  clientId: string,
+  now: Date,
+): Promise<"sent" | "skipped" | null> {
+  const userId = me.profile.id;
+  const { data: ask } = await admin
+    .from("assistant_actions")
+    .select("id, change, created_at")
+    .eq("user_id", userId)
+    .eq("client_id", clientId)
+    .eq("status", "asking")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!ask) return null;
+  const { data: reply } = await admin
+    .from("messages")
+    .select("body, created_at")
+    .eq("client_id", clientId)
+    .eq("user_id", userId)
+    .eq("direction", "in")
+    .gt("created_at", ask.created_at)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!reply) return null;
+  const change = ask.change as unknown as Extract<OwnerChange, { kind: "move_booking" }>;
+  const answer = clientAnswer(reply.body);
+  const say = (text: string) => textHer(admin, me.profile, text, { sender: "ai" });
+  const settle = (status: string, extra: Record<string, unknown> = {}) =>
+    admin
+      .from("assistant_actions")
+      .update({ status, ...extra })
+      .eq("id", ask.id)
+      .eq("status", "asking")
+      .select("id")
+      .maybeSingle();
+  const ctx = await ownerContext(admin, me, account, [], now);
+  if (answer !== "yes") {
+    const { data: mine } = await settle("dropped");
+    if (!mine) return "skipped";
+    await say(moveAnswerText(answer, change, ctx, reply.body));
+    return "sent";
+  }
+  if (changeBlocked(change, ctx)) {
+    const { data: mine } = await settle("failed");
+    if (!mine) return "skipped";
+    await say(moveAnswerText("taken", change, ctx, reply.body));
+    return "sent";
+  }
+  const { data: old } = await admin
+    .from("bookings")
+    .select("starts_at, ends_at, status")
+    .eq("id", change.bookingId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  const { data: mine } = await settle("done", { done_at: now.toISOString() });
+  if (!mine) return "skipped";
+  if (!old || !(await moveBooking(admin, userId, change))) {
+    await say(
+      `${change.who} said yes, but that booking has been cancelled since, so nothing moved.`,
+    );
+    return "sent";
+  }
+  await admin
+    .from("assistant_actions")
+    .update({ undo: { booking: { id: change.bookingId, ...old } } })
+    .eq("id", ask.id);
+  const thanks = movedText(change, ctx);
+  await textClient(
+    admin,
+    userId,
+    { clientId, phone: "" },
+    ctx.signatureOn && ctx.workingName.trim() ? `${thanks} ${ctx.workingName.trim()}` : thanks,
+    change.bookingId,
+  );
+  await say(moveAnswerText("yes", change, ctx));
+  return "sent";
+}
+
+/** Moves nobody answered in time: she's told the booking hasn't changed. */
+export async function expireMoveRequests(admin: Admin, now: Date): Promise<void> {
+  const { data: stale } = await admin
+    .from("assistant_actions")
+    .select("id, user_id, change")
+    .eq("status", "asking")
+    .lt("expires_at", now.toISOString())
+    .limit(20);
+  for (const ask of stale ?? []) {
+    const { data: mine } = await admin
+      .from("assistant_actions")
+      .update({ status: "expired" })
+      .eq("id", ask.id)
+      .eq("status", "asking")
+      .select("id")
+      .maybeSingle();
+    if (!mine) continue;
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("id, primary_mobile, time_zone, home_state")
+      .eq("id", ask.user_id)
+      .maybeSingle();
+    if (!profile) continue;
+    const change = ask.change as unknown as Extract<OwnerChange, { kind: "move_booking" }>;
+    const zone = providerTimeZone(profile.time_zone, profile.home_state);
+    await textHer(admin, profile, moveAnswerText("no_reply", change, { days: [], zone }), {
+      sender: "ai",
+    });
   }
 }

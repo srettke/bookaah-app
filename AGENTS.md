@@ -42,7 +42,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0018_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0019_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
@@ -166,6 +166,10 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   and texts only Australian mobiles. The sign-in number is the profile's primary mobile, shown
   read-only in Settings. Why: the people using Bookaah live on their phones, and that number can
   give the assistant commands, so it must be proven theirs.
+- Words in the app: "your assistant" (named, e.g. Jess) is the one she texts from her own phone;
+  "your booking agent" is the AI that replies to clients, off until she switches it on for the
+  times she's not working. Setup and Settings say her menu, tone and hours are what the booking
+  agent uses. Why: the pitch sells the assistant first and the booking agent as the upgrade.
 - New accounts start with the assistant switched off (`profiles.ai_on` defaults to false since
   0016, owner's decision, 12 Dec 2026); setup's last step and Home tell her client texts come as
   notifications until she turns it on. Why: she should see how it works before it texts clients.
@@ -196,11 +200,16 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   `answerOwner` (`src/lib/owner-assistant.server.ts`) for her Me conversation. What Grok is told,
   its tool (`assist`), the checks on each change, reading YES/NO/PIN and the wording of every reply
   are pure functions in `src/lib/owner-assistant.ts` (tests: `src/test/owner-assistant.test.ts`).
-  Nothing changes until she answers YES to the change read back to her, worded from what was
-  checked, never from Grok's words. The waiting change is kept in `assistant_actions` (only server
-  code writes it) for 30 minutes, claimed once, and checked again before it's done. Group texts and
-  cancelling more than one booking also need her 4-digit PIN (`profiles.assistant_pin_hash`, a
-  salted SHA-256, set in Settings › Text your assistant); a wrong PIN drops the change. Group texts
+  Everyday changes happen straight away (owner's decision, 12 Dec 2026): hours, days off, adding,
+  moving or cancelling one booking, texting one client. She's told what was done, in words worked
+  out from what was checked (never Grok's words), and can reply UNDO for 15 minutes (`undo` on the
+  `assistant_actions` row, which only server code writes). A move asks the client first
+  (`status = 'asking'`): their reply is read by `answerMoveRequest` before any client AI reply, the
+  booking moves only on a yes, and she's told the outcome, or that they didn't answer by
+  `expires_at` (`expireMoveRequests`, every minute). Group texts and cancelling more than one
+  booking still wait for her YES and 4-digit PIN (`profiles.assistant_pin_hash`, a salted SHA-256,
+  set in Settings › Text your assistant), kept for 30 minutes and claimed once; a wrong PIN drops
+  the change. Group texts
   follow the bulk rules (opted-out, blocked, spam and red clients left out, the sign-off added, one
   text). Why: a sender number can be faked, and a text to clients can't be taken back.
 - The welcome text (`welcomeText`, the owner's words) goes once from her Bookaah number to her

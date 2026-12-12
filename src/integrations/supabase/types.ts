@@ -1,1035 +1,1032 @@
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | { [key: string]: Json | undefined }
-  | Json[]
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "17.1"
-  }
+    PostgrestVersion: "17.1";
+  };
   public: {
     Tables: {
       assistant_actions: {
         Row: {
-          change: NonNullable<Json>
-          created_at: string
-          done_at: string | null
-          id: string
-          needs_pin: boolean
-          status: string
-          summary: string
-          user_id: string
-        }
-        ComputedFields: never
+          change: NonNullable<Json>;
+          client_id: string | null;
+          created_at: string;
+          done_at: string | null;
+          expires_at: string | null;
+          id: string;
+          needs_pin: boolean;
+          status: string;
+          summary: string;
+          undo: Json | null;
+          user_id: string;
+        };
+        ComputedFields: never;
         Insert: {
-          change: NonNullable<Json>
-          created_at?: string
-          done_at?: string | null
-          id?: string
-          needs_pin?: boolean
-          status?: string
-          summary?: string
-          user_id: string
-        }
+          client_id?: string | null;
+          change: NonNullable<Json>;
+          created_at?: string;
+          done_at?: string | null;
+          expires_at?: string | null;
+          id?: string;
+          needs_pin?: boolean;
+          status?: string;
+          summary?: string;
+          undo?: Json | null;
+          user_id: string;
+        };
         Update: {
-          change?: NonNullable<Json>
-          created_at?: string
-          done_at?: string | null
-          id?: string
-          needs_pin?: boolean
-          status?: string
-          summary?: string
-          user_id?: string
-        }
+          client_id?: string | null;
+          change?: NonNullable<Json>;
+          created_at?: string;
+          done_at?: string | null;
+          expires_at?: string | null;
+          id?: string;
+          needs_pin?: boolean;
+          status?: string;
+          summary?: string;
+          undo?: Json | null;
+          user_id?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "assistant_actions_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            foreignKeyName: "assistant_actions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       accounts: {
         Row: {
-          bookaah_number: string | null
-          created_at: string
-          credits: number
-          number_error: string | null
-          number_order_key: string | null
-          number_ordered_at: string | null
-          number_renews_on: string | null
-          number_status: string
-          period_ends_at: string | null
-          user_id: string
-        }
-        ComputedFields: never
+          bookaah_number: string | null;
+          created_at: string;
+          credits: number;
+          number_error: string | null;
+          number_order_key: string | null;
+          number_ordered_at: string | null;
+          number_renews_on: string | null;
+          number_status: string;
+          period_ends_at: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
         Insert: {
-          bookaah_number?: string | null
-          created_at?: string
-          credits?: number
-          number_error?: string | null
-          number_order_key?: string | null
-          number_ordered_at?: string | null
-          number_renews_on?: string | null
-          number_status?: string
-          period_ends_at?: string | null
-          user_id: string
-        }
+          bookaah_number?: string | null;
+          created_at?: string;
+          credits?: number;
+          number_error?: string | null;
+          number_order_key?: string | null;
+          number_ordered_at?: string | null;
+          number_renews_on?: string | null;
+          number_status?: string;
+          period_ends_at?: string | null;
+          user_id: string;
+        };
         Update: {
-          bookaah_number?: string | null
-          created_at?: string
-          credits?: number
-          number_error?: string | null
-          number_order_key?: string | null
-          number_ordered_at?: string | null
-          number_renews_on?: string | null
-          number_status?: string
-          period_ends_at?: string | null
-          user_id?: string
-        }
+          bookaah_number?: string | null;
+          created_at?: string;
+          credits?: number;
+          number_error?: string | null;
+          number_order_key?: string | null;
+          number_ordered_at?: string | null;
+          number_renews_on?: string | null;
+          number_status?: string;
+          period_ends_at?: string | null;
+          user_id?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "accounts_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            foreignKeyName: "accounts_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       bookings: {
         Row: {
-          address: string
-          alert_at: string | null
-          alert_reason: string | null
-          attendance: string
-          client_id: string
-          created_at: string
-          deposit_requested_at: string | null
-          ends_at: string
-          id: string
-          kind: string
-          minutes: number
-          price_cents: number
-          rated_at: string | null
-          rating: string | null
-          running_late: boolean
-          safe_at: string | null
-          service_name: string
-          starts_at: string
-          status: string
-          user_id: string
-          extras: NonNullable<Json>
-          fees: NonNullable<Json>
-          service_id: string | null
-          state: string | null
-        }
-        ComputedFields: never
+          address: string;
+          alert_at: string | null;
+          alert_reason: string | null;
+          attendance: string;
+          client_id: string;
+          created_at: string;
+          deposit_requested_at: string | null;
+          ends_at: string;
+          id: string;
+          kind: string;
+          minutes: number;
+          price_cents: number;
+          rated_at: string | null;
+          rating: string | null;
+          running_late: boolean;
+          safe_at: string | null;
+          service_name: string;
+          starts_at: string;
+          status: string;
+          user_id: string;
+          extras: NonNullable<Json>;
+          fees: NonNullable<Json>;
+          service_id: string | null;
+          state: string | null;
+        };
+        ComputedFields: never;
         Insert: {
-          address?: string
-          alert_at?: string | null
-          alert_reason?: string | null
-          attendance?: string
-          client_id: string
-          created_at?: string
-          deposit_requested_at?: string | null
-          ends_at: string
-          id?: string
-          kind?: string
-          minutes: number
-          price_cents?: number
-          rated_at?: string | null
-          rating?: string | null
-          running_late?: boolean
-          safe_at?: string | null
-          service_name: string
-          starts_at: string
-          status?: string
-          user_id?: string
-          extras?: NonNullable<Json>
-          fees?: NonNullable<Json>
-          service_id?: string | null
-          state?: string | null
-        }
+          address?: string;
+          alert_at?: string | null;
+          alert_reason?: string | null;
+          attendance?: string;
+          client_id: string;
+          created_at?: string;
+          deposit_requested_at?: string | null;
+          ends_at: string;
+          id?: string;
+          kind?: string;
+          minutes: number;
+          price_cents?: number;
+          rated_at?: string | null;
+          rating?: string | null;
+          running_late?: boolean;
+          safe_at?: string | null;
+          service_name: string;
+          starts_at: string;
+          status?: string;
+          user_id?: string;
+          extras?: NonNullable<Json>;
+          fees?: NonNullable<Json>;
+          service_id?: string | null;
+          state?: string | null;
+        };
         Update: {
-          address?: string
-          alert_at?: string | null
-          alert_reason?: string | null
-          attendance?: string
-          client_id?: string
-          created_at?: string
-          deposit_requested_at?: string | null
-          ends_at?: string
-          id?: string
-          kind?: string
-          minutes?: number
-          price_cents?: number
-          rated_at?: string | null
-          rating?: string | null
-          running_late?: boolean
-          safe_at?: string | null
-          service_name?: string
-          starts_at?: string
-          status?: string
-          user_id?: string
-          extras?: NonNullable<Json>
-          fees?: NonNullable<Json>
-          service_id?: string | null
-          state?: string | null
-        }
+          address?: string;
+          alert_at?: string | null;
+          alert_reason?: string | null;
+          attendance?: string;
+          client_id?: string;
+          created_at?: string;
+          deposit_requested_at?: string | null;
+          ends_at?: string;
+          id?: string;
+          kind?: string;
+          minutes?: number;
+          price_cents?: number;
+          rated_at?: string | null;
+          rating?: string | null;
+          running_late?: boolean;
+          safe_at?: string | null;
+          service_name?: string;
+          starts_at?: string;
+          status?: string;
+          user_id?: string;
+          extras?: NonNullable<Json>;
+          fees?: NonNullable<Json>;
+          service_id?: string | null;
+          state?: string | null;
+        };
         Relationships: [
           {
-            foreignKeyName: "bookings_service_id_fkey"
-            columns: ["service_id"]
-            isOneToOne: false
-            referencedRelation: "services"
-            referencedColumns: ["id"]
+            foreignKeyName: "bookings_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "bookings_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "clients"
-            referencedColumns: ["id"]
+            foreignKeyName: "bookings_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "bookings_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            foreignKeyName: "bookings_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       client_groups: {
         Row: {
-          created_at: string
-          filters: NonNullable<Json>
-          id: string
-          name: string
-          user_id: string
-        }
-        ComputedFields: never
+          created_at: string;
+          filters: NonNullable<Json>;
+          id: string;
+          name: string;
+          user_id: string;
+        };
+        ComputedFields: never;
         Insert: {
-          created_at?: string
-          filters?: NonNullable<Json>
-          id?: string
-          name: string
-          user_id?: string
-        }
+          created_at?: string;
+          filters?: NonNullable<Json>;
+          id?: string;
+          name: string;
+          user_id?: string;
+        };
         Update: {
-          created_at?: string
-          filters?: NonNullable<Json>
-          id?: string
-          name?: string
-          user_id?: string
-        }
+          created_at?: string;
+          filters?: NonNullable<Json>;
+          id?: string;
+          name?: string;
+          user_id?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "client_groups_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            foreignKeyName: "client_groups_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       clients: {
         Row: {
-          address: string
-          ai_on: boolean
-          blocked: boolean
-          created_at: string
-          id: string
-          is_spam: boolean
-          last_message_at: string | null
-          last_read_at: string | null
-          location: string
-          nickname: string
-          opted_out: boolean
-          phone: string
-          user_id: string
-          ai_due_at: string | null
-          ai_claimed_at: string | null
-          is_me: boolean
-        }
-        ComputedFields: never
+          address: string;
+          ai_on: boolean;
+          blocked: boolean;
+          created_at: string;
+          id: string;
+          is_spam: boolean;
+          last_message_at: string | null;
+          last_read_at: string | null;
+          location: string;
+          nickname: string;
+          opted_out: boolean;
+          phone: string;
+          user_id: string;
+          ai_due_at: string | null;
+          ai_claimed_at: string | null;
+          is_me: boolean;
+        };
+        ComputedFields: never;
         Insert: {
-          address?: string
-          ai_on?: boolean
-          blocked?: boolean
-          created_at?: string
-          id?: string
-          is_spam?: boolean
-          last_message_at?: string | null
-          last_read_at?: string | null
-          location?: string
-          nickname?: string
-          opted_out?: boolean
-          phone: string
-          user_id?: string
-          ai_due_at?: string | null
-          ai_claimed_at?: string | null
-          is_me?: boolean
-        }
+          address?: string;
+          ai_on?: boolean;
+          blocked?: boolean;
+          created_at?: string;
+          id?: string;
+          is_spam?: boolean;
+          last_message_at?: string | null;
+          last_read_at?: string | null;
+          location?: string;
+          nickname?: string;
+          opted_out?: boolean;
+          phone: string;
+          user_id?: string;
+          ai_due_at?: string | null;
+          ai_claimed_at?: string | null;
+          is_me?: boolean;
+        };
         Update: {
-          address?: string
-          ai_on?: boolean
-          blocked?: boolean
-          created_at?: string
-          id?: string
-          is_spam?: boolean
-          last_message_at?: string | null
-          last_read_at?: string | null
-          location?: string
-          nickname?: string
-          opted_out?: boolean
-          phone?: string
-          user_id?: string
-          ai_due_at?: string | null
-          ai_claimed_at?: string | null
-          is_me?: boolean
-        }
+          address?: string;
+          ai_on?: boolean;
+          blocked?: boolean;
+          created_at?: string;
+          id?: string;
+          is_spam?: boolean;
+          last_message_at?: string | null;
+          last_read_at?: string | null;
+          location?: string;
+          nickname?: string;
+          opted_out?: boolean;
+          phone?: string;
+          user_id?: string;
+          ai_due_at?: string | null;
+          ai_claimed_at?: string | null;
+          is_me?: boolean;
+        };
         Relationships: [
           {
-            foreignKeyName: "clients_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            foreignKeyName: "clients_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       day_overrides: {
         Row: {
-          created_at: string
-          day: string
-          end_time: string | null
-          id: string
-          is_off: boolean
-          start_time: string | null
-          user_id: string
-        }
-        ComputedFields: never
+          created_at: string;
+          day: string;
+          end_time: string | null;
+          id: string;
+          is_off: boolean;
+          start_time: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
         Insert: {
-          created_at?: string
-          day: string
-          end_time?: string | null
-          id?: string
-          is_off?: boolean
-          start_time?: string | null
-          user_id?: string
-        }
+          created_at?: string;
+          day: string;
+          end_time?: string | null;
+          id?: string;
+          is_off?: boolean;
+          start_time?: string | null;
+          user_id?: string;
+        };
         Update: {
-          created_at?: string
-          day?: string
-          end_time?: string | null
-          id?: string
-          is_off?: boolean
-          start_time?: string | null
-          user_id?: string
-        }
+          created_at?: string;
+          day?: string;
+          end_time?: string | null;
+          id?: string;
+          is_off?: boolean;
+          start_time?: string | null;
+          user_id?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "day_overrides_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            foreignKeyName: "day_overrides_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       fees: {
         Row: {
-          charge: string
-          created_at: string
-          id: string
-          name: string
-          price_cents: number
-          user_id: string
-        }
-        ComputedFields: never
+          charge: string;
+          created_at: string;
+          id: string;
+          name: string;
+          price_cents: number;
+          user_id: string;
+        };
+        ComputedFields: never;
         Insert: {
-          charge?: string
-          created_at?: string
-          id?: string
-          name: string
-          price_cents: number
-          user_id?: string
-        }
+          charge?: string;
+          created_at?: string;
+          id?: string;
+          name: string;
+          price_cents: number;
+          user_id?: string;
+        };
         Update: {
-          charge?: string
-          created_at?: string
-          id?: string
-          name?: string
-          price_cents?: number
-          user_id?: string
-        }
+          charge?: string;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          price_cents?: number;
+          user_id?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "fees_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            foreignKeyName: "fees_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       messages: {
         Row: {
-          body: string
-          booking_id: string | null
-          client_id: string
-          created_at: string
-          credits: number
-          delivery: string
-          direction: string
-          id: string
-          send_error: string | null
-          sender: string
-          sent_at: string | null
-          supplier_id: string | null
-          user_id: string
-        }
-        ComputedFields: never
+          body: string;
+          booking_id: string | null;
+          client_id: string;
+          created_at: string;
+          credits: number;
+          delivery: string;
+          direction: string;
+          id: string;
+          send_error: string | null;
+          sender: string;
+          sent_at: string | null;
+          supplier_id: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
         Insert: {
-          body: string
-          booking_id?: string | null
-          client_id: string
-          created_at?: string
-          credits?: number
-          delivery?: string
-          direction: string
-          id?: string
-          send_error?: string | null
-          sender: string
-          sent_at?: string | null
-          supplier_id?: string | null
-          user_id?: string
-        }
+          body: string;
+          booking_id?: string | null;
+          client_id: string;
+          created_at?: string;
+          credits?: number;
+          delivery?: string;
+          direction: string;
+          id?: string;
+          send_error?: string | null;
+          sender: string;
+          sent_at?: string | null;
+          supplier_id?: string | null;
+          user_id?: string;
+        };
         Update: {
-          body?: string
-          booking_id?: string | null
-          client_id?: string
-          created_at?: string
-          credits?: number
-          delivery?: string
-          direction?: string
-          id?: string
-          send_error?: string | null
-          sender?: string
-          sent_at?: string | null
-          supplier_id?: string | null
-          user_id?: string
-        }
+          body?: string;
+          booking_id?: string | null;
+          client_id?: string;
+          created_at?: string;
+          credits?: number;
+          delivery?: string;
+          direction?: string;
+          id?: string;
+          send_error?: string | null;
+          sender?: string;
+          sent_at?: string | null;
+          supplier_id?: string | null;
+          user_id?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "messages_booking_id_fkey"
-            columns: ["booking_id"]
-            isOneToOne: false
-            referencedRelation: "bookings"
-            referencedColumns: ["id"]
+            foreignKeyName: "messages_booking_id_fkey";
+            columns: ["booking_id"];
+            isOneToOne: false;
+            referencedRelation: "bookings";
+            referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "messages_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "clients"
-            referencedColumns: ["id"]
+            foreignKeyName: "messages_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "messages_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            foreignKeyName: "messages_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       own_items: {
         Row: {
-          created_at: string
-          id: string
-          name: string
-          no_protection: boolean
-          user_id: string
-          words: string
-        }
-        ComputedFields: never
+          created_at: string;
+          id: string;
+          name: string;
+          no_protection: boolean;
+          user_id: string;
+          words: string;
+        };
+        ComputedFields: never;
         Insert: {
-          created_at?: string
-          id?: string
-          name: string
-          no_protection?: boolean
-          user_id?: string
-          words?: string
-        }
+          created_at?: string;
+          id?: string;
+          name: string;
+          no_protection?: boolean;
+          user_id?: string;
+          words?: string;
+        };
         Update: {
-          created_at?: string
-          id?: string
-          name?: string
-          no_protection?: boolean
-          user_id?: string
-          words?: string
-        }
+          created_at?: string;
+          id?: string;
+          name?: string;
+          no_protection?: boolean;
+          user_id?: string;
+          words?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "own_items_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            foreignKeyName: "own_items_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       profiles: {
         Row: {
-          ai_stops_after_booking: boolean
-          assistant_name: string
-          auto_topup: boolean
-          buffer_minutes: number
-          call_forward_number: string
-          created_at: string
-          emergency_mobile: string
-          emergency_name: string
-          id: string
-          im_safe_on: boolean
-          notifications: NonNullable<Json>
-          notify_preview: string
-          personal_link: string
-          primary_mobile: string
-          setup_done_at: string | null
-          setup_step: number
-          signature_on: boolean
-          status: string
-          templates: NonNullable<Json>
-          tone_examples: NonNullable<Json>
-          tone_mode: string
-          tone_style: NonNullable<Json>
-          tour_done_at: string | null
-          weekly_hours: NonNullable<Json>
-          working_name: string
-          home_state: string | null
-          who_i_see: NonNullable<Json>
-          extras: NonNullable<Json>
-          ai_on: boolean
-          ai_switch_at: string | null
-          time_zone: string
-          home_city: string
-          assistant_pin_hash: string
-          welcome_sent_at: string | null
-        }
-        ComputedFields: never
+          ai_stops_after_booking: boolean;
+          assistant_name: string;
+          auto_topup: boolean;
+          buffer_minutes: number;
+          call_forward_number: string;
+          created_at: string;
+          emergency_mobile: string;
+          emergency_name: string;
+          id: string;
+          im_safe_on: boolean;
+          notifications: NonNullable<Json>;
+          notify_preview: string;
+          personal_link: string;
+          primary_mobile: string;
+          setup_done_at: string | null;
+          setup_step: number;
+          signature_on: boolean;
+          status: string;
+          templates: NonNullable<Json>;
+          tone_examples: NonNullable<Json>;
+          tone_mode: string;
+          tone_style: NonNullable<Json>;
+          tour_done_at: string | null;
+          weekly_hours: NonNullable<Json>;
+          working_name: string;
+          home_state: string | null;
+          who_i_see: NonNullable<Json>;
+          extras: NonNullable<Json>;
+          ai_on: boolean;
+          ai_switch_at: string | null;
+          time_zone: string;
+          home_city: string;
+          assistant_pin_hash: string;
+          welcome_sent_at: string | null;
+        };
+        ComputedFields: never;
         Insert: {
-          ai_stops_after_booking?: boolean
-          assistant_name?: string
-          auto_topup?: boolean
-          buffer_minutes?: number
-          call_forward_number?: string
-          created_at?: string
-          emergency_mobile?: string
-          emergency_name?: string
-          id: string
-          im_safe_on?: boolean
-          notifications?: NonNullable<Json>
-          notify_preview?: string
-          personal_link?: string
-          primary_mobile?: string
-          setup_done_at?: string | null
-          setup_step?: number
-          signature_on?: boolean
-          status?: string
-          templates?: NonNullable<Json>
-          tone_examples?: NonNullable<Json>
-          tone_mode?: string
-          tone_style?: NonNullable<Json>
-          tour_done_at?: string | null
-          weekly_hours?: NonNullable<Json>
-          working_name?: string
-          home_state?: string | null
-          who_i_see?: NonNullable<Json>
-          extras?: NonNullable<Json>
-          ai_on?: boolean
-          ai_switch_at?: string | null
-          time_zone?: string
-          home_city?: string
-          assistant_pin_hash?: string
-          welcome_sent_at?: string | null
-        }
+          ai_stops_after_booking?: boolean;
+          assistant_name?: string;
+          auto_topup?: boolean;
+          buffer_minutes?: number;
+          call_forward_number?: string;
+          created_at?: string;
+          emergency_mobile?: string;
+          emergency_name?: string;
+          id: string;
+          im_safe_on?: boolean;
+          notifications?: NonNullable<Json>;
+          notify_preview?: string;
+          personal_link?: string;
+          primary_mobile?: string;
+          setup_done_at?: string | null;
+          setup_step?: number;
+          signature_on?: boolean;
+          status?: string;
+          templates?: NonNullable<Json>;
+          tone_examples?: NonNullable<Json>;
+          tone_mode?: string;
+          tone_style?: NonNullable<Json>;
+          tour_done_at?: string | null;
+          weekly_hours?: NonNullable<Json>;
+          working_name?: string;
+          home_state?: string | null;
+          who_i_see?: NonNullable<Json>;
+          extras?: NonNullable<Json>;
+          ai_on?: boolean;
+          ai_switch_at?: string | null;
+          time_zone?: string;
+          home_city?: string;
+          assistant_pin_hash?: string;
+          welcome_sent_at?: string | null;
+        };
         Update: {
-          ai_stops_after_booking?: boolean
-          assistant_name?: string
-          auto_topup?: boolean
-          buffer_minutes?: number
-          call_forward_number?: string
-          created_at?: string
-          emergency_mobile?: string
-          emergency_name?: string
-          id?: string
-          im_safe_on?: boolean
-          notifications?: NonNullable<Json>
-          notify_preview?: string
-          personal_link?: string
-          primary_mobile?: string
-          setup_done_at?: string | null
-          setup_step?: number
-          signature_on?: boolean
-          status?: string
-          templates?: NonNullable<Json>
-          tone_examples?: NonNullable<Json>
-          tone_mode?: string
-          tone_style?: NonNullable<Json>
-          tour_done_at?: string | null
-          weekly_hours?: NonNullable<Json>
-          working_name?: string
-          home_state?: string | null
-          who_i_see?: NonNullable<Json>
-          extras?: NonNullable<Json>
-          ai_on?: boolean
-          ai_switch_at?: string | null
-          time_zone?: string
-          home_city?: string
-          assistant_pin_hash?: string
-          welcome_sent_at?: string | null
-        }
-        Relationships: []
-      }
+          ai_stops_after_booking?: boolean;
+          assistant_name?: string;
+          auto_topup?: boolean;
+          buffer_minutes?: number;
+          call_forward_number?: string;
+          created_at?: string;
+          emergency_mobile?: string;
+          emergency_name?: string;
+          id?: string;
+          im_safe_on?: boolean;
+          notifications?: NonNullable<Json>;
+          notify_preview?: string;
+          personal_link?: string;
+          primary_mobile?: string;
+          setup_done_at?: string | null;
+          setup_step?: number;
+          signature_on?: boolean;
+          status?: string;
+          templates?: NonNullable<Json>;
+          tone_examples?: NonNullable<Json>;
+          tone_mode?: string;
+          tone_style?: NonNullable<Json>;
+          tour_done_at?: string | null;
+          weekly_hours?: NonNullable<Json>;
+          working_name?: string;
+          home_state?: string | null;
+          who_i_see?: NonNullable<Json>;
+          extras?: NonNullable<Json>;
+          ai_on?: boolean;
+          ai_switch_at?: string | null;
+          time_zone?: string;
+          home_city?: string;
+          assistant_pin_hash?: string;
+          welcome_sent_at?: string | null;
+        };
+        Relationships: [];
+      };
       push_subscriptions: {
         Row: {
-          auth: string
-          created_at: string
-          endpoint: string
-          id: string
-          last_sent_at: string | null
-          p256dh: string
-          user_id: string
-        }
-        ComputedFields: never
+          auth: string;
+          created_at: string;
+          endpoint: string;
+          id: string;
+          last_sent_at: string | null;
+          p256dh: string;
+          user_id: string;
+        };
+        ComputedFields: never;
         Insert: {
-          auth: string
-          created_at?: string
-          endpoint: string
-          id?: string
-          last_sent_at?: string | null
-          p256dh: string
-          user_id?: string
-        }
+          auth: string;
+          created_at?: string;
+          endpoint: string;
+          id?: string;
+          last_sent_at?: string | null;
+          p256dh: string;
+          user_id?: string;
+        };
         Update: {
-          auth?: string
-          created_at?: string
-          endpoint?: string
-          id?: string
-          last_sent_at?: string | null
-          p256dh?: string
-          user_id?: string
-        }
+          auth?: string;
+          created_at?: string;
+          endpoint?: string;
+          id?: string;
+          last_sent_at?: string | null;
+          p256dh?: string;
+          user_id?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "push_subscriptions_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            foreignKeyName: "push_subscriptions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       server_keys: {
         Row: {
-          created_at: string
-          name: string
-          value: NonNullable<Json>
-        }
-        ComputedFields: never
+          created_at: string;
+          name: string;
+          value: NonNullable<Json>;
+        };
+        ComputedFields: never;
         Insert: {
-          created_at?: string
-          name: string
-          value: NonNullable<Json>
-        }
+          created_at?: string;
+          name: string;
+          value: NonNullable<Json>;
+        };
         Update: {
-          created_at?: string
-          name?: string
-          value?: NonNullable<Json>
-        }
-        Relationships: []
-      }
+          created_at?: string;
+          name?: string;
+          value?: NonNullable<Json>;
+        };
+        Relationships: [];
+      };
       service_items: {
         Row: {
-          created_at: string
-          extra_price_cents: number | null
-          id: string
-          item_key: string | null
-          kind: string
-          own_item_id: string | null
-          service_id: string
-          user_id: string
-        }
-        ComputedFields: never
+          created_at: string;
+          extra_price_cents: number | null;
+          id: string;
+          item_key: string | null;
+          kind: string;
+          own_item_id: string | null;
+          service_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
         Insert: {
-          created_at?: string
-          extra_price_cents?: number | null
-          id?: string
-          item_key?: string | null
-          kind: string
-          own_item_id?: string | null
-          service_id: string
-          user_id?: string
-        }
+          created_at?: string;
+          extra_price_cents?: number | null;
+          id?: string;
+          item_key?: string | null;
+          kind: string;
+          own_item_id?: string | null;
+          service_id: string;
+          user_id?: string;
+        };
         Update: {
-          created_at?: string
-          extra_price_cents?: number | null
-          id?: string
-          item_key?: string | null
-          kind?: string
-          own_item_id?: string | null
-          service_id?: string
-          user_id?: string
-        }
+          created_at?: string;
+          extra_price_cents?: number | null;
+          id?: string;
+          item_key?: string | null;
+          kind?: string;
+          own_item_id?: string | null;
+          service_id?: string;
+          user_id?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "service_items_own_item_id_fkey"
-            columns: ["own_item_id"]
-            isOneToOne: false
-            referencedRelation: "own_items"
-            referencedColumns: ["id"]
+            foreignKeyName: "service_items_own_item_id_fkey";
+            columns: ["own_item_id"];
+            isOneToOne: false;
+            referencedRelation: "own_items";
+            referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "service_items_service_id_fkey"
-            columns: ["service_id"]
-            isOneToOne: false
-            referencedRelation: "services"
-            referencedColumns: ["id"]
+            foreignKeyName: "service_items_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "service_items_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            foreignKeyName: "service_items_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       service_lengths: {
         Row: {
-          created_at: string
-          id: string
-          incall_price_cents: number | null
-          minutes: number
-          outcall_price_cents: number | null
-          service_id: string
-          user_id: string
-        }
-        ComputedFields: never
+          created_at: string;
+          id: string;
+          incall_price_cents: number | null;
+          minutes: number;
+          outcall_price_cents: number | null;
+          service_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
         Insert: {
-          created_at?: string
-          id?: string
-          incall_price_cents?: number | null
-          minutes: number
-          outcall_price_cents?: number | null
-          service_id: string
-          user_id?: string
-        }
+          created_at?: string;
+          id?: string;
+          incall_price_cents?: number | null;
+          minutes: number;
+          outcall_price_cents?: number | null;
+          service_id: string;
+          user_id?: string;
+        };
         Update: {
-          created_at?: string
-          id?: string
-          incall_price_cents?: number | null
-          minutes?: number
-          outcall_price_cents?: number | null
-          service_id?: string
-          user_id?: string
-        }
+          created_at?: string;
+          id?: string;
+          incall_price_cents?: number | null;
+          minutes?: number;
+          outcall_price_cents?: number | null;
+          service_id?: string;
+          user_id?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "service_lengths_service_id_fkey"
-            columns: ["service_id"]
-            isOneToOne: false
-            referencedRelation: "services"
-            referencedColumns: ["id"]
+            foreignKeyName: "service_lengths_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "service_lengths_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            foreignKeyName: "service_lengths_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       services: {
         Row: {
-          created_at: string
-          description: string
-          id: string
-          incall: boolean
-          name: string
-          outcall: boolean
-          user_id: string
-          copied_from: string | null
-        }
-        ComputedFields: never
+          created_at: string;
+          description: string;
+          id: string;
+          incall: boolean;
+          name: string;
+          outcall: boolean;
+          user_id: string;
+          copied_from: string | null;
+        };
+        ComputedFields: never;
         Insert: {
-          created_at?: string
-          description?: string
-          id?: string
-          incall?: boolean
-          name: string
-          outcall?: boolean
-          user_id?: string
-          copied_from?: string | null
-        }
+          created_at?: string;
+          description?: string;
+          id?: string;
+          incall?: boolean;
+          name: string;
+          outcall?: boolean;
+          user_id?: string;
+          copied_from?: string | null;
+        };
         Update: {
-          created_at?: string
-          description?: string
-          id?: string
-          incall?: boolean
-          name?: string
-          outcall?: boolean
-          user_id?: string
-          copied_from?: string | null
-        }
+          created_at?: string;
+          description?: string;
+          id?: string;
+          incall?: boolean;
+          name?: string;
+          outcall?: boolean;
+          user_id?: string;
+          copied_from?: string | null;
+        };
         Relationships: [
           {
-            foreignKeyName: "services_copied_from_fkey"
-            columns: ["copied_from"]
-            isOneToOne: false
-            referencedRelation: "services"
-            referencedColumns: ["id"]
+            foreignKeyName: "services_copied_from_fkey";
+            columns: ["copied_from"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "services_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            foreignKeyName: "services_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       work_periods: {
         Row: {
-          ai_description: string
-          created_at: string
-          end_date: string
-          id: string
-          location: string
-          start_date: string
-          user_id: string
-          state: string | null
-        }
-        ComputedFields: never
+          ai_description: string;
+          created_at: string;
+          end_date: string;
+          id: string;
+          location: string;
+          start_date: string;
+          user_id: string;
+          state: string | null;
+        };
+        ComputedFields: never;
         Insert: {
-          ai_description?: string
-          created_at?: string
-          end_date: string
-          id?: string
-          location: string
-          start_date: string
-          user_id?: string
-          state?: string | null
-        }
+          ai_description?: string;
+          created_at?: string;
+          end_date: string;
+          id?: string;
+          location: string;
+          start_date: string;
+          user_id?: string;
+          state?: string | null;
+        };
         Update: {
-          ai_description?: string
-          created_at?: string
-          end_date?: string
-          id?: string
-          location?: string
-          start_date?: string
-          user_id?: string
-          state?: string | null
-        }
+          ai_description?: string;
+          created_at?: string;
+          end_date?: string;
+          id?: string;
+          location?: string;
+          start_date?: string;
+          user_id?: string;
+          state?: string | null;
+        };
         Relationships: [
           {
-            foreignKeyName: "work_periods_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
+            foreignKeyName: "work_periods_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
-        ]
-      }
-    }
+        ];
+      };
+    };
     Views: {
-      [_ in never]: never
-    }
+      [_ in never]: never;
+    };
     Functions: {
-      badge_count: { Args: { p_user?: string }; Returns: number }
-      claim_number_order: { Args: { p_user: string }; Returns: string }
+      badge_count: { Args: { p_user?: string }; Returns: number };
+      claim_number_order: { Args: { p_user: string }; Returns: string };
       claim_text_send: {
-        Args: { p_credits: number; p_message: string; p_user: string }
-        Returns: string
-      }
-      mark_read: { Args: { p_client: string }; Returns: undefined }
+        Args: { p_credits: number; p_message: string; p_user: string };
+        Returns: string;
+      };
+      mark_read: { Args: { p_client: string }; Returns: undefined };
       network_stats: {
-        Args: { p_user: string }
+        Args: { p_user: string };
         Returns: {
-          attended: number
-          bookings: number
-          no_shows: number
-          orange_ratings: number
-          phone: string
-          providers: number
-          ratings: number
-          red_providers: number
-        }[]
-      }
+          attended: number;
+          bookings: number;
+          no_shows: number;
+          orange_ratings: number;
+          phone: string;
+          providers: number;
+          ratings: number;
+          red_providers: number;
+        }[];
+      };
       receive_text: {
         Args: {
-          p_body: string
-          p_from: string
-          p_ref: string
-          p_stop: boolean
-          p_to: string
-        }
-        Returns: string
-      }
+          p_body: string;
+          p_from: string;
+          p_ref: string;
+          p_stop: boolean;
+          p_to: string;
+        };
+        Returns: string;
+      };
       settle_text_send: {
         Args: {
-          p_error: string
-          p_message: string
-          p_ok: boolean
-          p_supplier_id: string
-          p_user: string
-        }
-        Returns: undefined
-      }
+          p_error: string;
+          p_message: string;
+          p_ok: boolean;
+          p_supplier_id: string;
+          p_user: string;
+        };
+        Returns: undefined;
+      };
       unread_texts: {
-        Args: never
-        Returns: { client_id: string; unread: number }[]
-      }
-    }
+        Args: never;
+        Returns: { client_id: string; unread: number }[];
+      };
+    };
     Enums: {
-      [_ in never]: never
-    }
+      [_ in never]: never;
+    };
     CompositeTypes: {
-      [_ in never]: never
-    }
-  }
-}
+      [_ in never]: never;
+    };
+  };
+};
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
-      Row: infer R
+      Row: infer R;
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
       }
       ? R
       : never
-    : never
+    : never;
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I
+      Insert: infer I;
     }
     ? I
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I
+        Insert: infer I;
       }
       ? I
       : never
-    : never
+    : never;
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U
+      Update: infer U;
     }
     ? U
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U
+        Update: infer U;
       }
       ? U
       : never
-    : never
+    : never;
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never
+    : never;
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-    : never
+    : never;
 
 export const Constants = {
   public: {
     Enums: {},
   },
-} as const
+} as const;

@@ -57,7 +57,7 @@ export function NamesSection({ profile, onDone, cta = "Save" }: SectionProps) {
         });
       }}
     >
-      <Field label="Working name" hint="The name your AI texts as. Clients see this.">
+      <Field label="Working name" hint="The name you go by. Clients see this.">
         <input
           className={inputCls}
           value={working}
@@ -67,8 +67,8 @@ export function NamesSection({ profile, onDone, cta = "Save" }: SectionProps) {
         />
       </Field>
       <Field
-        label="Booking assistant name (optional)"
-        hint="Only used if a client asks whether they’re talking to an agency or booker."
+        label="Your assistant’s name (optional)"
+        hint="What your assistant calls herself when you text her, and if a client asks who handles your bookings."
       >
         <input
           className={inputCls}
@@ -114,8 +114,8 @@ export function AssistantPhoneSection({
         Text {bookaahNumber ? formatPhone(bookaahNumber) : "your Bookaah number"} from{" "}
         {profile.primary_mobile ? formatPhone(profile.primary_mobile) : "your mobile"} and{" "}
         {assistant} answers, even while it’s off for clients. Try “What’s my next booking?”, “I’m
-        off tomorrow” or “Text everyone I’ve seen in Perth that I’m working today”. It always reads
-        a change back and waits for your YES.
+        off tomorrow” or “Text everyone I’ve seen in Perth that I’m working today”. It tells you
+        what it’s done, and you can reply UNDO to put it back.
       </p>
       <Field
         label={set ? "Change your PIN" : "Set a 4-digit PIN"}
@@ -283,7 +283,7 @@ export function BaseSection({ profile, onDone, cta = "Save" }: SectionProps) {
     >
       <Field
         label="State"
-        hint="Your hours, and the times your AI offers, are in this state’s time. Some services are switched off in some states."
+        hint="Your hours, and the times your booking agent offers, are in this state’s time. Some services are switched off in some states."
       >
         <Choice
           value={state}

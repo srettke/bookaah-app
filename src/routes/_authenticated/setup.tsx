@@ -19,19 +19,30 @@ const STEPS = [
     n: 1,
     title: "Where you’re based",
     blurb:
-      "Your state sets the time your hours and bookings are in. Your city is what your AI tells clients.",
+      "Your state sets the time your hours and bookings are in. Your city is what your booking agent tells clients.",
   },
-  { n: 2, title: "Your names", blurb: "What should your AI call itself when it texts?" },
-  { n: 3, title: "Tone of voice", blurb: "So your AI texts like you." },
+  {
+    n: 2,
+    title: "Your names",
+    blurb: "Your working name, and a name for your assistant: the one you text to run your diary.",
+  },
+  {
+    n: 3,
+    title: "Tone of voice",
+    blurb:
+      "So your booking agent texts clients just like you, when you switch it on for the times you’re not working.",
+  },
   {
     n: 4,
     title: "Services",
-    blurb: "Add your profile link, then build what you offer: what’s included, prices and extras.",
+    blurb:
+      "Your menu: what’s included, prices and extras. It’s what your booking agent quotes, so it can keep booking for you while you’re not working.",
   },
   {
     n: 5,
     title: "Working hours",
-    blurb: "When you take bookings, in your local time. Change it any time.",
+    blurb:
+      "When you work, in your local time. While you’re off, your booking agent books clients into these times. Change it any time.",
   },
   { n: 8, title: "Pay and get your number", blurb: "Last step." },
 ] as const;
@@ -155,10 +166,11 @@ function Setup() {
                 we set up your number and add your first 1,000 credits.
               </p>
               <div className="flex flex-col gap-2 rounded-2xl bg-(--bk-lilac) p-4 text-[16px] leading-snug text-(--bk-plum)">
-                <p className="font-extrabold">Your assistant starts switched off</p>
+                <p className="font-extrabold">Your booking agent starts switched off</p>
                 <p>
-                  It won’t text any clients until you turn it on from Home. Until then, client texts
-                  come to you as notifications, so next we’ll show you how to turn them on.
+                  It won’t text any clients until you switch it on from Home, for the times you’re
+                  not working. Until then, client texts come to you as notifications, so next we’ll
+                  show you how to turn them on.
                 </p>
               </div>
               <Btn disabled={busy} onClick={() => void finish()}>

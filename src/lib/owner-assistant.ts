@@ -4,9 +4,11 @@
  * answers them even while it's switched off for clients. This file holds what Grok is told, the
  * one answer it gives, the checks on any change it proposes, and the wording of every reply.
  *
- * Nothing changes until she answers YES to the change read back to her, worded here from what was
- * checked (never from Grok's own words). Group texts and cancelling more than one booking also
- * need her 4-digit PIN, because a sender number can be faked (scope 7 safeguards).
+ * Everyday changes happen straight away (owner's decision, 12 Dec 2026): she's told what was done,
+ * in words worked out here from what was checked, and can reply UNDO for 15 minutes. Moving a
+ * booking asks the client first, and the calendar changes when they agree. Group texts and
+ * cancelling more than one booking still wait for her YES and 4-digit PIN, because a sender number
+ * can be faked and those can't be taken back.
  */
 import { z } from "zod";
 
@@ -23,6 +25,8 @@ import { addDays, clockIn, dayKeyIn, dayLabel, zonedTime, zoneName } from "./zon
 const MIN = 60_000;
 /** A change read back to her waits this long for her YES. */
 export const CONFIRM_FOR_MS = 30 * MIN;
+/** How long she can reply UNDO to a change. */
+export const UNDO_FOR_MS = 15 * MIN;
 /** The assistant answers her own phone at most this often an hour (a phone's auto-reply could loop). */
 export const OWNER_REPLIES_PER_HOUR = 20;
 
@@ -182,7 +186,8 @@ export function ownerPrompt(ctx: OwnerContext): string {
     "What you do",
     "- Answer her questions about her bookings, hours, free times, clients, services and credits, using only the facts below.",
     "- Change things when she asks, with the action for it: set_hours (her hours on a day), day_off (days off), move_booking, cancel_bookings, add_booking, text_client (one client) or group_text (a group of clients).",
-    "- The app reads every change back to her and waits for her YES, so never say a change is done: just use the action. Your reply is only sent with action reply.",
+    "- A change happens as soon as you use its action, and the app tells her exactly what was done (she can reply UNDO). So only use an action when you're sure what she wants. Your reply is only sent with action reply.",
+    "- Group texts and cancelling more than one booking wait for her YES and PIN; the app asks her.",
     "- If you're not sure what she means (which booking, which day, what time, which clients), ask her. Don't guess.",
     "- If she asks for something you can't do, say so briefly.",
     "- Never invent bookings, clients, times or prices.",
@@ -197,7 +202,7 @@ export function ownerPrompt(ctx: OwnerContext): string {
     `- Today is ${dayLabel(today)} (${today}); tomorrow is ${dayLabel(addDays(today, 1))} (${addDays(today, 1)}).`,
     '- set_hours needs date, start and end. "I\'m working till 9 tonight" keeps today\'s start and ends at 21:00. "Working 10 to 6 tomorrow" is 10:00 to 18:00 tomorrow.',
     "- day_off needs dates.",
-    "- move_booking needs bookings (one ref), and date and start for the new time.",
+    "- move_booking needs bookings (one ref), and date and start for the new time. It asks the client first: text is the message asking them, as her (e.g. so sorry, any chance we can do 2pm instead of 12? x). The booking only moves if they say yes. Set ask_client to false only when she says to just move it, or the client has already agreed; then text is an optional message telling them.",
     "- cancel_bookings needs bookings (refs).",
     "- add_booking needs client (a ref, or the mobile number she gives), date, start, minutes and service; kind when the service has both; price only if she says one.",
     "- text_client needs client (a ref, or a mobile number) and text.",
@@ -293,6 +298,11 @@ export const ASSIST_TOOL = {
           type: "string",
           description: "A client ref (e.g. C1) or an Australian mobile number",
         },
+        ask_client: {
+          type: "boolean",
+          description:
+            "move_booking: true (usual) to ask the client first; false only if she says to just move it",
+        },
         minutes: { type: "integer", description: "The booking's length (add_booking)" },
         service: { type: "string", description: "Service ref, e.g. S1 (add_booking)" },
         kind: { type: "string", enum: ["incall", "outcall"] },
@@ -332,6 +342,7 @@ const ownerSchema = z.object({
   text: z.string().catch(""),
   who: z.enum(WHO).catch("all"),
   where: z.string().catch(""),
+  ask_client: z.boolean().catch(true),
 });
 export type OwnerDecision = z.infer<typeof ownerSchema>;
 
@@ -361,6 +372,7 @@ export function parseOwnerDecision(raw: unknown): OwnerDecision | null {
     text: "",
     who: "all",
     where: "",
+    ask_client: true,
     ...(value as Record<string, unknown>),
   });
   return parsed.success ? parsed.data : null;
@@ -378,6 +390,11 @@ export type OwnerChange =
       starts_at: string;
       ends_at: string;
       wasConfirmed: boolean;
+      /** Ask the client first, and move it only when they agree. */
+      ask: boolean;
+      /** Where it was: "Tue 15 Dec 12pm". */
+      fromLabel: string;
+      /** The text to the client: the question when asking, else an optional note. */
       clientText: string;
     }
   | {
@@ -404,7 +421,9 @@ export type OwnerChange =
 
 export type OwnerPlan =
   | { kind: "reply"; text: string }
-  /** Read the change back and wait for her YES (and PIN, when it needs one). */
+  /** Do it straight away and tell her (a move asks the client first). */
+  | { kind: "do"; change: OwnerChange }
+  /** Read it back and wait for her YES and PIN: group texts and cancelling several bookings. */
   | { kind: "confirm"; change: OwnerChange; text: string; needsPin: boolean }
   /** It can't be done as asked: tell her why. */
   | { kind: "refuse"; text: string };
@@ -525,9 +544,14 @@ const signedText = (text: string, ctx: OwnerContext) =>
 
 const quoted = (text: string) => `"${text}"`;
 
+/** What the client is asked when she wants to move them and gave no words of her own. */
+export function askText(fromClock: string, toLabel: string): string {
+  return `Hi, so sorry, any chance we could do ${toLabel} instead of ${fromClock}? x`;
+}
+
 /**
- * What happens with Grok's answer: a reply goes as it is; a change is checked and read back to
- * her in words worked out here, to wait for her YES.
+ * What happens with Grok's answer: a reply goes as it is; a change is checked and done straight
+ * away, except group texts and cancelling several bookings, which are read back for her YES and PIN.
  */
 export function planOwner(d: OwnerDecision, ctx: OwnerContext): OwnerPlan {
   const reply = oneLine(d.reply, 480);
@@ -538,8 +562,13 @@ export function planOwner(d: OwnerDecision, ctx: OwnerContext): OwnerPlan {
         "For that I need your 4-digit PIN, and you haven't set one yet. Set it in Bookaah under Settings › Text your assistant, then ask me again.",
       );
     }
-    const ask = needsPin ? "Reply YES and your PIN to go ahead." : "Reply YES to go ahead.";
-    return { kind: "confirm", change, text: `${summary} ${ask}`, needsPin };
+    if (!needsPin) return { kind: "do", change };
+    return {
+      kind: "confirm",
+      change,
+      text: `${summary} Reply YES and your PIN to go ahead.`,
+      needsPin,
+    };
   };
 
   switch (d.action) {
@@ -593,7 +622,11 @@ export function planOwner(d: OwnerDecision, ctx: OwnerContext): OwnerPlan {
       const from = at(ctx, b.starts_at);
       const to = at(ctx, start);
       const toLabel = to.day === from.day ? clockIn(start, zoneOn(ctx, to.day)) : to.label;
-      const clientText = oneLine(d.text);
+      const ask = d.ask_client;
+      const written = oneLine(d.text);
+      const fromClock = clockIn(new Date(b.starts_at), zoneOn(ctx, from.day));
+      const clientText =
+        written || (ask ? askText(fromClock, from.day === to.day ? toLabel : to.label) : "");
       return confirm(
         {
           kind: "move_booking",
@@ -603,6 +636,8 @@ export function planOwner(d: OwnerDecision, ctx: OwnerContext): OwnerPlan {
           starts_at: start.toISOString(),
           ends_at: end.toISOString(),
           wasConfirmed: b.status === "confirmed",
+          ask,
+          fromLabel: from.label,
           clientText: clientText ? signedText(clientText, ctx) : "",
         },
         `Move ${nameOf(b)} from ${from.label} to ${toLabel}?${clientText ? ` I'll text them: ${quoted(signedText(clientText, ctx))}` : ""}`,
@@ -935,17 +970,23 @@ export function doneText(
       ? " I've texted them."
       : ` I've texted all ${sent.ok}.`
     : "";
+  const undo = " Reply UNDO to change it back.";
   switch (change.kind) {
     case "set_hours":
-      return `Done, you're working ${clockOf(ctx, change.day, change.start)}–${clockOf(ctx, change.day, change.end)} on ${dayLabel(change.day)}.`;
+      return `Done, you're working ${clockOf(ctx, change.day, change.start)}–${clockOf(ctx, change.day, change.end)} on ${dayLabel(change.day)}.${undo}`;
     case "day_off":
-      return `Done, ${listOf(change.days.map(dayLabel))} ${change.days.length === 1 ? "is" : "are"} off.`;
+      return `Done, ${listOf(change.days.map(dayLabel))} ${change.days.length === 1 ? "is" : "are"} off.${undo}`;
     case "move_booking":
-      return `Done, ${change.who} is now ${at(ctx, change.starts_at).label}.${told}${notSent}`;
+      if (change.ask) {
+        return sent.ok
+          ? `I've asked ${change.who} if ${at(ctx, change.starts_at).label} works instead of ${change.fromLabel}. I'll let you know what they say.`
+          : `I couldn't text ${change.who} to ask, so their booking is still ${change.fromLabel}. Check Messages in Bookaah.`;
+      }
+      return `Done, ${change.who} is now ${at(ctx, change.starts_at).label}.${told}${notSent}${undo}`;
     case "cancel_bookings":
-      return `Done, cancelled ${listOf(change.bookings.map((b) => `${b.who} ${b.label}`))}.${told}${notSent}`;
+      return `Done, cancelled ${listOf(change.bookings.map((b) => `${b.who} ${b.label}`))}.${told}${notSent}${change.bookings.length === 1 ? undo : ""}`;
     case "add_booking":
-      return `Done, ${change.who} is booked for ${at(ctx, change.starts_at).label}. It's in your calendar.`;
+      return `Done, ${change.who} is booked for ${at(ctx, change.starts_at).label}. It's in your calendar.${undo}`;
     case "text_client":
       return sent.ok
         ? `Sent to ${change.who}.`
@@ -953,6 +994,106 @@ export function doneText(
     case "group_text":
       return `Sent to ${sent.ok} client${sent.ok === 1 ? "" : "s"}.${notSent}`;
   }
+}
+
+/** Just "undo" (or "undo that please"): put the last change back. */
+export function isUndo(body: string): boolean {
+  const words = body
+    .toLowerCase()
+    .replace(/[’']/g, "")
+    .split(/[^a-z]+/)
+    .filter(Boolean);
+  const filler = new Set([
+    "undo",
+    "that",
+    "it",
+    "please",
+    "pls",
+    "change",
+    "back",
+    "x",
+    "xx",
+    "thanks",
+    "the",
+    "last",
+    "one",
+  ]);
+  return words.includes("undo") && words.every((w) => filler.has(w));
+}
+
+/** What she's told once a change is put back. */
+export function undoneText(change: OwnerChange, ctx: Pick<OwnerContext, "days" | "zone">): string {
+  switch (change.kind) {
+    case "set_hours":
+      return `Undone, your hours on ${dayLabel(change.day)} are back how they were.`;
+    case "day_off":
+      return `Undone, ${listOf(change.days.map(dayLabel))} ${change.days.length === 1 ? "is" : "are"} back how ${change.days.length === 1 ? "it was" : "they were"}.`;
+    case "move_booking":
+      return `Undone, ${change.who} is back at ${change.fromLabel}. They haven't been told.`;
+    case "cancel_bookings":
+      return `Undone, ${listOf(change.bookings.map((b) => `${b.who} ${b.label}`))} is back in your calendar. They haven't been told.`;
+    case "add_booking":
+      return `Undone, ${change.who} at ${at(ctx, change.starts_at).label} is off your calendar.`;
+    default:
+      return "Texts can't be unsent, sorry.";
+  }
+}
+
+/**
+ * When she stops waiting on a client's answer to a move: by 3 hours, or 15 minutes before the
+ * booking, whichever comes first (and never sooner than 20 minutes).
+ */
+export function askUntil(now: Date, oldStart: Date): Date {
+  const latest = Math.min(now.getTime() + 3 * 60 * MIN, oldStart.getTime() - 15 * MIN);
+  return new Date(Math.max(latest, now.getTime() + 20 * MIN));
+}
+
+/** What she's told once the client answers (or doesn't) about moving. */
+export function moveAnswerText(
+  outcome: "yes" | "no" | "unclear" | "no_reply" | "taken",
+  change: Extract<OwnerChange, { kind: "move_booking" }>,
+  ctx: Pick<OwnerContext, "days" | "zone">,
+  theirWords = "",
+): string {
+  const to = at(ctx, change.starts_at).label;
+  const said = theirWords.trim() ? ` They said: "${oneLine(theirWords, 120)}"` : "";
+  switch (outcome) {
+    case "yes":
+      return `${change.who} said yes to ${to}, so I've updated your calendar. Reply UNDO to change it back.`;
+    case "no":
+      return `${change.who} can't do ${to}, so they're still ${change.fromLabel}.${said}`;
+    case "unclear":
+      return `${change.who} replied about moving to ${to}, but I'm not sure it's a yes, so they're still ${change.fromLabel}.${said} Check Messages in Bookaah.`;
+    case "no_reply":
+      return `${change.who} hasn't replied about moving to ${to}, so they're still ${change.fromLabel}.`;
+    case "taken":
+      return `${change.who} said yes to ${to}, but that time has been booked since, so they're still ${change.fromLabel}. Check Messages in Bookaah.`;
+  }
+}
+
+/** A client's answer to "can we move to 2pm?": yes, no, or not sure (she's told and decides). */
+export function clientAnswer(body: string): "yes" | "no" | "unclear" {
+  const t = body
+    .toLowerCase()
+    .replace(/[’']/g, "")
+    .replace(/\b(no worries|no problem|no probs|no dramas|no stress|no issues?)\b/g, " fine ");
+  const no =
+    /\b(no|nope|nah|cant|cannot|wont|unable|busy|unfortunately|rather not|not really)\b/.test(t);
+  const yes =
+    /\b(yes|yeah|yep|yup|ya|yea|sure|ok|okay|k|fine|works|perfect|good|great|deal|done|cool|sweet|all good|sounds good|can do|see you|see ya|absolutely|definitely|thats fine)\b/.test(
+      t,
+    );
+  if (no && !yes) return "no";
+  if (yes && !no) return "yes";
+  return "unclear";
+}
+
+/** The client's thank-you once they agree to the new time, as her. */
+export function movedText(
+  change: Extract<OwnerChange, { kind: "move_booking" }>,
+  ctx: Pick<OwnerContext, "days" | "zone">,
+): string {
+  return `Perfect, see you ${at(ctx, change.starts_at).label} x`;
 }
 
 /**

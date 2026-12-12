@@ -97,8 +97,8 @@ function ProfileLinkPanel({
     <Panel className="flex flex-col gap-2">
       <span className="text-[17px] font-black text-(--bk-plum)">Your profile link</span>
       <p className="text-[15px] leading-snug text-(--bk-text)">
-        Add your profile link so your assistant knows exactly how to reply for you. If clients ask,
-        it can send them your profile too.
+        Add your profile link so your booking agent knows exactly how to reply for you. If clients
+        ask, it can send them your profile too.
       </p>
       <form
         noValidate
@@ -208,8 +208,8 @@ export function ServicesNote() {
       <strong className="font-black text-(--bk-plum)">
         Completing this is optional, but highly recommended.
       </strong>{" "}
-      It lets your AI assistant answer clients’ messages with ease, so clients book faster and you
-      know which services are booked in advance.
+      It’s what your booking agent quotes, so it can keep booking clients for you while you’re not
+      working, and you know which services are booked in advance.
     </Panel>
   );
 }
@@ -706,8 +706,8 @@ export function ServicesEditor() {
       {services?.length === 0 ? (
         <Panel className="text-[16px] leading-snug text-(--bk-text)">
           {profile?.personal_link
-            ? "No services yet. Until you add one, your AI offers your free times and answers questions about services and prices from your profile link above. Anything it can’t answer, it passes to you."
-            : "No services yet. Until you add one, your AI offers your free times and passes questions about services and prices to you. Adding your profile link above helps it answer them."}
+            ? "No services yet. Until you add one, your booking agent offers your free times and answers questions about services and prices from your profile link above. Anything it can’t answer, it passes to you."
+            : "No services yet. Until you add one, your booking agent offers your free times and passes questions about services and prices to you. Adding your profile link above helps it answer them."}
         </Panel>
       ) : null}
       {list.map((s) => (

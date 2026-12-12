@@ -127,6 +127,13 @@
       "when": 1797035000000,
       "tag": "0017_assistant_for_her_phone",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797040000000,
+      "tag": "0018_assistant_acts_and_undo",
+      "breakpoints": true
     }
   ]
 }

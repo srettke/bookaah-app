@@ -45,7 +45,7 @@ import { badgeFor, pushToUser } from "./push.server";
 import { BOOKING_TEXTS_ON, sendBlock, STUCK_TEXTS_ON } from "./sending";
 import { deliverTextFor } from "./sending.server";
 import { textHer } from "./me.server";
-import { answerOwner } from "./owner-assistant.server";
+import { answerMoveRequest, answerOwner, expireMoveRequests } from "./owner-assistant.server";
 import {
   allowedIn,
   includedRefs,
@@ -130,6 +130,19 @@ export async function scheduleReply(
       .maybeSingle(),
   ]);
   if (!profile || !client) return;
+  // A client answering her "can we move to 2pm?" is always read, even with the AI off for them.
+  const { count: asking } = await admin
+    .from("assistant_actions")
+    .select("id", { count: "exact", head: true })
+    .eq("client_id", client.id)
+    .eq("status", "asking");
+  if (asking) {
+    await admin
+      .from("clients")
+      .update({ ai_due_at: new Date(Date.now() + OWNER_WAIT_MS).toISOString() })
+      .eq("id", client.id);
+    return;
+  }
   if (!assistantOn(profile, new Date()) || !client.ai_on || client.blocked || client.is_spam)
     return;
   const { error } = await admin
@@ -141,6 +154,11 @@ export async function scheduleReply(
 
 /** Answers every conversation that's due, a few at a time. Returns how many were answered. */
 export async function runDueReplies(admin: Admin, now: Date = new Date()): Promise<number> {
+  try {
+    await expireMoveRequests(admin, now);
+  } catch (e) {
+    console.error("Move requests not checked", e instanceof Error ? e.message : e);
+  }
   const { data, error } = await admin
     .from("clients")
     .select("id, user_id")
@@ -414,6 +432,9 @@ async function answer(
   if (!client || !me) return "skipped";
   // Her own phone: the assistant answers her as her assistant, never as a client.
   if (client.is_me) return answerOwner(admin, me, account, clientId, now, due);
+  // Her assistant asked this client to move: their reply is the answer.
+  const moved = await answerMoveRequest(admin, me, account, clientId, now);
+  if (moved) return moved;
   const messages: AiMessageRow[] = [...(recent ?? [])].reverse();
   const skip = skipReason({
     assistantOn: assistantOn(me.profile, now),
