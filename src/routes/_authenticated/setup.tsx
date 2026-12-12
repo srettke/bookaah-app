@@ -19,7 +19,7 @@ const STEPS = [
     n: 1,
     title: "Where you’re based",
     blurb:
-      "Your state sets the time your hours and bookings are in. Your city is what your booking agent tells clients.",
+      "Your state sets the time your hours and bookings are in. Your city is what your assistant tells clients.",
   },
   {
     n: 2,
@@ -30,19 +30,19 @@ const STEPS = [
     n: 3,
     title: "Tone of voice",
     blurb:
-      "So your booking agent texts clients just like you, when you switch it on for the times you’re not working.",
+      "So your assistant texts clients just like you, when you switch it on for the times you’re not working.",
   },
   {
     n: 4,
     title: "Services",
     blurb:
-      "Your menu: what’s included, prices and extras. It’s what your booking agent quotes, so it can keep booking for you while you’re not working.",
+      "Your menu: what’s included, prices and extras. It’s what your assistant quotes, so it can keep booking for you while you’re not working.",
   },
   {
     n: 5,
     title: "Working hours",
     blurb:
-      "When you work, in your local time. While you’re off, your booking agent books clients into these times. Change it any time.",
+      "When you work, in your local time. While you’re off, your assistant books clients into these times. Change it any time.",
   },
   { n: 8, title: "Pay and get your number", blurb: "Last step." },
 ] as const;
@@ -166,7 +166,7 @@ function Setup() {
                 we set up your number and add your first 1,000 credits.
               </p>
               <div className="flex flex-col gap-2 rounded-2xl bg-(--bk-lilac) p-4 text-[16px] leading-snug text-(--bk-plum)">
-                <p className="font-extrabold">Your booking agent starts switched off</p>
+                <p className="font-extrabold">Your assistant starts off for clients</p>
                 <p>
                   It won’t text any clients until you switch it on from Home, for the times you’re
                   not working. Until then, client texts come to you as notifications, so next we’ll

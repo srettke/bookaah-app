@@ -76,11 +76,11 @@ function SettingsScreen() {
       <Group title="Where you’re based" hint="Your state and city. Tours go in the Calendar.">
         <BaseSection profile={profile} />
       </Group>
-      <Group title="Tone of voice" hint="How your booking agent texts clients.">
+      <Group title="Tone of voice" hint="How your assistant texts clients.">
         <ToneSection profile={profile} />
       </Group>
       <Group
-        title="Try your booking agent"
+        title="Try your assistant"
         hint="See how it would reply to a client while you’re not working. Nothing is sent."
       >
         <AiSection />
@@ -106,10 +106,10 @@ function SettingsScreen() {
         </Field>
         <Alerts profile={profile} />
       </Group>
-      <Group title="Message templates" hint="The set texts your booking agent sends, and your own.">
+      <Group title="Message templates" hint="The set texts your assistant sends, and your own.">
         <Templates profile={profile} />
       </Group>
-      <Group title="After a booking" hint="What your booking agent does once a time is locked in.">
+      <Group title="After a booking" hint="What your assistant does once a time is locked in.">
         <KeepAiOn profile={profile} />
       </Group>
       <Group title="I’m Safe" hint="Off unless you switch it on. Check-ins for outcalls.">
@@ -117,7 +117,7 @@ function SettingsScreen() {
       </Group>
       <Group
         title="Profile link"
-        hint="Your booking agent uses it to reply, and sends it to clients who ask."
+        hint="Your assistant uses it to reply, and sends it to clients who ask."
       >
         <LinkSection profile={profile} />
       </Group>
@@ -166,7 +166,7 @@ function KeepAiOn({ profile }: { profile: Profile }) {
   return (
     <ToggleRow
       label="Keep AI replying after a booking"
-      hint="Off: once a client books, your booking agent stops replying to them and you take over. Reminders and the confirmation text still send."
+      hint="Off: once a client books, your assistant stops replying to them and you take over. Reminders and the confirmation text still send."
     >
       <Switch
         aria-label="Keep AI replying after a booking"

@@ -65,12 +65,9 @@ function AssistantPanel({ profile, now }: { profile: Profile | undefined; now: D
       setPickingTime(null);
     }
   };
-  const turnOn = () => void set({ ai_on: true, ai_switch_at: null }, "Your booking agent is on");
+  const turnOn = () => void set({ ai_on: true, ai_switch_at: null }, "Your assistant is on");
   const turnOff = (until: Date | null) =>
-    void set(
-      { ai_on: false, ai_switch_at: until?.toISOString() ?? null },
-      "Your booking agent is off",
-    );
+    void set({ ai_on: false, ai_switch_at: until?.toISOString() ?? null }, "Your assistant is off");
   const startPicking = (kind: "off-until" | "off-at") => {
     setPicked(localInputValue(new Date(now.getTime() + 60 * 60_000)));
     setPickingTime(kind);
@@ -86,10 +83,10 @@ function AssistantPanel({ profile, now }: { profile: Profile | undefined; now: D
 
   return (
     <Panel className="flex flex-col gap-3">
-      <span className="text-[20px] font-black text-(--bk-plum)">Your booking agent</span>
+      <span className="text-[20px] font-black text-(--bk-plum)">Your assistant</span>
       <div
         role="radiogroup"
-        aria-label="Your booking agent"
+        aria-label="Your assistant"
         className="grid grid-cols-2 gap-1.5 rounded-2xl bg-(--bk-lilac) p-1.5"
       >
         <button
@@ -119,8 +116,8 @@ function AssistantPanel({ profile, now }: { profile: Profile | undefined; now: D
       </div>
       <p className="text-[15px] leading-snug text-(--bk-text)">
         {on
-          ? "Replying to clients and booking your free times."
-          : "Off. Client texts come to you as notifications and you reply yourself. Switch it on when you’re not working, so it keeps booking for you."}
+          ? "Replying to clients and booking your free times, in your words."
+          : "Off for clients. Their texts come to you as notifications and you reply yourself. Switch it on when you’re not working, so it keeps booking for you. It still answers you whenever you text it."}
         {next ? (
           <strong className="font-extrabold text-(--bk-plum)">
             {" "}
@@ -145,14 +142,13 @@ function AssistantPanel({ profile, now }: { profile: Profile | undefined; now: D
         ) : null}
       </div>
       <p className="text-[13px] leading-snug text-(--bk-muted)">
-        Turning your booking agent on or off never changes bookings or messages you’ve handled
-        yourself.
+        Turning your assistant on or off never changes bookings or messages you’ve handled yourself.
       </p>
 
       <BottomSheet
         open={choosingOff}
         onOpenChange={setChoosingOff}
-        title="Turn your booking agent off"
+        title="Turn your assistant off"
         description="It comes back on by itself, unless you choose otherwise."
       >
         {offChoices(now).map((c) => (
@@ -292,7 +288,7 @@ function HomeScreen() {
 
       {warning ? (
         <p className="rounded-2xl bg-(--bk-red-soft) px-4 py-3 text-[15px] leading-snug font-bold text-(--bk-red-deep)">
-          {warning} Top up to keep your texts and booking agent going.
+          {warning} Top up to keep your texts and assistant going.
         </p>
       ) : null}
 

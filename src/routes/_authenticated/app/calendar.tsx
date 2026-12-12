@@ -137,7 +137,7 @@ function CalendarScreen() {
       />
       <p className="-mt-2 text-[15px] leading-snug text-(--bk-muted)">
         Add <span className="font-extrabold text-(--bk-plum)">every</span> booking here, even ones
-        you make yourself, so your booking agent doesn’t double-book you.
+        you make yourself, so your assistant doesn’t double-book you.
       </p>
       <div className="grid grid-cols-2 gap-2">
         <Btn size="md" variant="outline" onClick={() => setHoursOpen(true)}>
@@ -314,7 +314,7 @@ function CalendarScreen() {
         open={placesOpen}
         onOpenChange={setPlacesOpen}
         title="Locations"
-        description="Where you’re working, and how your booking agent describes it to clients."
+        description="Where you’re working, and how your assistant describes it to clients."
       >
         {periods?.map((p) => (
           <Panel key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
@@ -369,7 +369,7 @@ function CalendarScreen() {
         </Field>
         <Field
           label="State"
-          hint="On these days your hours, and the times your booking agent offers, are in this state’s time. Some services are switched off in some states."
+          hint="On these days your hours, and the times your assistant offers, are in this state’s time. Some services are switched off in some states."
         >
           <Choice
             value={place.state}
@@ -377,7 +377,7 @@ function CalendarScreen() {
             options={AU_STATES.map((st) => ({ value: st, label: st }))}
           />
         </Field>
-        <Field label="How your booking agent describes it" hint="e.g. in the city at my apartment">
+        <Field label="How your assistant describes it" hint="e.g. in the city at my apartment">
           <input
             className={inputCls}
             maxLength={160}

@@ -166,10 +166,10 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   and texts only Australian mobiles. The sign-in number is the profile's primary mobile, shown
   read-only in Settings. Why: the people using Bookaah live on their phones, and that number can
   give the assistant commands, so it must be proven theirs.
-- Words in the app: "your assistant" (named, e.g. Jess) is the one she texts from her own phone;
-  "your booking agent" is the AI that replies to clients, off until she switches it on for the
-  times she's not working. Setup and Settings say her menu, tone and hours are what the booking
-  agent uses. Why: the pitch sells the assistant first and the booking agent as the upgrade.
+- Words in the app and site: it's all "your assistant" / "your personal assistant" (named, e.g.
+  Jess), never "booking agent" (owner's decision, 12 Dec 2026). The Home switch turns her replies
+  to clients on and off; she always answers texts from the provider's own phone. Setup and Settings
+  say the menu, tone and hours are what she uses to keep booking while the provider isn't working.
 - New accounts start with the assistant switched off (`profiles.ai_on` defaults to false since
   0016, owner's decision, 12 Dec 2026); setup's last step and Home tell her client texts come as
   notifications until she turns it on. Why: she should see how it works before it texts clients.

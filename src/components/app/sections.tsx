@@ -283,7 +283,7 @@ export function BaseSection({ profile, onDone, cta = "Save" }: SectionProps) {
     >
       <Field
         label="State"
-        hint="Your hours, and the times your booking agent offers, are in this state’s time. Some services are switched off in some states."
+        hint="Your hours, and the times your assistant offers, are in this state’s time. Some services are switched off in some states."
       >
         <Choice
           value={state}

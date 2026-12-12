@@ -319,7 +319,7 @@ export function BookingCard({
         open={cancelling}
         onOpenChange={(o) => !o && !busy && setCancelling(false)}
         title="Cancel this booking?"
-        description={`${line}. The time becomes free again, so your booking agent can book it.`}
+        description={`${line}. The time becomes free again, so your assistant can book it.`}
       >
         {textable ? (
           <>
