@@ -95,10 +95,12 @@ function AssistantPanel({ profile, now }: { profile: Profile | undefined; now: D
   return (
     <Panel className="flex flex-col gap-3">
       <span className="flex flex-col gap-1">
-        <span className="text-[20px] font-black text-(--bk-plum)">Your AI assistant</span>
+        <span className="text-[20px] font-black text-(--bk-plum)">
+          Is {profile.assistant_name.trim() || "your AI"} working?
+        </span>
         <span className="text-[14px] leading-snug text-(--bk-muted)">
-          Most people switch her on when they’re not working, so she books clients in for when they
-          are.
+          “Most people turn me on when they’re not working, so I can book you clients for when
+          you’re next working.”
         </span>
       </span>
       <div

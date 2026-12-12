@@ -89,7 +89,17 @@ function ClientsScreen() {
 
   return (
     <>
-      <PageTitle title="Clients" />
+      <PageTitle
+        title="Clients"
+        action={
+          <Link
+            to="/app/clients/import"
+            className="flex h-11 items-center rounded-xl bg-(--bk-pink-soft) px-4 text-[16px] font-extrabold text-(--bk-pink-deep)"
+          >
+            Import
+          </Link>
+        }
+      />
 
       {groups && groups.length > 0 ? (
         <div className="flex flex-wrap gap-2">

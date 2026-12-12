@@ -128,6 +128,7 @@ const TERMS: LegalDoc = {
       clauses: [
         "You're responsible for the texts sent from your Bookaah number, whether you write them or the assistant writes them for you.",
         'Bulk messages are commercial electronic messages under the Spam Act 2003 (Cth). Only send them to clients who have agreed to hear from you. Bookaah adds your name and an opt-out ("Reply STOP to opt out") to every bulk message, leaves out anyone who has opted out, and only opts a client back in if they reply YES. You must not try to get around these protections.',
+        "You can import client numbers from your phone (a contacts file, a text history backup or screenshots). Only import people you have dealt with, and the rule above still applies before you send them a bulk message.",
         "Booking replies, reminders and confirmations still go to clients who have opted out of bulk messages, because they relate to a booking the client asked for. Clients you block receive nothing from your Bookaah number.",
         "Delivery depends on our SMS provider and mobile networks. We can't guarantee that every text arrives, or arrives on time.",
       ],
@@ -325,7 +326,7 @@ const PRIVACY: LegalDoc = {
             "Cloudflare: hosts the app and website and protects them from attacks. Its network may process information outside Australia.",
             "Mobile Message and mobile network carriers: send and receive texts.",
             "Our payment provider: processes payments.",
-            "Grok, from xAI (our AI provider): writes the assistant's replies when a provider switches it on.",
+            "Grok, from xAI (our AI provider): writes the assistant's replies when a provider switches it on, and reads the phone numbers off screenshots a provider uploads to import clients. Screenshots aren't kept.",
             "Apple, Google, Mozilla and Microsoft: deliver push notifications to your phone. Notification content is encrypted so they can't read it.",
             "Microsoft: our email.",
             "Google Fonts: supplies the fonts on our website, so your browser sends your IP address to Google.",

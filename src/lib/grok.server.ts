@@ -15,11 +15,17 @@ export function grokConnected(): boolean {
   return Boolean(process.env["XAI_API_KEY"]?.trim());
 }
 
+/** A message with pictures (screenshots), for the models that can read them. */
+export type GrokPart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string; detail?: "low" | "high" | "auto" } };
+export type GrokMessage = ChatMessage | { role: "user"; content: GrokPart[] };
+
 export type GrokResult =
   { ok: true; args: unknown; model: string } | { ok: false; error: string; model: string };
 
 /** Asks Grok for one answer, given as a call to `tool`. */
-export async function askGrok(messages: ChatMessage[], tool: object): Promise<GrokResult> {
+export async function askGrok(messages: GrokMessage[], tool: object): Promise<GrokResult> {
   const key = process.env["XAI_API_KEY"]?.trim();
   const model = grokModel();
   if (!key) return { ok: false, error: "no_key", model };

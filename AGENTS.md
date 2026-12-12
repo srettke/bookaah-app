@@ -120,6 +120,15 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   (0024) with where she's working that day in her local date: a Calendar location, else her home
   city (`working_place`, `local_day`). Group texts by place use it. Why: one place per client,
   set the moment they first text, so "text my Melbourne clients" works without tagging by hand.
+- Importing clients (owner's request, 12 Dec 2026): Clients › Import (`/app/clients/import`,
+  `src/routes/_authenticated/app/clients_.import.tsx`) takes a contacts file (.vcf), an Android
+  "SMS Backup & Restore" file (.xml, read in pieces by `TextBackupReader`, as picture messages make
+  it huge) and screenshots, read by Grok through `readScreenshots` (`src/lib/client-import.functions.ts`;
+  pictures shrunk on the phone, never kept). Reading, merging and leaving out her own numbers and
+  clients she has are pure functions in `src/lib/client-import.ts` (tests: `client-import.test.ts`).
+  She picks who to import and where they are; rows go in with `upsert(..., ignoreDuplicates)` on
+  `(user_id, phone)`, so nothing she has changes and nothing is texted. Why: phones don't let a web
+  app read texts, so the import has to come from a file or a picture she chooses.
 - Phone numbers are stored as `+614XXXXXXXX`; money as integer cents. Why: one format for matching
   numbers across providers and no rounding errors.
 - The installable app is `public/manifest.webmanifest` plus `public/sw.js`, a service worker that
