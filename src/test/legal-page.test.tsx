@@ -40,7 +40,9 @@ describe("a policy page", () => {
     render(<LegalArticle doc={legalDoc("/guarantee-terms")} />);
 
     expect(
-      screen.getByText("Make $1,000 in week one from Bookaah, or we’ll pay you $1,000."),
+      screen.getByText(
+        "If Bookaah doesn’t make you $1,000 in your first week, we’ll give you $1,000.",
+      ),
     ).toHaveProperty("tagName", "STRONG");
     const conditions = screen.getByRole("region", { name: "3. Conditions you must meet" });
     expect(within(conditions).getAllByRole("listitem")).toHaveLength(5);

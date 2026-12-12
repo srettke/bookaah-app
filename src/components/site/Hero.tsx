@@ -113,7 +113,7 @@ export function Hero() {
             <GuaranteeSeal variant="badge" size={56} />
             <span style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
               <span style={{ fontSize: "18px", fontWeight: "900", color: "var(--bk-plum)" }}>
-                5× money-back guarantee
+                $1,000 first-week guarantee
               </span>
               <span
                 style={{

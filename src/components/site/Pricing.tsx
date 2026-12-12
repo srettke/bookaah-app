@@ -231,7 +231,7 @@ export function Pricing() {
             }}
           >
             <span style={{ fontSize: "17px", fontWeight: "900", color: "var(--bk-plum)" }}>
-              5× money-back guarantee
+              $1,000 first-week guarantee
             </span>
             <span style={{ fontSize: "16px", lineHeight: "1.45", color: "var(--bk-ink)" }}>
               {GUARANTEE_LINE}

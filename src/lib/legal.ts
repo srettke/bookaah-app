@@ -52,7 +52,7 @@ const TERMS: LegalDoc = {
       heading: "About these terms",
       clauses: [
         `These terms are an agreement between you and ${ENTITY} ("Bookaah", "we", "us"). They apply when you create a Bookaah account or use the Bookaah app, your Bookaah number or bookaah.com (together, the "Service").`,
-        "By creating an account or paying for the Service, you agree to these terms and to our [Privacy Policy](/privacy). If you claim our 5× money-back guarantee, our [Money-Back Guarantee Terms](/guarantee-terms) also apply. If you don't agree, don't use the Service.",
+        "By creating an account or paying for the Service, you agree to these terms and to our [Privacy Policy](/privacy). If you claim our $1,000 first-week guarantee, our [Guarantee Terms](/guarantee-terms) also apply. If you don't agree, don't use the Service.",
         "Nothing in these terms excludes, restricts or changes any right or remedy you have under the Australian Consumer Law, or any other law, that can't lawfully be excluded, restricted or changed.",
       ],
     },
@@ -107,7 +107,7 @@ const TERMS: LegalDoc = {
         "We warn you in the app and by text when you have 100 credits left, and 2 days and 1 day before your 7 days end.",
         "If you switch on auto top-up, you authorise us to charge your saved payment method $100 for a new pack each time the app shows that auto top-up will run, for example when your credits are nearly used or your 7 days are ending. You can switch it off at any time in Settings, and it stops before the next charge.",
         "Payments are processed by our payment provider. We don't store your full card details.",
-        "Setup fees and credits aren't refundable if you change your mind. You may be entitled to a refund or other remedy under the Australian Consumer Law, for example if the Service has a major failure, and you may be able to claim under our [Money-Back Guarantee Terms](/guarantee-terms).",
+        "Setup fees and credits aren't refundable if you change your mind. You may be entitled to a refund or other remedy under the Australian Consumer Law, for example if the Service has a major failure, and you may be able to claim under our [Guarantee Terms](/guarantee-terms).",
         "We may change our prices. A new price applies only to purchases made after we've shown it to you, and doesn't change a pack you've already bought.",
       ],
     },
@@ -120,7 +120,7 @@ const TERMS: LegalDoc = {
         "The assistant doesn't book clients with an orange or red network colour by itself. It tells them you'll confirm shortly and asks you to accept, decline or request a deposit.",
         "Put every booking in your Bookaah calendar, including bookings made outside Bookaah. The assistant only knows about bookings in your calendar, and otherwise may double-book you.",
         "When the assistant is switched on, message content and your settings are sent to our AI provider to write replies, as our [Privacy Policy](/privacy) explains.",
-        "We don't promise any number of enquiries, bookings or earnings, except as set out in our [Money-Back Guarantee Terms](/guarantee-terms).",
+        "We don't promise any number of enquiries, bookings or earnings, except as set out in our [Guarantee Terms](/guarantee-terms).",
       ],
     },
     {
@@ -388,17 +388,17 @@ const PRIVACY: LegalDoc = {
 
 const GUARANTEE: LegalDoc = {
   path: "/guarantee-terms",
-  title: "5× Money-Back Guarantee Terms",
+  title: "$1,000 First-Week Guarantee Terms",
   linkLabel: "Guarantee terms",
   description:
-    "The conditions of Bookaah's 5× money-back guarantee: make $1,000 in week one from Bookaah, or we'll pay you $1,000.",
-  file: "Bookaah Money-Back Guarantee Terms",
+    "The conditions of Bookaah's $1,000 first-week guarantee: if Bookaah doesn't make you $1,000 in your first week, we'll give you $1,000.",
+  file: "Bookaah Guarantee Terms",
   sections: [
     {
       heading: "The guarantee",
       clauses: [
-        "**Make $1,000 in week one from Bookaah, or we'll pay you $1,000.**",
-        "If you meet every condition in [section 3](#section-3), and your Bookaah Bookings in your First Week add up to less than $1,000 in Booking Value, we'll pay you $1,000. That's five times the $200 you paid to get started.",
+        "**If Bookaah doesn't make you $1,000 in your first week, we'll give you $1,000.**",
+        "If you meet every condition in [section 3](#section-3), and your Bookaah Bookings in your First Week add up to less than $1,000 in Booking Value, we'll pay you $1,000.",
         "These terms form part of the Bookaah [Terms and Conditions](/terms), and use the words defined there. They don't limit your rights under the Australian Consumer Law.",
       ],
     },
@@ -417,7 +417,7 @@ const GUARANTEE: LegalDoc = {
         "To claim, all of the following must be true:",
         {
           bullets: [
-            "your assistant's AI replies were switched on for more than 24 hours in total during your First Week;",
+            "your assistant's replies to clients were switched on at times you weren't working, as shown by your Bookaah calendar, for at least 24 hours in total during your First Week;",
             "within 24 hours of your Registration Time, your Bookaah number was published in at least one advertisement or profile, open to the public, that shows the services you offer;",
             "your Bookaah calendar showed at least 24 hours of availability during your First Week;",
             "you completed your services and menu in the Bookaah app, including their lengths and prices; and",
@@ -429,7 +429,7 @@ const GUARANTEE: LegalDoc = {
     {
       heading: "How we check a claim",
       clauses: [
-        "We check claims against Bookaah's records, including when your AI replies were switched on, your calendar availability, your services and menu, and your bookings.",
+        "We check claims against Bookaah's records, including when your assistant's replies to clients were switched on, your calendar availability, your services and menu, and your bookings.",
         "For the advertising condition, you must send us a link to the advertisement or profile, and a screenshot showing your Bookaah number, your services, and the date and time it was published.",
         "We may refuse a claim if we reasonably believe you deliberately avoided bookings in order to qualify, for example by turning away enquiries the assistant would have booked, or arranging bookings outside Bookaah.",
       ],

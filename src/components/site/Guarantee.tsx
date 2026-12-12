@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 
 import { GUARANTEE_LINE, GuaranteeSeal } from "./GuaranteeSeal";
 
-/** The 5× money-back guarantee, straight after the hero. */
+/** The $1,000 first-week guarantee, straight after the hero. */
 export function Guarantee() {
   return (
     <section
@@ -40,7 +40,7 @@ export function Guarantee() {
               color: "var(--bk-pink-bright)",
             }}
           >
-            5× money-back guarantee
+            $1,000 first-week guarantee
           </span>
           <h2
             style={{
@@ -54,6 +54,18 @@ export function Guarantee() {
           >
             {GUARANTEE_LINE}
           </h2>
+          <p
+            style={{
+              margin: "0",
+              maxWidth: "620px",
+              fontSize: "18px",
+              lineHeight: "1.5",
+              color: "var(--bk-on-ink)",
+            }}
+          >
+            Advertise your Bookaah number, and switch on your assistant&rsquo;s replies to clients
+            while you&rsquo;re not working, for at least 24 hours that week.
+          </p>
           <div
             style={{
               display: "flex",
