@@ -134,6 +134,10 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   the database (`claim_text_send`), sends with the message id as idempotency key, then settles or
   refunds (`settle_text_send`). Why: a text must never be charged or sent twice, and credits
   change only on the server.
+- Templates: the set ones are `TEMPLATE_FIELDS`; her own named ones are kept in the same
+  `profiles.templates` JSON under `custom` (`parseCustomTemplates`), and `allTemplates` lists both
+  for the Add menu (`src/components/app/add-to-text.tsx`) and the assistant on her phone. Code that
+  saves `templates` must keep `custom`. Why: no table needed, and one list everywhere.
 - Clock-based booking rules (prompts, reminders, I'm Safe) are in `src/lib/booking-rules.ts`, set
   texts in `src/lib/texts.ts`, bulk rules in `src/lib/bulk.ts`, client filters in
   `src/lib/client-filters.ts`. Why: the Clients and bulk screens must filter identically, and

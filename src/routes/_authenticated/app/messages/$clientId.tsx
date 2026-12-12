@@ -130,11 +130,12 @@ function Conversation() {
         </span>
         <button
           type="button"
-          aria-label="Add a booking"
+          aria-label="Add a booking for this number"
           onClick={() => setBooking(true)}
-          className="grid size-11 place-items-center rounded-full bg-(--bk-pink-soft) text-(--bk-pink-deep)"
+          className="inline-flex h-11 items-center gap-1.5 rounded-full bg-(--bk-pink-soft) px-4 text-[15px] font-extrabold text-(--bk-pink-deep)"
         >
-          <CalendarPlus className="size-5" />
+          <CalendarPlus className="size-5" aria-hidden="true" />
+          Book
         </button>
       </div>
 

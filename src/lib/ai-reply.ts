@@ -652,16 +652,23 @@ export function bookingAlertText(o: {
       `${o.who} asked to book ${what(fewExtras)}${tail}`,
     ]);
   }
-  const ends = o.aiStopped
-    ? [
-        " Your AI assistant is now off for this client and the appointment is in your calendar.",
-        " Your AI assistant is now off for this client and it's in your calendar.",
-      ]
-    : [" The appointment is in your calendar."];
+  // For an incall she still has to tell the client how to get to her (owner's request).
+  const directions = o.kind === "incall" ? " Send them directions to get to you." : "";
+  const ends = (
+    o.aiStopped
+      ? [
+          " Your AI assistant is now off for this client and the appointment is in your calendar.",
+          " Your AI assistant is now off for this client and it's in your calendar.",
+          " Your AI is off for them and it's in your calendar.",
+        ]
+      : [" The appointment is in your calendar.", " It's in your calendar."]
+  ).map((end) => `${end}${directions}`);
   // The extras' names are worth more than the longer wording, so they go last.
   return oneText([
     ...ends.map((end) => `${o.who} just booked for ${what(allExtras)}${end}`),
     ...ends.map((end) => `${o.who} just booked for ${what(fewExtras)}${end}`),
+    // Still too long for one text: the full wording, over two.
+    `${o.who} just booked for ${what(allExtras)}${ends[0] ?? ""}`,
   ]);
 }
 

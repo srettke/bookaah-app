@@ -84,6 +84,44 @@ export function parseTemplates(v: unknown): Record<TemplateKey, string> {
   return out;
 }
 
+/** A template she named and wrote herself, kept in profiles.templates under "custom". */
+export interface CustomTemplate {
+  id: string;
+  name: string;
+  text: string;
+}
+export const MAX_CUSTOM_TEMPLATES = 30;
+export function parseCustomTemplates(v: unknown): CustomTemplate[] {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const list = Array.isArray(o["custom"]) ? (o["custom"] as unknown[]) : [];
+  const out: CustomTemplate[] = [];
+  for (const item of list) {
+    if (!item || typeof item !== "object") continue;
+    const t = item as Record<string, unknown>;
+    const name = typeof t["name"] === "string" ? t["name"].slice(0, 40) : "";
+    const text = typeof t["text"] === "string" ? t["text"].slice(0, 480) : "";
+    const id = typeof t["id"] === "string" && t["id"] ? t["id"] : `t${out.length + 1}`;
+    if (name.trim() || text.trim()) out.push({ id, name, text });
+    if (out.length >= MAX_CUSTOM_TEMPLATES) break;
+  }
+  return out;
+}
+
+/** Every template with words in it, by name: the set ones, then her own. */
+export function allTemplates(v: unknown): { id: string; name: string; text: string }[] {
+  const set = parseTemplates(v);
+  return [
+    ...TEMPLATE_FIELDS.filter((f) => set[f.key].trim()).map((f) => ({
+      id: f.key,
+      name: f.label,
+      text: set[f.key],
+    })),
+    ...parseCustomTemplates(v)
+      .filter((t) => t.text.trim())
+      .map((t) => ({ ...t, name: t.name.trim() || "Untitled" })),
+  ];
+}
+
 export const NOTIFICATION_FIELDS = [
   { key: "new_text", label: "New text from a client" },
   { key: "approval", label: "Booking request needing your OK" },

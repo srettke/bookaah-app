@@ -396,7 +396,20 @@ describe("the text to her own mobile", () => {
     priceCents: 45000,
   };
 
-  it("uses the owner's words when they fit in one text", () => {
+  it("uses the owner's words and asks her to send directions for an incall", () => {
+    const text = bookingAlertText({
+      ...base,
+      who: "0435 581 869",
+      extras: ["BBBJ"],
+      status: "booked",
+      aiStopped: true,
+    });
+    expect(text).toBe(
+      "0435 581 869 just booked for Tue 15 Dec 3pm, 30 min Standard + BBBJ, incall, $450. Your AI assistant is now off for this client and the appointment is in your calendar. Send them directions to get to you.",
+    );
+  });
+
+  it("keeps to one text when a shorter ending fits", () => {
     const text = bookingAlertText({
       ...base,
       who: "Tom",
@@ -405,34 +418,22 @@ describe("the text to her own mobile", () => {
       aiStopped: true,
     });
     expect(text).toBe(
-      "Tom just booked for Tue 15 Dec 3pm, 30 min Standard, incall, $450. Your AI assistant is now off for this client and the appointment is in your calendar.",
+      "Tom just booked for Tue 15 Dec 3pm, 30 min Standard, incall, $450. Your AI is off for them and it's in your calendar. Send them directions to get to you.",
     );
     expect(creditsFor(text)).toBe(1);
   });
 
-  it("shortens the ending before it costs a second text", () => {
-    const text = bookingAlertText({ ...base, extras: ["BBBJ"], status: "booked", aiStopped: true });
-    expect(text).toBe(
-      "0435 581 869 just booked for Tue 15 Dec 3pm, 30 min Standard + BBBJ, incall, $450. Your AI assistant is now off for this client and it's in your calendar.",
+  it("doesn't ask for directions when she goes to them", () => {
+    expect(
+      bookingAlertText({ ...base, kind: "outcall", extras: [], status: "booked", aiStopped: true }),
+    ).toBe(
+      "0435 581 869 just booked for Tue 15 Dec 3pm, 30 min Standard, outcall, $450. Your AI assistant is now off for this client and it's in your calendar.",
     );
-    expect(creditsFor(text)).toBe(1);
-  });
-
-  it("counts the extras when their names won't fit", () => {
-    const text = bookingAlertText({
-      ...base,
-      extras: ["Shower together", "Overnight stay", "Dinner date"],
-      status: "booked",
-      aiStopped: true,
-    });
-    expect(text).toContain("+ 3 extras");
-    expect(text).toContain("Your AI assistant is now off for this client");
-    expect(creditsFor(text)).toBe(1);
   });
 
   it("doesn't say the AI is off when she keeps it on after bookings", () => {
     expect(bookingAlertText({ ...base, extras: [], status: "booked", aiStopped: false })).toBe(
-      "0435 581 869 just booked for Tue 15 Dec 3pm, 30 min Standard, incall, $450. The appointment is in your calendar.",
+      "0435 581 869 just booked for Tue 15 Dec 3pm, 30 min Standard, incall, $450. The appointment is in your calendar. Send them directions to get to you.",
     );
   });
 

@@ -135,6 +135,7 @@ function context(patch: Partial<OwnerContext> = {}): OwnerContext {
     credits: 900,
     periodEnds: new Date("2026-12-19T05:24:00Z"),
     pinSet: true,
+    templates: [{ name: "Directions", text: "I'm at 12 King St, text me when you're outside x" }],
     places: ["Melbourne"],
     conversation: [{ from: "her", body: "Hey Summer what's my next booking?" }],
     ...patch,
@@ -163,6 +164,7 @@ describe("what the assistant is told when she texts", () => {
     expect(prompt).toContain("Places: Perth, Melbourne.");
     expect(prompt).toContain('- S1 "Standard": 30 min $250 incall; 1 hr $400 incall');
     expect(prompt).toContain("Credits: 900 left");
+    expect(prompt).toContain("- Directions: I'm at 12 King St, text me when you're outside x");
   });
 
   it("reads her texts as hers and the assistant's as its own", () => {

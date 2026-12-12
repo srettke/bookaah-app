@@ -327,3 +327,25 @@ describe("replies", () => {
     );
   });
 });
+
+describe("her own templates", () => {
+  it("are read by name next to the set ones, blanks left out", async () => {
+    const { allTemplates, parseCustomTemplates, parseTemplates } = await import("@/lib/app-types");
+    const saved = {
+      deposit: "PayID 0400 000 000",
+      custom: [
+        { id: "t1", name: "Directions", text: "12 King St, text me when outside" },
+        { id: "t2", name: "", text: "" },
+        { id: "t3", name: "", text: "Running late" },
+        "junk",
+      ],
+    };
+    expect(parseCustomTemplates(saved)).toHaveLength(2);
+    expect(parseTemplates(saved).deposit).toBe("PayID 0400 000 000");
+    expect(allTemplates(saved).map((t) => t.name)).toEqual([
+      "Deposit request",
+      "Directions",
+      "Untitled",
+    ]);
+  });
+});

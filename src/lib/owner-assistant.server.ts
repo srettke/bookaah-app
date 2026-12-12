@@ -8,6 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database, Json } from "@/integrations/supabase/types";
 import type { Provider } from "./ai-reply.server";
+import { allTemplates } from "./app-types";
 import { clientStats, placesOf } from "./client-filters";
 import { creditsFor } from "./credits";
 import { askGrok } from "./grok.server";
@@ -293,6 +294,7 @@ async function ownerContext(
     credits: account?.credits ?? 0,
     periodEnds: account?.period_ends_at ? new Date(account.period_ends_at) : null,
     pinSet: me.profile.assistant_pin_hash !== "",
+    templates: allTemplates(me.profile.templates).map((t) => ({ name: t.name, text: t.text })),
     places: placesOf(periodsQ.data ?? [], clients),
     conversation: rows
       .filter((r) => r.body.trim())

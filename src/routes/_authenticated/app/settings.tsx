@@ -22,10 +22,13 @@ import { asJson, useAccount, useProfile, useSave, type Profile } from "@/hooks/u
 import { useSignOut } from "@/hooks/use-sign-out";
 import { useStartTour } from "@/hooks/use-tour";
 import {
+  MAX_CUSTOM_TEMPLATES,
   NOTIFICATION_FIELDS,
+  parseCustomTemplates,
   parseNotifications,
   parseTemplates,
   TEMPLATE_FIELDS,
+  type CustomTemplate,
 } from "@/lib/app-types";
 import { formatPhone } from "@/lib/phone";
 
@@ -100,7 +103,7 @@ function SettingsScreen() {
         </Field>
         <Alerts profile={profile} />
       </Group>
-      <Group title="Message templates" hint="The set texts your AI sends for you.">
+      <Group title="Message templates" hint="The set texts your AI sends, and your own.">
         <Templates profile={profile} />
       </Group>
       <Group title="After a booking" hint="What your AI does once a time is locked in.">
@@ -233,6 +236,9 @@ function Alerts({ profile }: { profile: Profile }) {
 function Templates({ profile }: { profile: Profile }) {
   const save = useSave();
   const [values, setValues] = useState(() => parseTemplates(profile.templates));
+  const [own, setOwn] = useState<CustomTemplate[]>(() => parseCustomTemplates(profile.templates));
+  const change = (id: string, patch: Partial<CustomTemplate>) =>
+    setOwn(own.map((t) => (t.id === id ? { ...t, ...patch } : t)));
   return (
     <>
       {TEMPLATE_FIELDS.map((f) => (
@@ -246,12 +252,63 @@ function Templates({ profile }: { profile: Profile }) {
           />
         </Field>
       ))}
+      <div className="flex flex-col gap-1 pt-2">
+        <span className="text-[18px] font-black text-(--bk-plum)">Your own templates</span>
+        <span className="text-[14px] leading-snug text-(--bk-muted)">
+          Name them and write them once. Add any of them to a text from the Add menu under every
+          message box.
+        </span>
+      </div>
+      {own.map((t, i) => (
+        <div key={t.id} className="flex flex-col gap-2 rounded-2xl border border-(--bk-border) p-3">
+          <Field label="Name">
+            <input
+              className={inputCls}
+              value={t.name}
+              maxLength={40}
+              placeholder="e.g. Directions"
+              aria-label={`Template ${i + 1} name`}
+              onChange={(e) => change(t.id, { name: e.target.value })}
+            />
+          </Field>
+          <Field label="Message" hint={`${t.text.length}/160`}>
+            <textarea
+              className={areaCls}
+              rows={3}
+              maxLength={480}
+              value={t.text}
+              aria-label={`Template ${i + 1} message`}
+              onChange={(e) => change(t.id, { text: e.target.value })}
+            />
+          </Field>
+          <Btn size="sm" variant="outline" onClick={() => setOwn(own.filter((x) => x.id !== t.id))}>
+            Remove
+          </Btn>
+        </div>
+      ))}
+      {own.length < MAX_CUSTOM_TEMPLATES ? (
+        <Btn
+          variant="soft"
+          onClick={() =>
+            setOwn([...own, { id: `t${Date.now().toString(36)}`, name: "", text: "" }])
+          }
+        >
+          Add a template
+        </Btn>
+      ) : null}
       <Btn
         onClick={() =>
           void save(
             supabase
               .from("profiles")
-              .update({ templates: asJson(values) })
+              .update({
+                templates: asJson({
+                  ...values,
+                  custom: own
+                    .filter((t) => t.name.trim() || t.text.trim())
+                    .map((t) => ({ id: t.id, name: t.name.trim(), text: t.text.trim() })),
+                }),
+              })
               .eq("id", profile.id),
             ["profile"],
             "Saved",

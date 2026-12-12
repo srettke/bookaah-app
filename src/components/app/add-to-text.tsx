@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useProfile } from "@/hooks/use-app-data";
-import { parseTemplates, TEMPLATE_FIELDS } from "@/lib/app-types";
+import { allTemplates } from "@/lib/app-types";
 import { insertInto } from "@/lib/compose";
 
 const itemCls =
@@ -36,8 +36,7 @@ export function AddToText({
   disabled?: boolean;
 }) {
   const { data: profile } = useProfile();
-  const templates = parseTemplates(profile?.templates);
-  const saved = TEMPLATE_FIELDS.filter((f) => templates[f.key].trim());
+  const saved = allTemplates(profile?.templates);
   const link = (profile?.personal_link ?? "").trim();
   // Where the cursor goes once the menu closes: back in the box after something was added.
   const caret = useRef<number | null>(null);
@@ -104,15 +103,11 @@ export function AddToText({
         <DropdownMenuSeparator className="my-1 bg-(--bk-hairline)" />
         <DropdownMenuLabel className={labelCls}>Your templates</DropdownMenuLabel>
         {saved.length ? (
-          saved.map((f) => (
-            <DropdownMenuItem
-              key={f.key}
-              className={itemCls}
-              onSelect={() => add(templates[f.key])}
-            >
-              {f.label}
+          saved.map((t) => (
+            <DropdownMenuItem key={t.id} className={itemCls} onSelect={() => add(t.text.trim())}>
+              {t.name}
               <span className="w-full truncate text-[14px] font-bold text-(--bk-muted)">
-                {templates[f.key].trim()}
+                {t.text.trim()}
               </span>
             </DropdownMenuItem>
           ))

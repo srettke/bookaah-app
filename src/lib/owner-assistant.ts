@@ -78,6 +78,8 @@ export interface OwnerContext {
   credits: number;
   periodEnds: Date | null;
   pinSet: boolean;
+  /** Her templates with words in them, by name, for texts to clients. */
+  templates: { name: string; text: string }[];
   /** Places she works or her clients are tagged with. */
   places: string[];
   conversation: { from: "her" | "assistant"; body: string }[];
@@ -215,6 +217,13 @@ export function ownerPrompt(ctx: OwnerContext): string {
     "",
     "Her services (prices in AUD)",
     ...serviceLines(ctx),
+    ...(ctx.templates.length
+      ? [
+          "",
+          "Her templates (when she asks for one in a text to clients, use its words exactly)",
+          ...ctx.templates.map((t) => `- ${t.name}: ${oneLine(t.text, 480)}`),
+        ]
+      : []),
     "",
     `Credits: ${ctx.credits} left${ctx.periodEnds ? `, and her week ends ${at(ctx, ctx.periodEnds).label}` : ""}.`,
   ].join("\n");
