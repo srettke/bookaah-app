@@ -155,9 +155,14 @@ export async function startCheckoutFor(
   const url = str(session.body["url"]);
   const sessionId = str(session.body["id"]);
   if (!url || !sessionId) {
+    // Stripe's own reason, so a refused page can be put right.
+    const reason = str(obj(session.body["error"])["message"]).slice(0, 300);
     await admin
       .from("payments")
-      .update({ status: "failed", error: `checkout_${session.status}` })
+      .update({
+        status: "failed",
+        error: `checkout_${session.status}${reason ? `: ${reason}` : ""}`,
+      })
       .eq("id", payment.id);
     return { error: "failed" };
   }
