@@ -658,3 +658,11 @@ CREATE INDEX clients_ai_due_idx ON public.clients (ai_due_at) WHERE ai_due_at IS
 -- talks about times in her local time. Empty until the app has saved it.
 ALTER TABLE public.profiles
   ADD COLUMN time_zone text NOT NULL DEFAULT '';
+
+-- ===== 0012_push_table_grants.sql =====
+-- The push tables from 0010 were made without table privileges: this Supabase project no longer
+-- gives new tables any by default. The server couldn't read or make the notification key, or save
+-- a phone, so turning notifications on always failed. Row-level security still limits the browser
+-- to its own push subscriptions, and server_keys stays server-only (no browser role, no policies).
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.server_keys TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.push_subscriptions TO service_role, authenticated;

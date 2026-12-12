@@ -42,12 +42,16 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0012_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0013_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
 - Run the new file once in the Supabase SQL editor, and say so in your summary.
 - Every table has row-level security; new tables need policies that limit rows to their owner.
+- New tables get no privileges by default in this Supabase project (since 0010): in the same
+  migration, grant `SELECT, INSERT, UPDATE, DELETE` to `service_role`, and to `authenticated` when
+  the browser reads it under its policies. `src/test/migrations.test.ts` checks. Why: the push
+  tables (0010) had none, so notifications could never be turned on (fixed in 0012).
 - Keep `src/integrations/supabase/types.ts` in step with the database: regenerate it with the
   Supabase CLI (`supabase gen types typescript`) when it's linked, or edit it by hand in the same
   shape.
