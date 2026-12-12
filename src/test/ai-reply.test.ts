@@ -5,6 +5,7 @@ import {
   bookingAlertText,
   chatMessages,
   checkBooking,
+  clientLabel,
   chosenExtras,
   cleanReply,
   CONFIRM_SHORTLY_TEXT,
@@ -15,12 +16,14 @@ import {
   planReply,
   signed,
   skipReason,
+  stuckText,
   systemPrompt,
   type AiContext,
   type AiMessageRow,
   type Decision,
 } from "@/lib/ai-reply";
 import { clashes, fitsFreeTime, freeTimes, hoursOn, nextWorkStart } from "@/lib/availability";
+import { creditsFor } from "@/lib/credits";
 import { aiAlertNotification } from "@/lib/notify";
 import { clockIn, dayKeyIn, dayLabel, providerTimeZone, zonedTime } from "@/lib/zoned-time";
 
@@ -393,12 +396,20 @@ describe("the text to her own mobile", () => {
     priceCents: 45000,
   };
 
-  it("gives the booking, says it's in her calendar and that the AI has stopped, in one text", () => {
+  it("uses the owner's words when they fit in one text", () => {
+    const text = bookingAlertText({ ...base, who: "Tom", extras: [], status: "booked", aiStopped: true });
+    expect(text).toBe(
+      "Tom just booked for Tue 15 Dec 3pm, 30 min Standard, incall, $450. Your AI assistant is now off for this client and the appointment is in your calendar.",
+    );
+    expect(creditsFor(text)).toBe(1);
+  });
+
+  it("shortens the ending before it costs a second text", () => {
     const text = bookingAlertText({ ...base, extras: ["BBBJ"], status: "booked", aiStopped: true });
     expect(text).toBe(
-      "New booking: 0435 581 869, Tue 15 Dec 3pm, 30 min Standard + BBBJ, incall, $450. It's in your Bookaah calendar. Your AI is off for them now, over to you.",
+      "0435 581 869 just booked for Tue 15 Dec 3pm, 30 min Standard + BBBJ, incall, $450. Your AI assistant is now off for this client and it's in your calendar.",
     );
-    expect(text.length).toBeLessThanOrEqual(160);
+    expect(creditsFor(text)).toBe(1);
   });
 
   it("counts the extras when their names won't fit", () => {
@@ -409,12 +420,28 @@ describe("the text to her own mobile", () => {
       aiStopped: true,
     });
     expect(text).toContain("+ 3 extras");
-    expect(text.length).toBeLessThanOrEqual(160);
+    expect(text).toContain("Your AI assistant is now off for this client");
+    expect(creditsFor(text)).toBe(1);
+  });
+
+  it("doesn't say the AI is off when she keeps it on after bookings", () => {
+    expect(bookingAlertText({ ...base, extras: [], status: "booked", aiStopped: false })).toBe(
+      "0435 581 869 just booked for Tue 15 Dec 3pm, 30 min Standard, incall, $450. The appointment is in your calendar.",
+    );
   });
 
   it("asks for her OK when the booking is held", () => {
     expect(bookingAlertText({ ...base, extras: [], status: "pending", aiStopped: false })).toBe(
-      "Booking request: 0435 581 869, Tue 15 Dec 3pm, 30 min Standard, incall, $450. It needs your OK: open Bookaah to accept or decline.",
+      "0435 581 869 asked to book Tue 15 Dec 3pm, 30 min Standard, incall, $450. It needs your OK: open Bookaah to accept or decline.",
+    );
+  });
+
+  it("tells her when the assistant is stuck, by its name and the client's number", () => {
+    expect(stuckText("Summer", clientLabel("", "0435 581 869"))).toBe(
+      "Your assistant Summer is stuck with a client enquiry from 0435 581 869. Check in Bookaah.",
+    );
+    expect(stuckText(" ", clientLabel("Tom", "0435 581 869"))).toBe(
+      "Your assistant is stuck with a client enquiry from Tom (0435 581 869). Check in Bookaah.",
     );
   });
 });

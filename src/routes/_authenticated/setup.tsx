@@ -154,6 +154,13 @@ function Setup() {
                 Payments aren’t switched on yet, so there’s nothing to pay today. When you finish,
                 we set up your number and add your first 1,000 credits.
               </p>
+              <div className="flex flex-col gap-2 rounded-2xl bg-(--bk-lilac) p-4 text-[16px] leading-snug text-(--bk-plum)">
+                <p className="font-extrabold">Your assistant starts switched off</p>
+                <p>
+                  It won’t text any clients until you turn it on from Home. Until then, client texts
+                  come to you as notifications, so next we’ll show you how to turn them on.
+                </p>
+              </div>
               <Btn disabled={busy} onClick={() => void finish()}>
                 {busy ? "Getting your number…" : "Finish and get my number"}
               </Btn>

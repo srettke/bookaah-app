@@ -117,7 +117,7 @@ function AssistantPanel({ profile, now }: { profile: Profile | undefined; now: D
       <p className="text-[15px] leading-snug text-(--bk-text)">
         {on
           ? "Replying to clients and booking your free times."
-          : "Staying quiet. You reply to clients yourself."}
+          : "Staying quiet. Client texts come to you as notifications and you reply yourself."}
         {next ? (
           <strong className="font-extrabold text-(--bk-plum)">
             {" "}

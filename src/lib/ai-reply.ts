@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import type { TemplateKey, ToneExample, ToneStyle } from "./app-types";
 import { clashes, fitsFreeTime, type Busy, type FreeDay } from "./availability";
+import { creditsFor } from "./credits";
 import { durationLabel, money } from "./format";
 import { normaliseAuMobile } from "./phone";
 import { isCodeText } from "./replies";
@@ -616,10 +617,14 @@ export type AiPreview =
   | { ok: true; reply: string; outcome: string; model: string }
   | { ok: false; error: string; model: string };
 
+/** Kept to one text (one credit) when one of the wordings fits. */
+const oneText = (options: readonly string[]): string =>
+  options.find((t) => creditsFor(t) <= 1) ?? (options[options.length - 1] as string);
+
 /**
- * The text to her own mobile when the AI books someone or holds a booking for her OK: who, when,
- * what and the price, that it's in her calendar, and whether the AI has stopped replying. Kept to
- * one text (160 characters) when it can be.
+ * The text to her own mobile when the AI books someone or holds a booking for her OK, in the
+ * owner's words (12 Dec 2026): who, when, what and the price, that the AI is off for that client
+ * and it's in her calendar. Kept to one text when it can be.
  */
 export function bookingAlertText(o: {
   who: string;
@@ -635,25 +640,41 @@ export function bookingAlertText(o: {
 }): string {
   const when = `${dayLabel(dayKeyIn(o.start, o.zone))} ${clockIn(o.start, o.zone)}`;
   const what = (extras: string) =>
-    `${o.who}, ${when}, ${durationLabel(o.minutes)} ${o.service}${extras}, ${o.kind}, ${money(o.priceCents)}.`;
+    `${when}, ${durationLabel(o.minutes)} ${o.service}${extras}, ${o.kind}, ${money(o.priceCents)}.`;
   const allExtras = o.extras.length ? ` + ${o.extras.join(", ")}` : "";
   const fewExtras = o.extras.length
     ? ` + ${o.extras.length} extra${o.extras.length > 1 ? "s" : ""}`
     : "";
   if (o.status === "pending") {
     const tail = " It needs your OK: open Bookaah to accept or decline.";
-    const full = `Booking request: ${what(allExtras)}${tail}`;
-    return full.length <= 160 ? full : `Booking request: ${what(fewExtras)}${tail}`;
+    return oneText([
+      `${o.who} asked to book ${what(allExtras)}${tail}`,
+      `${o.who} asked to book ${what(fewExtras)}${tail}`,
+    ]);
   }
-  const calendar = " It's in your Bookaah calendar.";
-  const ai = o.aiStopped ? " Your AI has stopped replying to them, so it's over to you." : "";
-  const shortAi = o.aiStopped ? " Your AI is off for them now, over to you." : "";
+  const ends = o.aiStopped
+    ? [
+        " Your AI assistant is now off for this client and the appointment is in your calendar.",
+        " Your AI assistant is now off for this client and it's in your calendar.",
+      ]
+    : [" The appointment is in your calendar."];
   // The extras' names are worth more than the longer wording, so they go last.
-  const options = [
-    `New booking: ${what(allExtras)}${calendar}${ai}`,
-    `New booking: ${what(allExtras)}${calendar}${shortAi}`,
-    `New booking: ${what(fewExtras)}${calendar}${ai}`,
-    `New booking: ${what(fewExtras)}${calendar}${shortAi}`,
-  ];
-  return options.find((t) => t.length <= 160) ?? (options[3] as string);
+  return oneText([
+    ...ends.map((end) => `${o.who} just booked for ${what(allExtras)}${end}`),
+    ...ends.map((end) => `${o.who} just booked for ${what(fewExtras)}${end}`),
+  ]);
+}
+
+/** Who a text to her is about: the client's nickname and number, or just the number. */
+export function clientLabel(nickname: string, phone: string): string {
+  return nickname.trim() ? `${nickname.trim()} (${phone})` : phone;
+}
+
+/**
+ * The text to her own mobile when the AI can't handle a client and hands over (owner's words,
+ * 12 Dec 2026). The AI has stopped replying to that client.
+ */
+export function stuckText(assistantName: string, who: string): string {
+  const name = assistantName.trim();
+  return `Your assistant${name ? ` ${name}` : ""} is stuck with a client enquiry from ${who}. Check in Bookaah.`;
 }

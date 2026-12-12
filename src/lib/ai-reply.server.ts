@@ -19,12 +19,14 @@ import {
 import {
   bookingAlertText,
   chatMessages,
+  clientLabel,
   conversationFrom,
   parseDecision,
   planReply,
   RESPOND_TOOL,
   signed,
   skipReason,
+  stuckText,
   type AiAlert,
   type AiContext,
   type AiMessageRow,
@@ -40,7 +42,7 @@ import { askGrok, grokModel } from "./grok.server";
 import { aiAlertNotification, parsePreview } from "./notify";
 import { formatPhone } from "./phone";
 import { badgeFor, pushToUser } from "./push.server";
-import { BOOKING_TEXTS_ON, sendBlock } from "./sending";
+import { BOOKING_TEXTS_ON, sendBlock, STUCK_TEXTS_ON } from "./sending";
 import { deliverTextFor } from "./sending.server";
 import {
   allowedIn,
@@ -439,8 +441,11 @@ async function answer(
       return "skipped";
     }
     if (now.getTime() - new Date(due).getTime() < RETRY_FOR_MS) return "retry";
-    // Grok couldn't answer twice: she's told, and the client hears nothing odd.
+    // Grok couldn't answer twice: the AI stops for this client and she's told; the client hears
+    // nothing odd.
+    await admin.from("clients").update({ ai_on: false }).eq("id", client.id);
     await alert(admin, me.profile, client, "hand_over");
+    await textStuck(admin, me, client);
     return "skipped";
   }
   const plan = planReply(decision, ctx, { stopsAfterBooking: me.profile.ai_stops_after_booking });
@@ -520,6 +525,7 @@ async function carryOut(
 
   if (stopAi) await admin.from("clients").update({ ai_on: false }).eq("id", client.id);
   if (alertKind) await alert(admin, me.profile, client, alertKind);
+  if (alertKind === "hand_over") await textStuck(admin, me, client);
 
   // She's texted the booking too: who, when, what and the price, and that the AI has stopped.
   if (plan.booking && bookingId && BOOKING_TEXTS_ON) {
@@ -545,8 +551,23 @@ async function carryOut(
   }
 }
 
+/** Texts her that the AI is stuck with a client and has handed the conversation to her. */
+async function textStuck(
+  admin: Admin,
+  me: Provider,
+  client: { phone: string; nickname: string },
+) {
+  if (!STUCK_TEXTS_ON) return;
+  await textHer(
+    admin,
+    me,
+    stuckText(me.profile.assistant_name, clientLabel(client.nickname, formatPhone(client.phone))),
+    null,
+  );
+}
+
 /**
- * Texts her own mobile from her Bookaah number, through her hidden "Me" conversation, so it takes
+ * Texts her own mobile from her Bookaah number, through her "Me" conversation, so it takes
  * credits and is sent once, like any text.
  */
 async function textHer(admin: Admin, me: Provider, body: string, bookingId: string | null) {

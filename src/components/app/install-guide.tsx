@@ -241,7 +241,8 @@ export function NotificationsNudge() {
         <div className="flex min-w-0 flex-col">
           <span className="text-[17px] font-black text-(--bk-plum)">Turn on notifications</span>
           <span className="text-[14px] leading-snug text-(--bk-muted)">
-            So you know the moment a client texts. You can change this in Settings.
+            So you know the moment a client texts, which matters most while your assistant is
+            off. You can change this in Settings.
           </span>
         </div>
       </div>

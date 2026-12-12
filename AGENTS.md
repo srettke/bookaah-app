@@ -121,7 +121,8 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   primary mobile for 1 credit; that text fallback isn't built yet. Bookings the AI makes or holds
   for her OK are always texted to her primary mobile as well (owner's request, 12 Dec 2026): who,
   when, what and the price, that it's in her calendar and whether the AI has stopped
-  (`bookingAlertText` in `src/lib/ai-reply.ts`). `textHer` sends it from her Bookaah number through
+  (`bookingAlertText` in `src/lib/ai-reply.ts`), and so is every hand-over, when the AI is stuck
+  with a client and stops for them (`stuckText`, switch `STUCK_TEXTS_ON`). `textHer` sends them from her Bookaah number through
   her own hidden conversation (`clients.is_me`, left out of `useClients`, so never in client lists
   or bulk sends, and left out of the icon number, unread counts and new-text pushes), so it takes credits through `deliverTextFor`; switch `BOOKING_TEXTS_ON`. Why:
   incoming texts are free, a push costs nothing, and a booking is worth a text.
@@ -159,6 +160,9 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   and texts only Australian mobiles. The sign-in number is the profile's primary mobile, shown
   read-only in Settings. Why: the people using Bookaah live on their phones, and that number can
   give the assistant commands, so it must be proven theirs.
+- New accounts start with the assistant switched off (`profiles.ai_on` defaults to false since
+  0016, owner's decision, 12 Dec 2026); setup's last step and Home tell her client texts come as
+  notifications until she turns it on. Why: she should see how it works before it texts clients.
 - The AI assistant (scope 5 and 6) is Grok, called only from server code
   (`src/lib/grok.server.ts`). A client's text sets `clients.ai_due_at` (`scheduleReply`); the
   every-minute cron (`triggers` in `wrangler.jsonc`, `src/nitro/every-minute.ts`) answers due
