@@ -7,11 +7,18 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 import { CalendarDays, Home, ListChecks, MessageCircle, Settings, Users } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { InstallGuide } from "@/components/app/install-guide";
 import { WelcomeTour } from "@/components/app/welcome-tour";
-import { useBadgeCount, useProfile, useSave, useUnreadTexts } from "@/hooks/use-app-data";
+import {
+  useAccount,
+  useBadgeCount,
+  useProfile,
+  useSave,
+  useUnreadTexts,
+} from "@/hooks/use-app-data";
 import { InstallContext } from "@/hooks/use-install";
 import { TourContext } from "@/hooks/use-tour";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,6 +30,7 @@ import {
 } from "@/lib/install";
 import { pushSupport, SERVICE_WORKER_URL, showBadge } from "@/lib/push-support";
 import type { TourTab } from "@/lib/tour";
+import { sendWelcome } from "@/lib/welcome.functions";
 import { phoneTimeZone } from "@/lib/zoned-time";
 import { cn } from "@/lib/utils";
 
@@ -85,6 +93,19 @@ function AppShell() {
     if (!profileId || !zone || zone === savedZone) return;
     void supabase.from("profiles").update({ time_zone: zone }).eq("id", profileId);
   }, [profileId, savedZone]);
+
+  // Her assistant's welcome text goes once her number is ready, if it hasn't already (accounts
+  // whose number came another way get it here too).
+  const { data: account } = useAccount();
+  const welcome = useServerFn(sendWelcome);
+  const welcomeAsked = useRef(false);
+  const numberReady = account?.number_status === "active";
+  const welcomed = !profile || profile.welcome_sent_at !== null;
+  useEffect(() => {
+    if (welcomeAsked.current || welcomed || !numberReady) return;
+    welcomeAsked.current = true;
+    welcome().catch(() => undefined);
+  }, [welcomed, numberReady, welcome]);
 
   // The service worker shows notifications; a tapped one asks the open app to change screen.
   useEffect(() => {

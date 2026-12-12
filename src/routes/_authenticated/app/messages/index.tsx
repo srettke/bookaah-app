@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -15,6 +15,8 @@ import {
   useBookings,
   useClients,
   useLastMessages,
+  useMeConversation,
+  useProfile,
   useUnreadTexts,
   useMessageSearch,
   useNetworkColours,
@@ -40,6 +42,8 @@ function MessagesScreen() {
   const { data: colours } = useNetworkColours();
   const { data: periods } = useWorkPeriods();
   const { data: bookings } = useBookings();
+  const { data: meChat } = useMeConversation();
+  const { data: profile } = useProfile();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -86,6 +90,13 @@ function MessagesScreen() {
           </Btn>
         }
       />
+      {meChat ? (
+        <MeRow
+          assistant={profile?.assistant_name ?? ""}
+          last={last?.latest.get(meChat.id)?.body ?? ""}
+          at={last?.latest.get(meChat.id)?.created_at ?? null}
+        />
+      ) : null}
       {clients && clients.length > 0 ? (
         <Panel className="flex flex-col gap-3">
           <SearchBox value={query} onChange={setQuery} />
@@ -192,5 +203,32 @@ function MessagesScreen() {
         <Btn onClick={() => void start()}>Start conversation</Btn>
       </BottomSheet>
     </>
+  );
+}
+
+/** The pinned Me conversation: texts between her own phone and her assistant (scope 4.2). */
+function MeRow({ assistant, last, at }: { assistant: string; last: string; at: string | null }) {
+  const when = at ? new Date(at) : null;
+  return (
+    <Link to="/app/messages/me">
+      <Panel className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-2 border-(--bk-pink-soft)">
+        <Sparkles className="size-6 shrink-0 text-(--bk-pink)" aria-hidden="true" />
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate text-[18px] font-black text-(--bk-plum)">
+            Me · {assistant.trim() || "your assistant"}
+          </span>
+          <span className="truncate text-[15px] text-(--bk-text)">
+            {last || "Text your Bookaah number from your phone"}
+          </span>
+        </span>
+        {when ? (
+          <span className="text-[13px] font-bold text-(--bk-muted)">
+            {dayHeading(when) === "Today" ? timeLabel(when) : dayHeading(when)}
+          </span>
+        ) : (
+          <span />
+        )}
+      </Panel>
+    </Link>
   );
 }

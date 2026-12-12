@@ -44,6 +44,8 @@ import { formatPhone } from "./phone";
 import { badgeFor, pushToUser } from "./push.server";
 import { BOOKING_TEXTS_ON, sendBlock, STUCK_TEXTS_ON } from "./sending";
 import { deliverTextFor } from "./sending.server";
+import { textHer } from "./me.server";
+import { answerOwner } from "./owner-assistant.server";
 import {
   allowedIn,
   includedRefs,
@@ -68,6 +70,8 @@ type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
 /** How long the AI waits after a client's text, so several texts in a row get one answer (scope 5.1). */
 export const REPLY_WAIT_MS = 15_000;
+/** Her own texts to the assistant are answered on the next run. */
+const OWNER_WAIT_MS = 5_000;
 /** A failed answer is tried again on the next run, then she's told instead. */
 const RETRY_FOR_MS = 150_000;
 const DAY_MS = 24 * 60 * 60_000;
@@ -88,6 +92,26 @@ export async function scheduleReply(
     .eq("bookaah_number", text.to)
     .maybeSingle();
   if (!account) return;
+  // Texts from her own mobile are instructions to the assistant (scope 7), never client texts:
+  // always answered, even while the assistant is off for clients.
+  const { data: owner } = await admin
+    .from("profiles")
+    .select("primary_mobile")
+    .eq("id", account.user_id)
+    .maybeSingle();
+  if (owner?.primary_mobile && owner.primary_mobile === text.from) {
+    const { error } = await admin
+      .from("clients")
+      .update({
+        is_me: true,
+        ai_on: false,
+        ai_due_at: new Date(Date.now() + OWNER_WAIT_MS).toISOString(),
+      })
+      .eq("user_id", account.user_id)
+      .eq("phone", text.from);
+    if (error) console.error("Assistant reply not scheduled", error.message);
+    return;
+  }
   if (text.automated) {
     await admin
       .from("clients")
@@ -97,11 +121,7 @@ export async function scheduleReply(
     return;
   }
   const [{ data: profile }, { data: client }] = await Promise.all([
-    admin
-      .from("profiles")
-      .select("ai_on, ai_switch_at, primary_mobile")
-      .eq("id", account.user_id)
-      .maybeSingle(),
+    admin.from("profiles").select("ai_on, ai_switch_at").eq("id", account.user_id).maybeSingle(),
     admin
       .from("clients")
       .select("id, ai_on, blocked, is_spam")
@@ -110,8 +130,6 @@ export async function scheduleReply(
       .maybeSingle(),
   ]);
   if (!profile || !client) return;
-  // Texts from her own mobile are instructions to the assistant (scope 7), not client texts.
-  if (profile.primary_mobile && profile.primary_mobile === text.from) return;
   if (!assistantOn(profile, new Date()) || !client.ai_on || client.blocked || client.is_spam)
     return;
   const { error } = await admin
@@ -196,7 +214,7 @@ async function answerOne(admin: Admin, userId: string, clientId: string, now: Da
   return outcome === "sent";
 }
 
-interface Provider {
+export interface Provider {
   profile: Profile;
   /** Her usual time zone. */
   zone: string;
@@ -375,7 +393,7 @@ async function answer(
   const [{ data: client }, { data: recent }, { data: account }, me] = await Promise.all([
     admin
       .from("clients")
-      .select("id, phone, nickname, address, ai_on, blocked, is_spam, opted_out")
+      .select("id, phone, nickname, address, ai_on, blocked, is_spam, opted_out, is_me")
       .eq("id", clientId)
       .eq("user_id", userId)
       .maybeSingle(),
@@ -394,6 +412,8 @@ async function answer(
     provider(admin, userId, now),
   ]);
   if (!client || !me) return "skipped";
+  // Her own phone: the assistant answers her as her assistant, never as a client.
+  if (client.is_me) return answerOwner(admin, me, account, clientId, now, due);
   const messages: AiMessageRow[] = [...(recent ?? [])].reverse();
   const skip = skipReason({
     assistantOn: assistantOn(me.profile, now),
@@ -533,7 +553,7 @@ async function carryOut(
     const start = new Date(b.starts_at);
     await textHer(
       admin,
-      me,
+      me.profile,
       bookingAlertText({
         who: client.nickname.trim() || formatPhone(client.phone),
         start,
@@ -546,78 +566,19 @@ async function carryOut(
         status: b.status,
         aiStopped: stopAi,
       }),
-      bookingId,
+      { bookingId },
     );
   }
 }
 
 /** Texts her that the AI is stuck with a client and has handed the conversation to her. */
-async function textStuck(
-  admin: Admin,
-  me: Provider,
-  client: { phone: string; nickname: string },
-) {
+async function textStuck(admin: Admin, me: Provider, client: { phone: string; nickname: string }) {
   if (!STUCK_TEXTS_ON) return;
   await textHer(
     admin,
-    me,
+    me.profile,
     stuckText(me.profile.assistant_name, clientLabel(client.nickname, formatPhone(client.phone))),
-    null,
   );
-}
-
-/**
- * Texts her own mobile from her Bookaah number, through her "Me" conversation, so it takes
- * credits and is sent once, like any text.
- */
-async function textHer(admin: Admin, me: Provider, body: string, bookingId: string | null) {
-  const mobile = me.profile.primary_mobile;
-  const userId = me.profile.id;
-  if (!mobile) return;
-  const { data: existing } = await admin
-    .from("clients")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("phone", mobile)
-    .maybeSingle();
-  let clientId = existing?.id ?? null;
-  if (clientId) {
-    await admin
-      .from("clients")
-      .update({ is_me: true, ai_on: false, ai_due_at: null })
-      .eq("id", clientId);
-  } else {
-    const { data: made, error } = await admin
-      .from("clients")
-      .insert({ user_id: userId, phone: mobile, nickname: "Me", is_me: true, ai_on: false })
-      .select("id")
-      .single();
-    if (error || !made) {
-      console.error("Booking text: her own conversation not made", error?.message);
-      return;
-    }
-    clientId = made.id;
-  }
-  const { data: message, error } = await admin
-    .from("messages")
-    .insert({
-      user_id: userId,
-      client_id: clientId,
-      direction: "out",
-      sender: "system",
-      body,
-      credits: creditsFor(body),
-      delivery: "waiting",
-      booking_id: bookingId,
-    })
-    .select("id")
-    .single();
-  if (error || !message) {
-    console.error("Booking text not saved", error?.message);
-    return;
-  }
-  const result = await deliverTextFor(userId, message.id);
-  if (result.status !== "sent") console.error(`Booking text not sent (${result.reason})`);
 }
 
 const ALERT_SETTING: Record<AiAlert, NotificationKey> = {

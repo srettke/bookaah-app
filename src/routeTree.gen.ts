@@ -25,6 +25,7 @@ import { Route as AuthenticatedAppServicesRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAppSettingsRouteImport } from './routes/_authenticated/app/settings'
 import { Route as AuthenticatedAppMessagesIndexRouteImport } from './routes/_authenticated/app/messages/index'
 import { Route as AuthenticatedAppMessagesClientIdRouteImport } from './routes/_authenticated/app/messages/$clientId'
+import { Route as AuthenticatedAppMessagesMeRouteImport } from './routes/_authenticated/app/messages/me'
 import { Route as ApiPublicMobileMessageInboundRouteImport } from './routes/api/public/mobile-message.inbound'
 import { Route as ApiPublicSupabaseSendSmsRouteImport } from './routes/api/public/supabase.send-sms'
 
@@ -112,6 +113,12 @@ const AuthenticatedAppMessagesClientIdRoute =
     path: '/messages/$clientId',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppMessagesMeRoute =
+  AuthenticatedAppMessagesMeRouteImport.update({
+    id: '/messages/me',
+    path: '/messages/me',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const ApiPublicMobileMessageInboundRoute =
   ApiPublicMobileMessageInboundRouteImport.update({
     id: '/api/public/mobile-message/inbound',
@@ -140,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/app/settings': typeof AuthenticatedAppSettingsRoute
   '/app/': typeof AuthenticatedAppIndexRoute
   '/app/messages/$clientId': typeof AuthenticatedAppMessagesClientIdRoute
+  '/app/messages/me': typeof AuthenticatedAppMessagesMeRoute
   '/api/public/mobile-message/inbound': typeof ApiPublicMobileMessageInboundRoute
   '/api/public/supabase/send-sms': typeof ApiPublicSupabaseSendSmsRoute
   '/app/messages/': typeof AuthenticatedAppMessagesIndexRoute
@@ -158,6 +166,7 @@ export interface FileRoutesByTo {
   '/app/settings': typeof AuthenticatedAppSettingsRoute
   '/app': typeof AuthenticatedAppIndexRoute
   '/app/messages/$clientId': typeof AuthenticatedAppMessagesClientIdRoute
+  '/app/messages/me': typeof AuthenticatedAppMessagesMeRoute
   '/api/public/mobile-message/inbound': typeof ApiPublicMobileMessageInboundRoute
   '/api/public/supabase/send-sms': typeof ApiPublicSupabaseSendSmsRoute
   '/app/messages': typeof AuthenticatedAppMessagesIndexRoute
@@ -179,6 +188,7 @@ export interface FileRoutesById {
   '/_authenticated/app/settings': typeof AuthenticatedAppSettingsRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/app/messages/$clientId': typeof AuthenticatedAppMessagesClientIdRoute
+  '/_authenticated/app/messages/me': typeof AuthenticatedAppMessagesMeRoute
   '/api/public/mobile-message/inbound': typeof ApiPublicMobileMessageInboundRoute
   '/api/public/supabase/send-sms': typeof ApiPublicSupabaseSendSmsRoute
   '/_authenticated/app/messages/': typeof AuthenticatedAppMessagesIndexRoute
@@ -200,6 +210,7 @@ export interface FileRouteTypes {
     | '/app/settings'
     | '/app/'
     | '/app/messages/$clientId'
+    | '/app/messages/me'
     | '/api/public/mobile-message/inbound'
     | '/api/public/supabase/send-sms'
     | '/app/messages/'
@@ -218,6 +229,7 @@ export interface FileRouteTypes {
     | '/app/settings'
     | '/app'
     | '/app/messages/$clientId'
+    | '/app/messages/me'
     | '/api/public/mobile-message/inbound'
     | '/api/public/supabase/send-sms'
     | '/app/messages'
@@ -238,6 +250,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/settings'
     | '/_authenticated/app/'
     | '/_authenticated/app/messages/$clientId'
+    | '/_authenticated/app/messages/me'
     | '/api/public/mobile-message/inbound'
     | '/api/public/supabase/send-sms'
     | '/_authenticated/app/messages/'
@@ -368,6 +381,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppMessagesClientIdRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/app/messages/me': {
+      id: '/_authenticated/app/messages/me'
+      path: '/messages/me'
+      fullPath: '/app/messages/me'
+      preLoaderRoute: typeof AuthenticatedAppMessagesMeRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/api/public/mobile-message/inbound': {
       id: '/api/public/mobile-message/inbound'
       path: '/api/public/mobile-message/inbound'
@@ -393,6 +413,7 @@ interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppSettingsRoute: typeof AuthenticatedAppSettingsRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
   AuthenticatedAppMessagesClientIdRoute: typeof AuthenticatedAppMessagesClientIdRoute
+  AuthenticatedAppMessagesMeRoute: typeof AuthenticatedAppMessagesMeRoute
   AuthenticatedAppMessagesIndexRoute: typeof AuthenticatedAppMessagesIndexRoute
 }
 
@@ -404,6 +425,7 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppSettingsRoute: AuthenticatedAppSettingsRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
   AuthenticatedAppMessagesClientIdRoute: AuthenticatedAppMessagesClientIdRoute,
+  AuthenticatedAppMessagesMeRoute: AuthenticatedAppMessagesMeRoute,
   AuthenticatedAppMessagesIndexRoute: AuthenticatedAppMessagesIndexRoute,
 }
 

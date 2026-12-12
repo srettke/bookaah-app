@@ -170,6 +170,23 @@ export function useClients() {
   });
 }
 
+/** Her "Me" conversation: texts between her own mobile and her assistant (scope 4.2 and 7). */
+export function useMeConversation() {
+  return useQuery({
+    queryKey: ["me-conversation"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("clients")
+        .select("*")
+        .eq("is_me", true)
+        .maybeSingle();
+      if (error) fail(error.message);
+      return data;
+    },
+    refetchInterval: REPLY_CHECK_MS,
+  });
+}
+
 export function useBookings() {
   return useQuery({
     queryKey: ["bookings"],
@@ -188,6 +205,7 @@ export function useBookings() {
 export function useMessages(clientId: string) {
   return useQuery({
     queryKey: ["messages", clientId],
+    enabled: clientId !== "",
     queryFn: async () => {
       const { data, error } = await supabase
         .from("messages")

@@ -397,7 +397,13 @@ describe("the text to her own mobile", () => {
   };
 
   it("uses the owner's words when they fit in one text", () => {
-    const text = bookingAlertText({ ...base, who: "Tom", extras: [], status: "booked", aiStopped: true });
+    const text = bookingAlertText({
+      ...base,
+      who: "Tom",
+      extras: [],
+      status: "booked",
+      aiStopped: true,
+    });
     expect(text).toBe(
       "Tom just booked for Tue 15 Dec 3pm, 30 min Standard, incall, $450. Your AI assistant is now off for this client and the appointment is in your calendar.",
     );

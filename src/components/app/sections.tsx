@@ -12,6 +12,7 @@ import {
   type ToneExample,
 } from "@/lib/app-types";
 import { normaliseAuMobile, formatPhone } from "@/lib/phone";
+import { pinHash, validPin } from "@/lib/owner-assistant";
 import { AU_STATES, isAuState } from "@/lib/service-list";
 import { toast } from "sonner";
 import { areaCls, Btn, Choice, Field, inputCls, ToggleRow } from "./ui";
@@ -79,6 +80,62 @@ export function NamesSection({ profile, onDone, cta = "Save" }: SectionProps) {
       </Field>
       <Btn type="submit" disabled={busy}>
         {cta}
+      </Btn>
+    </form>
+  );
+}
+
+/**
+ * Settings › Text your assistant (scope 7): texting her Bookaah number from her own phone, and the
+ * 4-digit PIN group texts and cancelling more than one booking need by text. The PIN is kept
+ * hashed.
+ */
+export function AssistantPhoneSection({
+  profile,
+  bookaahNumber,
+}: SectionProps & { bookaahNumber: string | null }) {
+  const [pin, setPin] = useState("");
+  const { busy, submit } = useProfileSave(profile);
+  const set = profile.assistant_pin_hash !== "";
+  const assistant = profile.assistant_name.trim() || "your assistant";
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!validPin(pin)) return void toast.error("Your PIN is 4 numbers.");
+        void (async () => {
+          await submit({ assistant_pin_hash: await pinHash(profile.id, pin) });
+          setPin("");
+        })();
+      }}
+    >
+      <p className="text-[16px] leading-snug text-(--bk-text)">
+        Text {bookaahNumber ? formatPhone(bookaahNumber) : "your Bookaah number"} from{" "}
+        {profile.primary_mobile ? formatPhone(profile.primary_mobile) : "your mobile"} and{" "}
+        {assistant} answers, even while it’s off for clients. Try “What’s my next booking?”, “I’m
+        off tomorrow” or “Text everyone I’ve seen in Perth that I’m working today”. It always reads
+        a change back and waits for your YES.
+      </p>
+      <Field
+        label={set ? "Change your PIN" : "Set a 4-digit PIN"}
+        hint="Needed by text before your assistant sends a group text or cancels more than one booking, because a phone number can be faked."
+      >
+        <input
+          className={inputCls}
+          value={pin}
+          onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+          inputMode="numeric"
+          autoComplete="off"
+          type="password"
+          maxLength={4}
+          placeholder={set ? "••••" : "4 numbers"}
+          aria-label={set ? "New PIN" : "PIN"}
+        />
+      </Field>
+      {set ? <p className="text-[14px] font-bold text-(--bk-muted)">Your PIN is set.</p> : null}
+      <Btn type="submit" disabled={busy || pin.length !== 4}>
+        {set ? "Change PIN" : "Save PIN"}
       </Btn>
     </form>
   );

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { welcomeFor } from "./me.server";
 import { orderNumberFor, type NumberResult } from "./number.server";
 
 /** Gets the signed-in person their Bookaah number and first week of credits, once setup is finished. */
@@ -12,5 +13,15 @@ export const activateNumber = createServerFn({ method: "POST" })
       .eq("id", context.userId)
       .maybeSingle();
     if (!profile?.setup_done_at) return { status: "failed", number: null };
-    return orderNumberFor(context.userId);
+    const result = await orderNumberFor(context.userId);
+    // Her assistant says hello from her new number (owner's request, 12 Dec 2026).
+    if (result.status === "active") {
+      try {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        await welcomeFor(supabaseAdmin, context.userId);
+      } catch (e) {
+        console.error("Welcome text not sent", e instanceof Error ? e.message : e);
+      }
+    }
+    return result;
   });

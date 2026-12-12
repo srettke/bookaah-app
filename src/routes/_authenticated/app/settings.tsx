@@ -7,6 +7,7 @@ import { AiSection } from "@/components/app/ai-section";
 import { LegalLinks } from "@/components/app/legal-links";
 import { NotificationsSection } from "@/components/app/notifications-section";
 import {
+  AssistantPhoneSection,
   BaseSection,
   LinkSection,
   NamesSection,
@@ -77,6 +78,12 @@ function SettingsScreen() {
       </Group>
       <Group title="Try your AI" hint="Grok writes your replies. See one here; nothing is sent.">
         <AiSection />
+      </Group>
+      <Group
+        title="Text your assistant"
+        hint="From your own phone: check bookings, change your calendar, text clients."
+      >
+        <AssistantPhoneSection profile={profile} bookaahNumber={account?.bookaah_number ?? null} />
       </Group>
       <Group
         title="Notifications and alerts"

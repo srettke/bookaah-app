@@ -42,7 +42,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0016_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0018_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
@@ -122,9 +122,11 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   for her OK are always texted to her primary mobile as well (owner's request, 12 Dec 2026): who,
   when, what and the price, that it's in her calendar and whether the AI has stopped
   (`bookingAlertText` in `src/lib/ai-reply.ts`), and so is every hand-over, when the AI is stuck
-  with a client and stops for them (`stuckText`, switch `STUCK_TEXTS_ON`). `textHer` sends them from her Bookaah number through
-  her own hidden conversation (`clients.is_me`, left out of `useClients`, so never in client lists
-  or bulk sends, and left out of the icon number, unread counts and new-text pushes), so it takes credits through `deliverTextFor`; switch `BOOKING_TEXTS_ON`. Why:
+  with a client and stops for them (`stuckText`, switch `STUCK_TEXTS_ON`). `textHer` (`src/lib/me.server.ts`) sends them from her Bookaah
+  number through her Me conversation (`clients.is_me`, pinned in Messages at `/app/messages/me`,
+  left out of `useClients`, so never in client lists or bulk sends, and left out of the icon
+  number, unread counts and new-text pushes), so they take credits through `deliverTextFor`;
+  switch `BOOKING_TEXTS_ON`. Why:
   incoming texts are free, a push costs nothing, and a booking is worth a text.
 - Outgoing texts are rows in `messages` with `delivery = 'waiting'`, written through `useSendText`
   (or the bulk screen); the only code that sends an SMS is `deliverTextFor` in
@@ -184,6 +186,23 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   unfinished work once the response is sent, so a delayed reply there never goes, and a second path
   would text clients twice). Why: the AI must answer from the same rules as the screens, a text must
   never be charged twice, and she must be able to try it safely.
+- Her own phone talks to the assistant (scope 7; owner's request, 12 Dec 2026). Texts from her
+  primary mobile are answered as her assistant, never as a client, even while it's off for
+  clients: `scheduleReply` routes them before any other check, and the every-minute job calls
+  `answerOwner` (`src/lib/owner-assistant.server.ts`) for her Me conversation. What Grok is told,
+  its tool (`assist`), the checks on each change, reading YES/NO/PIN and the wording of every reply
+  are pure functions in `src/lib/owner-assistant.ts` (tests: `src/test/owner-assistant.test.ts`).
+  Nothing changes until she answers YES to the change read back to her, worded from what was
+  checked, never from Grok's words. The waiting change is kept in `assistant_actions` (only server
+  code writes it) for 30 minutes, claimed once, and checked again before it's done. Group texts and
+  cancelling more than one booking also need her 4-digit PIN (`profiles.assistant_pin_hash`, a
+  salted SHA-256, set in Settings › Text your assistant); a wrong PIN drops the change. Group texts
+  follow the bulk rules (opted-out, blocked, spam and red clients left out, the sign-off added, one
+  text). Why: a sender number can be faked, and a text to clients can't be taken back.
+- The welcome text (`welcomeText`, the owner's words) goes once from her Bookaah number to her
+  primary mobile as soon as her number is ready: from `activateNumber`, and from the app shell for
+  a number that came another way. `profiles.welcome_sent_at` is claimed first, so it never goes
+  twice.
 - Texts from anything but an Australian mobile (a business name, short code or landline) and
   verification codes (`isCodeText` in `src/lib/replies.ts`) are saved and shown like any text, but
   marked `automated`: the AI is switched off for that sender and never answers. Why: websites such

@@ -146,7 +146,11 @@ export async function notifyNewText(
   const userId = account.user_id;
 
   const [{ data: profile }, { data: client }] = await Promise.all([
-    admin.from("profiles").select("notifications, notify_preview").eq("id", userId).maybeSingle(),
+    admin
+      .from("profiles")
+      .select("notifications, notify_preview, primary_mobile")
+      .eq("id", userId)
+      .maybeSingle(),
     admin
       .from("clients")
       .select("id, nickname, phone, blocked, is_spam, is_me")
@@ -156,6 +160,7 @@ export async function notifyNewText(
   ]);
   // Her own mobile (a reply to a booking text) is her hidden "Me" conversation, not a client.
   if (!profile || !client || client.blocked || client.is_spam || client.is_me) return;
+  if (profile.primary_mobile && profile.primary_mobile === text.from) return;
   if (!parseNotifications(profile.notifications).new_text) return;
 
   const name = client.nickname.trim() || formatPhone(client.phone);

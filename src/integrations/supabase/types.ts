@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      assistant_actions: {
+        Row: {
+          change: NonNullable<Json>
+          created_at: string
+          done_at: string | null
+          id: string
+          needs_pin: boolean
+          status: string
+          summary: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          change: NonNullable<Json>
+          created_at?: string
+          done_at?: string | null
+          id?: string
+          needs_pin?: boolean
+          status?: string
+          summary?: string
+          user_id: string
+        }
+        Update: {
+          change?: NonNullable<Json>
+          created_at?: string
+          done_at?: string | null
+          id?: string
+          needs_pin?: boolean
+          status?: string
+          summary?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_actions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       accounts: {
         Row: {
           bookaah_number: string | null
@@ -481,6 +523,8 @@ export type Database = {
           ai_switch_at: string | null
           time_zone: string
           home_city: string
+          assistant_pin_hash: string
+          welcome_sent_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -516,6 +560,8 @@ export type Database = {
           ai_switch_at?: string | null
           time_zone?: string
           home_city?: string
+          assistant_pin_hash?: string
+          welcome_sent_at?: string | null
         }
         Update: {
           ai_stops_after_booking?: boolean
@@ -550,6 +596,8 @@ export type Database = {
           ai_switch_at?: string | null
           time_zone?: string
           home_city?: string
+          assistant_pin_hash?: string
+          welcome_sent_at?: string | null
         }
         Relationships: []
       }
