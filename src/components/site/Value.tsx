@@ -40,8 +40,8 @@ export function Value() {
           <p
             style={{ margin: "0", fontSize: "19px", lineHeight: "1.55", color: "var(--bk-on-ink)" }}
           >
-            $100 a week, flat. One booking taken while you're asleep or busy pays for the whole
-            week. Every booking after that is yours, in full.
+            Just 10c a message. One booking taken while you're asleep or busy pays for a whole pack
+            of 1,000. Every booking after that is yours, in full.
           </p>
           <p style={{ margin: "8px 0 0", fontSize: "24px", lineHeight: "1.35", fontWeight: "800" }}>
             {"Time is the one thing you can't buy. "}
@@ -180,7 +180,7 @@ export function Value() {
                 >
                   <path d="M5 12.5l4.5 4.5L19 7.5" />
                 </svg>
-                Flat $100 a week, 0% of your bookings
+                10c a message, 0% of your bookings
               </li>
               <li style={{ display: "flex", gap: "10px", alignItems: "center" }}>
                 <svg
