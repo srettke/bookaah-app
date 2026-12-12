@@ -60,6 +60,13 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 - Marketing page sections live in `src/components/site/`, one file per section, composed by
   `BookaahPage.tsx`. Why: the page was imported from a single HTML file and is edited section by
   section.
+- The Terms, Privacy Policy and guarantee terms are one copy of text, `src/lib/legal.ts`, shown at
+  `/terms`, `/privacy` and `/guarantee-terms` by `src/components/site/LegalPage.tsx`, and checked by
+  `src/test/legal.test.ts` (no blanks left, a valid ABN, every link goes somewhere). When the text
+  changes, update `LEGAL_UPDATED` and give the owner new Word and PDF copies made from the same file.
+  Links from inside the app open in the browser (`src/components/app/legal-links.tsx`). Why: the
+  website and the copies the owner signs off must never differ, and the Home Screen app has no back
+  button.
 - Brand colours are the `--bk-*` variables in `src/styles.css`; components reference them with
   `var(--bk-…)`, never raw hex. Why: one place to change the palette.
 - Images are real files: imported ones in `src/assets/` (logo and mark), fixed-address ones in

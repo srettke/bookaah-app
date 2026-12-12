@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
+import { LegalLinks } from "@/components/app/legal-links";
 import { NotificationsSection } from "@/components/app/notifications-section";
 import { LinkSection, NamesSection, SafetySection, ToneSection } from "@/components/app/sections";
 import { areaCls, Btn, Field, inputCls, PageTitle, ToggleRow } from "@/components/app/ui";
@@ -119,6 +120,7 @@ function SettingsScreen() {
       <Btn variant="outline" onClick={() => void signOut()}>
         Sign out
       </Btn>
+      <LegalLinks />
     </>
   );
 }

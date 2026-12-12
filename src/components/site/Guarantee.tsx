@@ -80,7 +80,17 @@ export function Guarantee() {
             >
               Get your number
             </Link>
-            <span style={{ fontSize: "15px", color: "var(--bk-on-ink)" }}>Conditions apply.</span>
+            <Link
+              to="/guarantee-terms"
+              style={{
+                fontSize: "15px",
+                color: "var(--bk-on-ink)",
+                textDecoration: "underline",
+                textUnderlineOffset: "3px",
+              }}
+            >
+              Conditions apply.
+            </Link>
           </div>
         </div>
       </div>

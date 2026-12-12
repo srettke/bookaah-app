@@ -12,6 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as GuaranteeTermsRouteImport } from './routes/guarantee-terms'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAppRouteRouteImport } from './routes/_authenticated/app/route'
 import { Route as AuthenticatedSetupRouteImport } from './routes/_authenticated/setup'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app/index'
@@ -37,6 +40,21 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuaranteeTermsRoute = GuaranteeTermsRouteImport.update({
+  id: '/guarantee-terms',
+  path: '/guarantee-terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAppRouteRoute = AuthenticatedAppRouteRouteImport.update({
@@ -110,6 +128,9 @@ const ApiPublicSupabaseSendSmsRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/guarantee-terms': typeof GuaranteeTermsRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/app': typeof AuthenticatedAppRouteRouteWithChildren
   '/setup': typeof AuthenticatedSetupRoute
   '/app/bulk': typeof AuthenticatedAppBulkRoute
@@ -126,6 +147,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/guarantee-terms': typeof GuaranteeTermsRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/setup': typeof AuthenticatedSetupRoute
   '/app/bulk': typeof AuthenticatedAppBulkRoute
   '/app/calendar': typeof AuthenticatedAppCalendarRoute
@@ -143,6 +167,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/guarantee-terms': typeof GuaranteeTermsRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteRouteWithChildren
   '/_authenticated/setup': typeof AuthenticatedSetupRoute
   '/_authenticated/app/bulk': typeof AuthenticatedAppBulkRoute
@@ -161,6 +188,9 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/guarantee-terms'
+    | '/privacy'
+    | '/terms'
     | '/app'
     | '/setup'
     | '/app/bulk'
@@ -177,6 +207,9 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/guarantee-terms'
+    | '/privacy'
+    | '/terms'
     | '/setup'
     | '/app/bulk'
     | '/app/calendar'
@@ -193,6 +226,9 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/guarantee-terms'
+    | '/privacy'
+    | '/terms'
     | '/_authenticated/app'
     | '/_authenticated/setup'
     | '/_authenticated/app/bulk'
@@ -211,6 +247,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  GuaranteeTermsRoute: typeof GuaranteeTermsRoute
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
   ApiPublicMobileMessageInboundRoute: typeof ApiPublicMobileMessageInboundRoute
   ApiPublicSupabaseSendSmsRoute: typeof ApiPublicSupabaseSendSmsRoute
 }
@@ -236,6 +275,27 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guarantee-terms': {
+      id: '/guarantee-terms'
+      path: '/guarantee-terms'
+      fullPath: '/guarantee-terms'
+      preLoaderRoute: typeof GuaranteeTermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/app': {
@@ -369,6 +429,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  GuaranteeTermsRoute: GuaranteeTermsRoute,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
   ApiPublicMobileMessageInboundRoute: ApiPublicMobileMessageInboundRoute,
   ApiPublicSupabaseSendSmsRoute: ApiPublicSupabaseSendSmsRoute,
 }

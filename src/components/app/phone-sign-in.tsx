@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { SignUpAgreement } from "@/components/app/legal-links";
 import { Btn, Field, inputCls } from "@/components/app/ui";
 import { supabase } from "@/integrations/supabase/client";
 import { formatPhone, normaliseAuMobile } from "@/lib/phone";
@@ -149,6 +150,7 @@ export function PhoneSignIn({
       <Btn type="submit" disabled={busy}>
         {busy ? "Sending…" : "Text me a code"}
       </Btn>
+      {mode === "signup" && <SignUpAgreement />}
       <button
         type="button"
         className="text-[16px] font-bold text-(--bk-plum)"

@@ -127,4 +127,20 @@ describe("signing in with a mobile", () => {
     press("New here? Create an account");
     expect(onModeChange).toHaveBeenCalledWith("signup");
   });
+
+  it("links the terms and privacy policy when creating an account", () => {
+    open("signup");
+    const terms = screen.getByRole("link", { name: "Terms and Conditions" });
+    expect(terms).toHaveAttribute("href", "/terms");
+    expect(terms).toHaveAttribute("target", "_blank");
+    expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
+      "href",
+      "/privacy",
+    );
+  });
+
+  it("doesn't show the agreement when signing in", () => {
+    open("signin");
+    expect(screen.queryByRole("link", { name: "Terms and Conditions" })).toBeNull();
+  });
 });

@@ -1,6 +1,12 @@
-import bookaahLogo from "@/assets/bookaah-logo.png";
+import { Link } from "@tanstack/react-router";
 
-export function SiteFooter() {
+import bookaahLogo from "@/assets/bookaah-logo.png";
+import { LEGAL_DOCS, LEGAL_EMAIL } from "@/lib/legal";
+
+const linkStyle = { color: "var(--bk-plum)", padding: "10px 0" } as const;
+
+/** linkBase "/" sends the FAQ link back to the home page, for use on other pages. */
+export function SiteFooter({ linkBase = "" }: { linkBase?: string } = {}) {
   return (
     <footer style={{ padding: "40px 24px", borderTop: "1px solid var(--bk-hairline)" }}>
       <div
@@ -39,16 +45,15 @@ export function SiteFooter() {
             fontWeight: "700",
           }}
         >
-          <a href="#" style={{ color: "var(--bk-plum)", padding: "10px 0" }}>
-            Privacy
-          </a>
-          <a href="#" style={{ color: "var(--bk-plum)", padding: "10px 0" }}>
-            Terms
-          </a>
-          <a href="#" style={{ color: "var(--bk-plum)", padding: "10px 0" }}>
+          {LEGAL_DOCS.map((doc) => (
+            <Link key={doc.path} to={doc.path} style={linkStyle}>
+              {doc.linkLabel}
+            </Link>
+          ))}
+          <a href={`mailto:${LEGAL_EMAIL}`} style={linkStyle}>
             Contact
           </a>
-          <a href="#faq" style={{ color: "var(--bk-plum)", padding: "10px 0" }}>
+          <a href={`${linkBase}#faq`} style={linkStyle}>
             FAQ
           </a>
         </nav>

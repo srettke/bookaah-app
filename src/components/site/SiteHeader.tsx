@@ -18,7 +18,8 @@ function SessionLink() {
   );
 }
 
-export function SiteHeader() {
+/** linkBase "/" sends the section links back to the home page, for use on other pages. */
+export function SiteHeader({ linkBase = "" }: { linkBase?: string } = {}) {
   return (
     <header style={{ borderBottom: "1px solid var(--bk-hairline)", background: "var(--bk-white)" }}>
       <div
@@ -33,7 +34,7 @@ export function SiteHeader() {
           gap: "12px 24px",
         }}
       >
-        <a href="#top" aria-label="Bookaah home" style={{ display: "flex" }}>
+        <a href={`${linkBase}#top`} aria-label="Bookaah home" style={{ display: "flex" }}>
           <img
             src={bookaahLogo}
             alt="Bookaah"
@@ -55,16 +56,16 @@ export function SiteHeader() {
             fontWeight: "700",
           }}
         >
-          <a href="#how" style={{ color: "var(--bk-plum)", padding: "10px 0" }}>
+          <a href={`${linkBase}#how`} style={{ color: "var(--bk-plum)", padding: "10px 0" }}>
             How it works
           </a>
-          <a href="#features" style={{ color: "var(--bk-plum)", padding: "10px 0" }}>
+          <a href={`${linkBase}#features`} style={{ color: "var(--bk-plum)", padding: "10px 0" }}>
             Features
           </a>
-          <a href="#safety" style={{ color: "var(--bk-plum)", padding: "10px 0" }}>
+          <a href={`${linkBase}#safety`} style={{ color: "var(--bk-plum)", padding: "10px 0" }}>
             Safety
           </a>
-          <a href="#pricing" style={{ color: "var(--bk-plum)", padding: "10px 0" }}>
+          <a href={`${linkBase}#pricing`} style={{ color: "var(--bk-plum)", padding: "10px 0" }}>
             Pricing
           </a>
         </nav>
