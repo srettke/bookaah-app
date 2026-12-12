@@ -267,3 +267,33 @@ export function NotificationsNudge() {
     </Panel>
   );
 }
+
+/**
+ * On every screen while Bookaah is open in a phone's browser rather than from the Home Screen
+ * (owner's request, 12 Dec 2026: notifications are critical). If she's said it's on her Home
+ * Screen, it tells her to open it from the icon instead.
+ */
+export function HomeScreenBanner({ done, onShow }: { done: boolean; onShow: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onShow}
+      className="sticky top-0 z-30 -mx-4 -mt-5 mb-1 flex items-center gap-3 bg-(--bk-pink) px-4 py-3 text-left text-(--bk-white)"
+    >
+      <Smartphone className="size-6 shrink-0" aria-hidden="true" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[15px] leading-tight font-black">
+          {done ? "Open Bookaah from your Home Screen" : "Add Bookaah to your Home Screen"}
+        </span>
+        <span className="text-[13px] leading-snug font-bold opacity-90">
+          {done
+            ? "You’re in your browser, so notifications won’t reach you here."
+            : "You won’t get notifications about clients or bookings until you do."}
+        </span>
+      </span>
+      <span className="shrink-0 rounded-full bg-(--bk-white) px-3 py-1.5 text-[13px] font-extrabold text-(--bk-pink-deep)">
+        Show me how
+      </span>
+    </button>
+  );
+}

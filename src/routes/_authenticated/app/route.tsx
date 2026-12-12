@@ -10,7 +10,7 @@ import { CalendarDays, Home, ListChecks, MessageCircle, Settings, Users } from "
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { InstallGuide } from "@/components/app/install-guide";
+import { HomeScreenBanner, InstallGuide } from "@/components/app/install-guide";
 import { NumberReady, numberReadyShown } from "@/components/app/number-ready";
 import { WelcomeTour } from "@/components/app/welcome-tour";
 import {
@@ -29,6 +29,7 @@ import {
   markHomeScreenDone,
   markHomeScreenLater,
   shouldOpenInstallGuide,
+  installPlatform,
 } from "@/lib/install";
 import { notificationsPaused } from "@/lib/app-types";
 import { pushSupport, SERVICE_WORKER_URL, showBadge } from "@/lib/push-support";
@@ -75,6 +76,12 @@ function AppShell() {
     setGuideChecked(true);
   }, []);
   const openGuide = useCallback(() => setGuideOpen(true), []);
+  // A phone's browser, not the Home Screen app: the banner shows on every screen.
+  const [inPhoneBrowser, setInPhoneBrowser] = useState(false);
+  useEffect(() => {
+    const p = installPlatform();
+    setInPhoneBrowser(p !== "installed" && p !== "desktop");
+  }, []);
   const install = useMemo(() => ({ done: homeDone, open: openGuide }), [homeDone, openGuide]);
   // The tour shows once when setup is finished, and again whenever they ask for it in Settings.
   const touring =
@@ -171,6 +178,7 @@ function AppShell() {
       <TourContext.Provider value={startTour}>
         <div className="min-h-dvh bg-(--bk-tint) font-nunito text-(--bk-ink)">
           <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-28">
+            {inPhoneBrowser ? <HomeScreenBanner done={homeDone} onShow={openGuide} /> : null}
             <Outlet />
           </main>
           <nav

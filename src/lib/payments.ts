@@ -14,7 +14,7 @@ export type PaymentKind = "signup" | "topup" | "auto";
  * ordered after a sign-up, so testing real payments doesn't buy numbers from Mobile Message ($110
  * each). The sign-up still gets its messages and 7 days. Set to false for the real prices.
  */
-export const PAYMENT_TRIAL = true;
+export const PAYMENT_TRIAL = false;
 
 /**
  * Sign-up (owner's offer, 12 Dec 2026): 10c a message, so $200 is 2,000 messages for 7 days, with

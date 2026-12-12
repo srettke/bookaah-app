@@ -142,8 +142,8 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   a new number comes only after the $200 (`activateNumber` answers `unpaid`). Bookaah never sees card
   numbers. Why: card money must never be taken or credited twice, and a page she closes early
   must still count once it's paid.
-  Test prices (owner's request, 12 Dec 2026): `PAYMENT_TRIAL` in `src/lib/payments.ts` makes it
-  $20 to start and $10 a top-up, and a paid sign-up gets its credits and 7 days without a
+  Live prices since 12 Dec 2026 (`PAYMENT_TRIAL = false`). For testing, `PAYMENT_TRIAL = true` in
+  `src/lib/payments.ts` makes it $20 to start and $10 a top-up, and a paid sign-up gets its credits and 7 days without a
   number (`ISSUE_NUMBERS`), so testing doesn't buy $110 numbers. Every price on screen comes from
   those constants. Set it to false for $200 / $100 and real numbers.
 - The owner's Sales area (owner's request, 12 Dec 2026): `/app/sales`, shown only to the mobiles in
@@ -168,6 +168,10 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   done; Home keeps a reminder, and the Home Screen app asks once to turn notifications on. Why:
   notifications and the icon's number only work from the Home Screen (owner's request, 12 Dec
   2026).
+- While Bookaah is open in a phone's browser (not the Home Screen app), a pink banner sits at the
+  top of every app screen (`HomeScreenBanner`) and opens the Home Screen guide; if she's said it's
+  done, it tells her to open it from the icon instead. Why: notifications only reach the Home
+  Screen app, and they're how she hears about clients (owner's request, 12 Dec 2026).
 - Notifications (scope 14) are Web Push: VAPID signing and RFC 8291 encryption in plain WebCrypto
   (`src/lib/web-push.ts`, tested against the RFC's example), sending in `src/lib/push.server.ts`
   (subscriptions a push service calls gone are deleted), server fns in `src/lib/push.functions.ts`,
