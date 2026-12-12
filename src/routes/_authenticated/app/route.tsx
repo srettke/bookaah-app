@@ -11,6 +11,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { InstallGuide } from "@/components/app/install-guide";
+import { NumberReady, numberReadyShown } from "@/components/app/number-ready";
 import { WelcomeTour } from "@/components/app/welcome-tour";
 import {
   useAccount,
@@ -113,6 +114,16 @@ function AppShell() {
     welcome().catch(() => undefined);
   }, [welcomed, numberReady, welcome]);
 
+  // The first time her number is there (on this phone): what it is, and to switch her assistant on.
+  const number = account?.bookaah_number ?? null;
+  const [numberSeen, setNumberSeen] = useState(true);
+  useEffect(() => {
+    if (number) setNumberSeen(numberReadyShown(number));
+  }, [number]);
+  const showNumber = Boolean(
+    number && profile && guideChecked && !guideOpen && !touring && !numberSeen,
+  );
+
   // The service worker shows notifications; a tapped one asks the open app to change screen.
   useEffect(() => {
     if (pushSupport() !== "supported") return;
@@ -201,6 +212,9 @@ function AppShell() {
             <WelcomeTour name={profile?.working_name ?? ""} onTab={showTab} onFinish={endTour} />
           ) : null}
           {guideOpen ? <InstallGuide onClose={closeGuide} /> : null}
+          {showNumber && number && profile ? (
+            <NumberReady number={number} profile={profile} onClose={() => setNumberSeen(true)} />
+          ) : null}
         </div>
       </TourContext.Provider>
     </InstallContext.Provider>

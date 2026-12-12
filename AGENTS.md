@@ -301,6 +301,10 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   the change. Group texts
   follow the bulk rules (opted-out, blocked, spam and red clients left out, the sign-off added, one
   text). Why: a sender number can be faked, and a text to clients can't be taken back.
+- The first time she opens Bookaah with her number (on that phone), after the Home Screen guide and
+  the tour, a sheet shows the number to put on her ads and recommends switching her assistant on
+  while she's not working, with a button that does it (`src/components/app/number-ready.tsx`,
+  remembered per phone and number in localStorage). Owner's request, 12 Dec 2026.
 - The welcome text (`welcomeText`, the owner's words) goes once from her Bookaah number to her
   primary mobile as soon as her number is ready: from `activateNumber`, and from the app shell for
   a number that came another way. `profiles.welcome_sent_at` is claimed first, so it never goes
