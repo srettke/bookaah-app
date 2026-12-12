@@ -1,3 +1,4 @@
+import { dollars, PACK_CENTS, SETUP_CENTS, SIGNUP_CENTS } from "@/lib/payments";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -194,10 +195,12 @@ function Setup() {
           {step.n === 8 ? (
             <>
               <div className="flex flex-col gap-2 rounded-2xl bg-(--bk-tint) p-4 text-[16px] leading-snug text-(--bk-text)">
-                <p className="text-[22px] font-black text-(--bk-plum)">$200 today</p>
+                <p className="text-[22px] font-black text-(--bk-plum)">
+                  {dollars(SIGNUP_CENTS)} today
+                </p>
                 <p>
-                  $100 one-off to set up your Australian mobile number, plus $100 for your first
-                  week.
+                  {dollars(SETUP_CENTS)} one-off to set up your Australian mobile number, plus{" "}
+                  {dollars(PACK_CENTS)} for your first week.
                 </p>
                 <p>
                   A week is 1,000 credits or 7 days, whichever ends first. Unused credits expire
@@ -243,7 +246,7 @@ function Setup() {
                 {payNow
                   ? busy
                     ? "Opening payment…"
-                    : "Pay $200 and get my number"
+                    : `Pay ${dollars(SIGNUP_CENTS)} and get my number`
                   : busy
                     ? "Getting your number…"
                     : "Finish and get my number"}

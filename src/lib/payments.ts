@@ -1,15 +1,32 @@
 /**
- * Payments (owner's request, 12 Dec 2026), through Stripe: $200 at sign-up for the number and
- * the first week, $100 top-ups, and auto top-up from the saved card. The prices, what Stripe is
+ * Payments (owner's request, 12 Dec 2026), through Stripe: a sign-up payment for the number and
+ * the first week, top-ups, and auto top-up from the saved card. The prices, what Stripe is
  * asked for, the webhook signature check and when an auto top-up is due are all here, pure, so
  * they're tested; the calls themselves are in payments.server.ts.
  */
 
 export type PaymentKind = "signup" | "topup" | "auto";
 
-export const SIGNUP_CENTS = 20000;
-export const TOPUP_CENTS = 10000;
+/**
+ * Test prices (owner's request, 12 Dec 2026): $10 for the number and $10 a pack, and no number is
+ * ordered after a sign-up, so testing real payments doesn't buy numbers from Mobile Message ($110
+ * each). The sign-up still gets its 1,000 credits and 7 days. Set to false for the real prices
+ * ($100 + $100) and real numbers.
+ */
+export const PAYMENT_TRIAL = true;
+
+export const SETUP_CENTS = PAYMENT_TRIAL ? 1000 : 10000;
+export const PACK_CENTS = PAYMENT_TRIAL ? 1000 : 10000;
+export const SIGNUP_CENTS = SETUP_CENTS + PACK_CENTS;
+export const TOPUP_CENTS = PACK_CENTS;
 export const PACK_CREDITS = 1000;
+/** Whether a paid sign-up orders her number. */
+export const ISSUE_NUMBERS = !PAYMENT_TRIAL;
+
+/** "$200", "$10". */
+export function dollars(cents: number): string {
+  return `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
+}
 /** Auto top-up runs at this many credits left, as the low-credit warning does. */
 export const AUTO_TOPUP_AT_CREDITS = 100;
 /** ...or this close to the end of the 7 days. */
@@ -31,8 +48,7 @@ export function productName(kind: PaymentKind): string {
 export const PAYMENT_TERMS =
   "1,000 credits last 7 days or until they're used, whichever comes first. Unused credits expire after 7 days. Reminders for booked clients still send at zero and come off your next top-up. Prices in AUD, including GST.";
 
-export const AUTO_TOPUP_RULE =
-  "Charges your saved card $100 when you're down to 100 credits or your 7 days are about to end. Switch it off any time.";
+export const AUTO_TOPUP_RULE = `Charges your saved card ${dollars(TOPUP_CENTS)} when you're down to 100 credits or your 7 days are about to end. Switch it off any time.`;
 
 /** Where Stripe sends her back to. Only Bookaah's own addresses; anything else gets bookaah.com. */
 export function returnOrigin(origin: string | undefined): string {
@@ -180,5 +196,5 @@ export function paymentLine(p: { kind: string; amount_cents: number; status: str
     p.kind === "signup" ? "Setup and first week" : p.kind === "auto" ? "Auto top-up" : "Top-up";
   const status =
     p.status === "paid" ? "" : p.status === "failed" ? " · didn’t go through" : " · waiting";
-  return `${what} · $${(p.amount_cents / 100).toFixed(0)}${status}`;
+  return `${what} · ${dollars(p.amount_cents)}${status}`;
 }

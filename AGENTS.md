@@ -142,6 +142,10 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   a new number comes only after the $200 (`activateNumber` answers `unpaid`). Bookaah never sees card
   numbers. Why: card money must never be taken or credited twice, and a page she closes early
   must still count once it's paid.
+  Test prices (owner's request, 12 Dec 2026): `PAYMENT_TRIAL` in `src/lib/payments.ts` makes it
+  $10 for the number and $10 a pack, and a paid sign-up gets its credits and 7 days without a
+  number (`ISSUE_NUMBERS`), so testing doesn't buy $110 numbers. Every price on screen comes from
+  those constants. Set it to false for $100 + $100 and real numbers.
 - Phone numbers are stored as `+614XXXXXXXX`; money as integer cents. Why: one format for matching
   numbers across providers and no rounding errors.
 - The installable app is `public/manifest.webmanifest` plus `public/sw.js`, a service worker that

@@ -1,5 +1,5 @@
 /**
- * Talking to Stripe (server only): Checkout pages for the $200 sign-up and $100 top-ups, settling
+ * Talking to Stripe (server only): Checkout pages for the sign-up and top-ups, settling
  * a paid page, charging the saved card for auto top-up, and the webhook's events. The secret key
  * is the Worker secret STRIPE_SECRET_KEY; a test key (sk_test_…) means no real money moves.
  * A payment is applied once, by the apply_payment database function, however many times Stripe
@@ -17,6 +17,8 @@ import {
   cardLabel,
   checkoutParams,
   formBody,
+  ISSUE_NUMBERS,
+  PACK_CREDITS,
   priceOf,
   type PaymentKind,
 } from "./payments";
@@ -114,7 +116,7 @@ async function customerFor(admin: Admin, userId: string): Promise<string | null>
 
 export type CheckoutResult = { url: string } | { error: "off" | "paid" | "no_number" | "failed" };
 
-/** A Stripe Checkout page for her $200 sign-up or a $100 top-up. */
+/** A Stripe Checkout page for her sign-up or a top-up. */
 export async function startCheckoutFor(
   admin: Admin,
   userId: string,
@@ -130,7 +132,8 @@ export async function startCheckoutFor(
   if (!account) return { error: "failed" };
   if (kind === "signup" && (account.signup_paid_at || account.bookaah_number))
     return { error: "paid" };
-  if (kind === "topup" && !account.bookaah_number) return { error: "no_number" };
+  if (kind === "topup" && !account.bookaah_number && (ISSUE_NUMBERS || !account.signup_paid_at))
+    return { error: "no_number" };
 
   const customer = await customerFor(admin, userId);
   if (!customer) return { error: "failed" };
@@ -185,6 +188,18 @@ async function applyPaid(admin: Admin, paymentId: string, userId: string, intent
   });
   if (error) {
     console.error("Payment not applied", error.message);
+    return;
+  }
+  if (kind === "signup" && !ISSUE_NUMBERS) {
+    // Test prices: no number is bought; the first week's credits start now instead.
+    await admin
+      .from("accounts")
+      .update({
+        credits: PACK_CREDITS,
+        period_ends_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      })
+      .eq("user_id", userId)
+      .is("bookaah_number", null);
     return;
   }
   if (kind === "signup") {

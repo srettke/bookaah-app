@@ -2,7 +2,7 @@ import { MOBILE_MESSAGE_API, mobileMessageAuth } from "./mobile-message.server";
 import { firstWeekEnds, FIRST_WEEK_CREDITS, orderOutcome } from "./number-order";
 
 export type NumberResult = {
-  status: "active" | "ordering" | "failed" | "unpaid";
+  status: "active" | "ordering" | "failed" | "unpaid" | "held";
   number: string | null;
 };
 

@@ -6,7 +6,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { useBilling, usePayments, useSave, useStartCheckout } from "@/hooks/use-app-data";
 import type { Tables } from "@/integrations/supabase/types";
 import { formatPhone } from "@/lib/phone";
-import { AUTO_TOPUP_RULE, PAYMENT_TERMS, paymentLine } from "@/lib/payments";
+import {
+  AUTO_TOPUP_RULE,
+  dollars,
+  PACK_CENTS,
+  PAYMENT_TERMS,
+  paymentLine,
+  SETUP_CENTS,
+  SIGNUP_CENTS,
+  TOPUP_CENTS,
+} from "@/lib/payments";
 
 type Profile = Tables<"profiles">;
 type Account = Tables<"accounts">;
@@ -45,7 +54,8 @@ export function BillingSection({
         </p>
       ) : null}
       <p className="text-[15px] leading-snug text-(--bk-text)">
-        $200 to start: $100 sets up your number and $100 is your first week. Then $100 a top-up.{" "}
+        {dollars(SIGNUP_CENTS)} to start: {dollars(SETUP_CENTS)} sets up your number and{" "}
+        {dollars(PACK_CENTS)} is your first week. Then {dollars(TOPUP_CENTS)} a top-up.{" "}
         {PAYMENT_TERMS}
       </p>
       {account?.card_label ? (
@@ -78,11 +88,14 @@ export function BillingSection({
       ) : null}
       {mustPay ? (
         <Btn disabled={paying} onClick={() => pay("signup")}>
-          {paying ? "Opening payment…" : "Pay $200 and get my number"}
+          {paying ? "Opening payment…" : `Pay ${dollars(SIGNUP_CENTS)} and get my number`}
         </Btn>
       ) : (
-        <Btn disabled={paying || !account?.bookaah_number} onClick={() => pay("topup")}>
-          {paying ? "Opening payment…" : "Top up $100"}
+        <Btn
+          disabled={paying || (!account?.bookaah_number && !account?.signup_paid_at)}
+          onClick={() => pay("topup")}
+        >
+          {paying ? "Opening payment…" : `Top up ${dollars(TOPUP_CENTS)}`}
         </Btn>
       )}
       {payments && payments.length > 0 ? (

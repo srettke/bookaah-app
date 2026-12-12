@@ -6,16 +6,19 @@ import {
   cardLabel,
   checkoutParams,
   formBody,
+  dollars,
   paymentLine,
   returnOrigin,
+  SIGNUP_CENTS,
+  TOPUP_CENTS,
   stripeSignature,
   stripeSignatureOk,
 } from "@/lib/payments";
 
 describe("Checkout pages", () => {
-  it("asks for $200 at sign-up and $100 for a top-up, in AUD, saving the card", () => {
+  it("asks for the sign-up and top-up prices, in AUD, saving the card", () => {
     const signup = checkoutParams("signup", "cus_1", "pay-1", "https://bookaah.com");
-    expect(signup["line_items[0][price_data][unit_amount]"]).toBe(20000);
+    expect(signup["line_items[0][price_data][unit_amount]"]).toBe(SIGNUP_CENTS);
     expect(signup["line_items[0][price_data][currency]"]).toBe("aud");
     expect(signup["payment_intent_data[setup_future_usage]"]).toBe("off_session");
     expect(signup["metadata[payment_id]"]).toBe("pay-1");
@@ -41,9 +44,9 @@ describe("Checkout pages", () => {
     );
   });
 
-  it("charges the saved card $100 for an auto top-up", () => {
+  it("charges the saved card a top-up for an auto top-up", () => {
     expect(autoChargeParams("cus_1", "pm_1", "pay-3")).toMatchObject({
-      amount: 10000,
+      amount: TOPUP_CENTS,
       currency: "aud",
       off_session: true,
       confirm: true,
@@ -106,7 +109,10 @@ describe("Stripe webhook signature", () => {
 });
 
 describe("words", () => {
-  it("names cards and payments plainly", () => {
+  it("names cards, prices and payments plainly", () => {
+    expect(dollars(20000)).toBe("$200");
+    expect(dollars(1000)).toBe("$10");
+    expect(dollars(1050)).toBe("$10.50");
     expect(cardLabel("visa", "4242")).toBe("Visa ending 4242");
     expect(cardLabel("amex", "0005")).toBe("Amex ending 0005");
     expect(cardLabel("visa", "")).toBe("");

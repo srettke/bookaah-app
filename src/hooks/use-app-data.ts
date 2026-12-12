@@ -8,6 +8,7 @@ import type { Json, Tables } from "@/integrations/supabase/types";
 import { getNetworkColours, getRatingCounts } from "@/lib/network.functions";
 import { activateNumber } from "@/lib/number.functions";
 import { billingStatus, confirmCheckout, startCheckout } from "@/lib/payments.functions";
+import { dollars, ISSUE_NUMBERS, SIGNUP_CENTS } from "@/lib/payments";
 import { deliverText } from "@/lib/sending.functions";
 import { canText, sendFailText } from "@/lib/sending";
 import { textPattern } from "@/lib/client-search";
@@ -380,7 +381,7 @@ export function useActivateNumber() {
   const qc = useQueryClient();
   const activate = useServerFn(activateNumber);
   return async (): Promise<boolean> => {
-    let status: "active" | "ordering" | "failed" | "unpaid" = "failed";
+    let status: "active" | "ordering" | "failed" | "unpaid" | "held" = "failed";
     try {
       status = (await activate()).status;
     } catch (error) {
@@ -389,7 +390,9 @@ export function useActivateNumber() {
     await qc.invalidateQueries({ queryKey: ["account"] });
     if (status === "active") toast.success("Your Bookaah number is ready.");
     else if (status === "ordering") toast("Your number is on its way. Check back in a minute.");
-    else if (status === "unpaid") toast("Your number comes once the $200 is paid.");
+    else if (status === "unpaid")
+      toast(`Your number comes once the ${dollars(SIGNUP_CENTS)} is paid.`);
+    else if (status === "held") toast("Numbers are on hold while payments are being tested.");
     else toast.error("We couldn’t get your number just now. You can try again from Home.");
     return status === "active";
   };
@@ -508,7 +511,7 @@ export function usePayments() {
   });
 }
 
-/** Opens Stripe's payment page for the $200 sign-up or a $100 top-up. */
+/** Opens Stripe's payment page for the sign-up or a top-up. */
 export function useStartCheckout() {
   const start = useServerFn(startCheckout);
   return async (kind: "signup" | "topup"): Promise<void> => {
@@ -564,8 +567,12 @@ export function usePaymentReturn() {
         ["account", "payments"].map((k) => qc.invalidateQueries({ queryKey: [k] })),
       );
       if (result.status === "paid" && result.kind === "signup") {
-        toast.success("Payment received. Getting your number…");
-        await activate();
+        if (ISSUE_NUMBERS) {
+          toast.success("Payment received. Getting your number…");
+          await activate();
+        } else {
+          toast.success("Payment received: 1,000 credits and 7 days.");
+        }
       } else if (result.status === "paid") {
         toast.success("Topped up: 1,000 credits and 7 days.");
       } else if (result.status === "waiting") {

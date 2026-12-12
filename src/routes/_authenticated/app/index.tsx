@@ -1,3 +1,4 @@
+import { dollars, ISSUE_NUMBERS, SIGNUP_CENTS } from "@/lib/payments";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Plus } from "lucide-react";
@@ -263,6 +264,8 @@ function HomeScreen() {
     void startCheckout(kind).finally(() => setPaying(false));
   };
   const mustPay = Boolean(billing?.on && !account?.bookaah_number && !account?.signup_paid_at);
+  // Test prices: paid, but the number is held back (no Mobile Message charge).
+  const held = Boolean(!ISSUE_NUMBERS && !account?.bookaah_number && account?.signup_paid_at);
   const now = useNow();
   const install = useInstallGuide();
 
@@ -315,13 +318,15 @@ function HomeScreen() {
 
       <Panel className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <div className="flex min-w-0 flex-col">
-          {account?.bookaah_number ? (
+          {account?.bookaah_number || held ? (
             <>
               <span className="text-[20px] font-black text-(--bk-plum)">
-                {account.credits} credits · {daysLeft} {daysLeft === 1 ? "day" : "days"} left
+                {account?.credits ?? 0} credits · {daysLeft} {daysLeft === 1 ? "day" : "days"} left
               </span>
               <span className="text-[15px] text-(--bk-muted)">
-                Your number: {formatPhone(account.bookaah_number)}
+                {account?.bookaah_number
+                  ? `Your number: ${formatPhone(account.bookaah_number)}`
+                  : "Paid. Numbers are on hold while payments are being tested."}
               </span>
             </>
           ) : (
@@ -333,19 +338,19 @@ function HomeScreen() {
                 {account?.number_status === "ordering"
                   ? "This can take a minute. Tap Check to see if it’s ready."
                   : mustPay
-                    ? "$200: your number, plus your first week of 1,000 credits."
+                    ? `${dollars(SIGNUP_CENTS)}: your number, plus your first week of 1,000 credits.`
                     : "Your number comes with your first 1,000 credits."}
               </span>
             </>
           )}
         </div>
-        {account?.bookaah_number ? (
+        {account?.bookaah_number || held ? (
           <Btn size="md" disabled={paying} onClick={() => pay("topup")}>
             {paying ? "Opening…" : "Top up"}
           </Btn>
         ) : mustPay ? (
           <Btn size="md" disabled={paying} onClick={() => pay("signup")}>
-            {paying ? "Opening…" : "Pay $200"}
+            {paying ? "Opening…" : `Pay ${dollars(SIGNUP_CENTS)}`}
           </Btn>
         ) : (
           <Btn
