@@ -42,7 +42,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0019_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0020_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
@@ -183,9 +183,10 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   is local time where she works that day: her usual zone is the state she's based in (setup step 1
   and Settings › Where you're based, `BaseSection`), else the zone the app saved from her phone,
   else Sydney's; a Calendar location (a tour) with a state switches the zone for its days (`zoneOn`,
-  `zoneOf`). On days without a tour, the AI gives her city (`home_city`) when asked where she is.
+  `zoneOf`). On days without a tour, the AI gives her usual location in her words (`location_text`, never her exact address; else `home_city`) when asked where she is, and each Calendar working day shows it with "Change for this day" (a one-day location).
   Extras the client agrees to are priced from her Extras list (`chosenExtras`); one that isn't on it
-  stops the booking. Grok never books by itself: a
+  stops the booking. There's no cap on replies; it only stops when a bot keeps sending the same
+  text (`isLooping`, last 4 texts in the same). Grok never books by itself: a
   booking is made only if `checkBooking` passes; orange and red clients and times outside her
   hours are held as pending; a booking that doesn't check out gets "I'll get back to you shortly"
   and a hand-over. Replies are texted through `deliverTextFor` like any other text. The AI never

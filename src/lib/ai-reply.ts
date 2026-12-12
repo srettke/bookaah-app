@@ -572,13 +572,13 @@ export type SkipReason =
   | "spam"
   | "answered"
   | "she_is_texting"
-  | "too_many"
+  | "loop"
   | "stale";
 
 /**
  * Why the AI shouldn't answer this conversation now, or null when it should. It stays quiet once
- * someone has already answered, while she's texting the client herself, and after 8 replies in an
- * hour (two bots can otherwise text each other all day).
+ * someone has already answered, while she's texting the client herself, and when a bot keeps
+ * sending the same text.
  */
 export function skipReason(o: {
   assistantOn: boolean;
@@ -601,8 +601,19 @@ export function skipReason(o: {
   const since = (m: AiMessageRow, minutes: number) =>
     t - new Date(m.created_at).getTime() <= minutes * MIN;
   if (o.messages.some((m) => m.sender === "user" && since(m, 30))) return "she_is_texting";
-  if (o.messages.filter((m) => m.sender === "ai" && since(m, 60)).length >= 8) return "too_many";
+  if (isLooping(o.messages)) return "loop";
   return null;
+}
+
+/**
+ * Two bots texting each other: the last 4 texts in are the same words. There's no cap on
+ * replies otherwise (owner's decision, 12 Dec 2026).
+ */
+export function isLooping(messages: readonly { direction: string; body: string }[]): boolean {
+  const ins = messages.filter((m) => m.direction === "in").slice(-4);
+  if (ins.length < 4) return false;
+  const words = (t: string) => t.toLowerCase().replace(/\s+/g, " ").trim();
+  return ins.every((m) => words(m.body) === words(ins[0]?.body ?? ""));
 }
 
 /** The conversation for Grok, from saved messages (oldest first). */

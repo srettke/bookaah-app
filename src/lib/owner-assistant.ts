@@ -27,8 +27,6 @@ const MIN = 60_000;
 export const CONFIRM_FOR_MS = 30 * MIN;
 /** How long she can reply UNDO to a change. */
 export const UNDO_FOR_MS = 15 * MIN;
-/** The assistant answers her own phone at most this often an hour (a phone's auto-reply could loop). */
-export const OWNER_REPLIES_PER_HOUR = 20;
 
 export interface OwnerBooking {
   id: string;
@@ -69,6 +67,8 @@ export interface OwnerContext {
   workingName: string;
   assistantName: string;
   homeCity: string;
+  /** Her usual location in her words, for clients. */
+  usualLocation: string;
   primaryMobile: string;
   signatureOn: boolean;
   /** Her hours and free times for the coming days (each day in its own time zone). */
@@ -219,6 +219,9 @@ export function ownerPrompt(ctx: OwnerContext): string {
     "Her clients (most recent first)",
     ...clientLines(ctx),
     ...(places.length ? [`Places: ${places.join(", ")}.`] : []),
+    ...(ctx.usualLocation.trim()
+      ? [`Her usual location, as clients are told: ${ctx.usualLocation.trim()}.`]
+      : []),
     "",
     "Her services (prices in AUD)",
     ...serviceLines(ctx),
@@ -1097,16 +1100,16 @@ export function movedText(
 }
 
 /**
- * The text from her Bookaah number to her own mobile once her number is ready, in the owner's
- * words (12 Dec 2026).
+ * The text from her Bookaah number to her own mobile once her number is ready (owner's choice of
+ * wording, 12 Dec 2026).
  */
 export function welcomeText(workingName: string, assistantName: string): string {
   const name = workingName.trim();
   const assistant = assistantName.trim();
   return [
-    `Hi${name ? ` ${name}` : ""}, I am your virtual assistant${assistant ? ` ${assistant}` : ""}.`,
-    "I take care of everything when I'm turned on in your settings.",
-    "You can also just message me to add bookings to your diary or ask me to change your booking times and I will do everything for you x",
-    "Don't forget to save me in your phone and whenever you need anything just text me and let me know how I can help make your life easier.",
+    `Hi${name ? ` ${name}` : ""}, I'm ${assistant ? `${assistant}, ` : ""}your personal assistant x`,
+    "Text me anytime to add, move or cancel bookings, check your diary or message your clients.",
+    "Switch me on for clients in Bookaah and I'll keep booking for you while you're not working.",
+    "Save my number!",
   ].join(" ");
 }

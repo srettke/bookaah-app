@@ -109,6 +109,7 @@ function context(patch: Partial<OwnerContext> = {}): OwnerContext {
     workingName: "Samantha",
     assistantName: "Summer",
     homeCity: "Perth",
+    usualLocation: "",
     primaryMobile: "+61417969021",
     signatureOn: false,
     days: freeTimes({
@@ -517,13 +518,13 @@ describe("doing a change", () => {
 });
 
 describe("the welcome text", () => {
-  it("is in the owner's words, with her name and her assistant's", () => {
+  it("introduces her assistant by name, with what to text her for", () => {
     const text = welcomeText("Samantha", "Jess");
     expect(text).toBe(
-      "Hi Samantha, I am your virtual assistant Jess. I take care of everything when I'm turned on in your settings. You can also just message me to add bookings to your diary or ask me to change your booking times and I will do everything for you x Don't forget to save me in your phone and whenever you need anything just text me and let me know how I can help make your life easier.",
+      "Hi Samantha, I'm Jess, your personal assistant x Text me anytime to add, move or cancel bookings, check your diary or message your clients. Switch me on for clients in Bookaah and I'll keep booking for you while you're not working. Save my number!",
     );
-    expect(creditsFor(text)).toBe(3);
-    expect(welcomeText("", " ")).toMatch(/^Hi, I am your virtual assistant\. /);
+    expect(creditsFor(text)).toBe(2);
+    expect(welcomeText("", " ")).toMatch(/^Hi, I'm your personal assistant x /);
   });
 });
 

@@ -270,6 +270,7 @@ export function ToneSection({ profile, onDone, cta = "Save" }: SectionProps) {
 export function BaseSection({ profile, onDone, cta = "Save" }: SectionProps) {
   const [state, setState] = useState(profile.home_state ?? "");
   const [city, setCity] = useState(profile.home_city);
+  const [where, setWhere] = useState(profile.location_text);
   const { busy, submit } = useProfileSave(profile, onDone);
   return (
     <form
@@ -278,7 +279,11 @@ export function BaseSection({ profile, onDone, cta = "Save" }: SectionProps) {
         e.preventDefault();
         if (!isAuState(state)) return void toast.error("Choose your state.");
         if (!city.trim()) return void toast.error("Add your city or suburb.");
-        void submit({ home_state: state, home_city: city.trim().slice(0, 60) });
+        void submit({
+          home_state: state,
+          home_city: city.trim().slice(0, 60),
+          location_text: where.trim().slice(0, 120),
+        });
       }}
     >
       <Field
@@ -291,10 +296,7 @@ export function BaseSection({ profile, onDone, cta = "Save" }: SectionProps) {
           options={AU_STATES.map((st) => ({ value: st, label: st }))}
         />
       </Field>
-      <Field
-        label="City or suburb"
-        hint="Your AI tells clients this when they ask where you are, like “I’m in Perth”. Not your address."
-      >
+      <Field label="City or suburb" hint="Used for your client filters and tours, like Perth.">
         <input
           className={inputCls}
           value={city}
@@ -302,6 +304,18 @@ export function BaseSection({ profile, onDone, cta = "Save" }: SectionProps) {
           autoComplete="address-level2"
           onChange={(e) => setCity(e.target.value)}
           placeholder="e.g. Perth"
+        />
+      </Field>
+      <Field
+        label="Your usual location, for clients"
+        hint="What your assistant tells clients when they ask where you are, in your words: “Perth city”, “a hotel near Crown” or a street name. Never your exact address: that goes in your Arrival template, sent once they confirm."
+      >
+        <input
+          className={inputCls}
+          value={where}
+          maxLength={120}
+          onChange={(e) => setWhere(e.target.value)}
+          placeholder="e.g. Perth city, near Elizabeth Quay"
         />
       </Field>
       <p className="rounded-2xl bg-(--bk-lilac) p-3 text-[15px] leading-snug text-(--bk-text)">

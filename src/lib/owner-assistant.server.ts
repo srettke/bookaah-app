@@ -11,6 +11,7 @@ import type { Provider } from "./ai-reply.server";
 import { allTemplates } from "./app-types";
 import { clientStats, placesOf } from "./client-filters";
 import { creditsFor } from "./credits";
+import { isLooping } from "./ai-reply";
 import { askGrok } from "./grok.server";
 import { textHer } from "./me.server";
 import {
@@ -26,7 +27,6 @@ import {
   CONFIRM_FOR_MS,
   doneText,
   isThanks,
-  OWNER_REPLIES_PER_HOUR,
   OWNER_TEXTS,
   ownerMessages,
   parseOwnerDecision,
@@ -89,11 +89,8 @@ export async function answerOwner(
   if (!last || last.direction !== "in") return "skipped";
   const t = now.getTime();
   if (t - Date.parse(last.created_at) > 3 * 60 * MIN) return "skipped";
-  const lately = rows.filter(
-    (r) => r.direction === "out" && r.sender === "ai" && t - Date.parse(r.created_at) <= 60 * MIN,
-  ).length;
-  if (lately >= OWNER_REPLIES_PER_HOUR) {
-    console.log("Assistant reply skipped (too many this hour)");
+  if (isLooping(rows)) {
+    console.log("Assistant reply skipped (the same text keeps repeating)");
     return "skipped";
   }
   const mobile = me.profile.primary_mobile;
@@ -332,6 +329,7 @@ async function ownerContext(
     workingName: me.profile.working_name,
     assistantName: me.profile.assistant_name,
     homeCity: me.profile.home_city,
+    usualLocation: me.profile.location_text,
     primaryMobile: me.profile.primary_mobile,
     signatureOn: me.profile.signature_on,
     days: me.ctx.freeDays,

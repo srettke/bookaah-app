@@ -215,6 +215,24 @@ function CalendarScreen() {
                 {period.location}
                 {period.ai_description ? ` · “${period.ai_description}”` : ""}
               </span>
+            ) : hours ? (
+              <span className="flex flex-wrap items-center gap-x-2 text-[15px] font-bold text-(--bk-muted)">
+                <span>
+                  {profile?.location_text.trim() ||
+                    profile?.home_city.trim() ||
+                    "Your usual location"}
+                </span>
+                <button
+                  type="button"
+                  className="text-(--bk-pink-deep) underline underline-offset-2"
+                  onClick={() => {
+                    setPlace({ ...place, start: key, end: key });
+                    setPlacesOpen(true);
+                  }}
+                >
+                  Change for this day
+                </button>
+              </span>
             ) : null}
             {list.map((b, i) => {
               const client = clients?.find((c) => c.id === b.client_id);

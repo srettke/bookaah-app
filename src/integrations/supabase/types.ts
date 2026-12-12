@@ -528,6 +528,7 @@ export type Database = {
           home_city: string;
           assistant_pin_hash: string;
           welcome_sent_at: string | null;
+          location_text: string;
         };
         ComputedFields: never;
         Insert: {
@@ -565,6 +566,7 @@ export type Database = {
           home_city?: string;
           assistant_pin_hash?: string;
           welcome_sent_at?: string | null;
+          location_text?: string;
         };
         Update: {
           ai_stops_after_booking?: boolean;
@@ -601,6 +603,7 @@ export type Database = {
           home_city?: string;
           assistant_pin_hash?: string;
           welcome_sent_at?: string | null;
+          location_text?: string;
         };
         Relationships: [];
       };

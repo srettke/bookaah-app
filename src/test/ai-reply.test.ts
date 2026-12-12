@@ -496,8 +496,15 @@ describe("when the AI stays quiet", () => {
     expect(skipReason({ ...base, messages: [row("user", 10), row("client", 1)] })).toBe(
       "she_is_texting",
     );
-    const busy = [...Array.from({ length: 8 }, (_, i) => row("ai", 50 - i)), row("client", 1)];
-    expect(skipReason({ ...base, messages: busy })).toBe("too_many");
+    // No cap on replies: only a bot sending the same text again and again.
+    const chatty = [...Array.from({ length: 12 }, (_, i) => row("ai", 50 - i)), row("client", 1)];
+    expect(skipReason({ ...base, messages: chatty })).toBeNull();
+    const bot = [1, 2, 3, 4].flatMap((i) => [
+      row("client", 10 - i, "Auto reply: busy"),
+      row("ai", 10 - i),
+    ]);
+    bot.pop();
+    expect(skipReason({ ...base, messages: bot })).toBe("loop");
     expect(skipReason({ ...base, messages: [row("client", 4 * 60)] })).toBe("stale");
   });
 });
