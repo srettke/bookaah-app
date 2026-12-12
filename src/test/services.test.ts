@@ -7,7 +7,6 @@ import {
   bookingTotal,
   checkOwnItem,
   extraMinutes,
-  extrasJson,
   feeCost,
   includedRefs,
   includedSummary,
@@ -15,7 +14,7 @@ import {
   itemLabel,
   matchItems,
   offerFor,
-  parseExtras,
+  serviceExtras,
   parseWhoISee,
   parseWontSee,
   serviceWithExtras,
@@ -149,27 +148,41 @@ const gfe: ServiceSetup = {
     },
   ],
 };
-const extras = [
-  { ref: { key: "oral_without_protection" }, price_cents: 10000 },
-  { ref: { key: "greek" }, price_cents: 20000 },
-];
+// Standard offers BBBJ ($100) and Greek ($200) as extras; GFE includes BBBJ and offers Greek at $150.
+const extra = (item_key: string, extra_price_cents: number) => ({
+  item_key,
+  own_item_id: null,
+  kind: "extra",
+  extra_price_cents,
+});
+const standardX: ServiceSetup = {
+  ...standard,
+  items: [...standard.items, extra("oral_without_protection", 10000), extra("greek", 20000)],
+};
+const gfeX: ServiceSetup = { ...gfe, items: [...gfe.items, extra("greek", 15000)] };
 
 describe("what's offered (4.4.2)", () => {
-  it("says which services include an item, and its price as an extra", () => {
-    const offer = offerFor({ key: "oral_without_protection" }, [standard, gfe], { extras });
-    expect(offer).toEqual({ includedIn: ["GFE"], extraPrice: 10000 });
-    expect(offerFor({ key: "greek" }, [standard, gfe], { extras })).toEqual({
+  it("says which services include an item, and which offer it as an extra at what price", () => {
+    const both = [standardX, gfeX];
+    expect(offerFor({ key: "oral_without_protection" }, both)).toEqual({
+      includedIn: ["GFE"],
+      extraIn: [{ name: "Standard", price_cents: 10000 }],
+    });
+    expect(offerFor({ key: "greek" }, both)).toEqual({
       includedIn: [],
-      extraPrice: 20000,
+      extraIn: [
+        { name: "Standard", price_cents: 20000 },
+        { name: "GFE", price_cents: 15000 },
+      ],
     });
   });
   it("isn't offered when it's in no service and isn't an extra", () => {
-    expect(isOffered(offerFor({ key: "massage" }, [standard, gfe], { extras }))).toBe(false);
+    expect(isOffered(offerFor({ key: "massage" }, [standardX, gfeX]))).toBe(false);
   });
   it("switches off items without protection for bookings in the ACT", () => {
     const bbbj = { key: "oral_without_protection" };
-    expect(isOffered(offerFor(bbbj, [standard, gfe], { state: "ACT", extras }))).toBe(false);
-    expect(isOffered(offerFor(bbbj, [standard, gfe], { state: "WA", extras }))).toBe(true);
+    expect(isOffered(offerFor(bbbj, [standardX, gfeX], { state: "ACT" }))).toBe(false);
+    expect(isOffered(offerFor(bbbj, [standardX, gfeX], { state: "WA" }))).toBe(true);
     expect(allowedIn(true, "ACT")).toBe(false);
     expect(allowedIn(false, "ACT")).toBe(true);
     expect(allowedIn(true, null)).toBe(true);
@@ -182,48 +195,34 @@ describe("what's offered (4.4.2)", () => {
   });
 });
 
-describe("extras for every service", () => {
-  it("reads the extras saved on the profile, leaving out anything unreadable", () => {
-    expect(
-      parseExtras([
-        { key: "greek", price_cents: 20000 },
-        { ownId: "o1", price_cents: 5000 },
-        { price_cents: 100 },
-        { key: "toys", price_cents: -1 },
-      ]),
-    ).toEqual([
+describe("extras in each service", () => {
+  it("reads each service's extras with its own price", () => {
+    expect(serviceExtras(standardX)).toEqual([
+      { ref: { key: "oral_without_protection" }, price_cents: 10000 },
       { ref: { key: "greek" }, price_cents: 20000 },
-      { ref: { ownId: "o1" }, price_cents: 5000 },
     ]);
-    expect(parseExtras(null)).toEqual([]);
-    expect(extrasJson([{ ref: { key: "greek" }, price_cents: 20000 }])).toEqual([
-      { key: "greek", price_cents: 20000 },
-    ]);
+    expect(serviceExtras(gfeX)).toEqual([{ ref: { key: "greek" }, price_cents: 15000 }]);
+    expect(serviceExtras(standard)).toEqual([]);
   });
-  it("leaves out items taken out of the list, and an extra saved twice", () => {
+  it("leaves out items taken out of the list", () => {
     const old = {
-      ...standard,
+      ...standardX,
       items: [
-        ...standard.items,
+        ...standardX.items,
         { item_key: "lap_dance", own_item_id: null, kind: "included", extra_price_cents: null },
+        extra("lap_dance", 100),
       ],
     };
     expect(includedRefs(old)).toEqual([{ key: "light_kissing" }, { key: "deep_french_kissing" }]);
-    expect(
-      parseExtras([
-        { key: "lap_dance", price_cents: 100 },
-        { key: "greek", price_cents: 20000 },
-        { key: "greek", price_cents: 30000 },
-      ]),
-    ).toEqual([{ ref: { key: "greek" }, price_cents: 20000 }]);
+    expect(serviceExtras(old)).toHaveLength(2);
   });
-  it("offers a booking every extra its service doesn't already include", () => {
-    expect(bookableExtras(standard, extras).map((x) => x.ref)).toEqual([
+  it("offers a booking only its own service's extras", () => {
+    expect(bookableExtras(standardX).map((x) => x.ref)).toEqual([
       { key: "oral_without_protection" },
       { key: "greek" },
     ]);
-    expect(bookableExtras(gfe, extras).map((x) => x.ref)).toEqual([{ key: "greek" }]);
-    expect(bookableExtras(undefined, extras)).toHaveLength(2);
+    expect(bookableExtras(gfeX)).toEqual([{ ref: { key: "greek" }, price_cents: 15000 }]);
+    expect(bookableExtras(undefined)).toEqual([]);
   });
 });
 

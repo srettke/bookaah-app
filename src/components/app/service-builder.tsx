@@ -11,12 +11,14 @@ import { isServiceType, LONGER_MINUTES, SERVICE_MINUTES, SERVICE_TYPES } from "@
 import {
   blockedStatesText,
   itemFlagged,
+  itemLabel,
   sameItem,
+  serviceExtras,
   type ItemRef,
   type ServiceSetup,
 } from "@/lib/service-rules";
 import { cn } from "@/lib/utils";
-import { ItemTicks } from "./item-ticks";
+import { ItemChoices } from "./item-choices";
 import { money, toCents, type ServiceDraft } from "./service-draft";
 import { BottomSheet, Btn, inputCls } from "./ui";
 
@@ -25,9 +27,9 @@ const priceGrid =
   "grid grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2";
 
 /**
- * Add or change a service (Services screen, Dec 2026): Standard, GFE or PSE first, then tick what
- * it includes, then its incall and outcall prices for 15 min, 30 min and 1 hour. A price left
- * empty isn't offered.
+ * Add or change a service (Services screen, Dec 2026): Standard, GFE or PSE first, then tick each
+ * item Included or Extra (an extra gets its price), then its incall and outcall prices for 15 min,
+ * 30 min and 1 hour. A price left empty isn't offered.
  */
 export function ServiceBuilder({
   draft,
@@ -51,11 +53,34 @@ export function ServiceBuilder({
   const taken = (name: string) => others.some((s) => s.name === name);
   const picked = isServiceType(d.name);
   const copiedFrom = d.id ? undefined : others.find((s) => s.id === d.copiedFrom);
-  const flagged = d.included.some((r) => itemFlagged(r, ownItems));
+  const flagged = [...d.included, ...d.extras.map((x) => x.ref)].some((r) =>
+    itemFlagged(r, ownItems),
+  );
+  // The extras of the service this one started from, shown first to tick again (owner's request).
+  const carried = copiedFrom ? serviceExtras(copiedFrom) : [];
 
-  function tick(ref: ItemRef, on: boolean) {
+  // An item is Included or Extra, never both: ticking one unticks the other.
+  function tickIncluded(ref: ItemRef, on: boolean) {
     const rest = d.included.filter((r) => !sameItem(r, ref));
-    set({ included: on ? [...rest, ref] : rest });
+    set({
+      included: on ? [...rest, ref] : rest,
+      extras: on ? d.extras.filter((x) => !sameItem(x.ref, ref)) : d.extras,
+    });
+  }
+
+  function tickExtra(ref: ItemRef, on: boolean) {
+    const rest = d.extras.filter((x) => !sameItem(x.ref, ref));
+    const was = carried.find((c) => sameItem(c.ref, ref));
+    set({
+      extras: on ? [...rest, { ref, price: was ? String(was.price_cents / 100) : "" }] : rest,
+      included: on ? d.included.filter((r) => !sameItem(r, ref)) : d.included,
+    });
+  }
+
+  function extraPrice(ref: ItemRef, value: string) {
+    set({
+      extras: d.extras.map((x) => (sameItem(x.ref, ref) ? { ...x, price: money(value) } : x)),
+    });
   }
 
   function price(i: number, kind: "incall" | "outcall", value: string) {
@@ -82,6 +107,10 @@ export function ServiceBuilder({
     }
     const lengths = d.prices.filter((p) => filled(p.incall) || filled(p.outcall));
     if (lengths.length === 0) return void toast.error("Add at least one price.");
+    const unpriced = d.extras.find((x) => !filled(x.price) || !(Number(x.price) >= 0));
+    if (unpriced) {
+      return void toast.error(`Add a price for ${itemLabel(unpriced.ref, ownItems)} as an extra.`);
+    }
 
     setBusy(true);
     try {
@@ -115,18 +144,25 @@ export function ServiceBuilder({
             })),
           ),
         () => supabase.from("service_items").delete().eq("service_id", serviceId),
-        ...(d.included.length > 0
+        ...(d.included.length + d.extras.length > 0
           ? [
               () =>
-                supabase.from("service_items").insert(
-                  d.included.map((r) => ({
+                supabase.from("service_items").insert([
+                  ...d.included.map((r) => ({
                     service_id: serviceId,
                     item_key: "key" in r ? r.key : null,
                     own_item_id: "ownId" in r ? r.ownId : null,
                     kind: "included",
                     extra_price_cents: null,
                   })),
-                ),
+                  ...d.extras.map((x) => ({
+                    service_id: serviceId,
+                    item_key: "key" in x.ref ? x.ref.key : null,
+                    own_item_id: "ownId" in x.ref ? x.ref.ownId : null,
+                    kind: "extra",
+                    extra_price_cents: toCents(x.price),
+                  })),
+                ]),
             ]
           : []),
       ];
@@ -202,10 +238,19 @@ export function ServiceBuilder({
             </h3>
             <p className="pb-1 text-[15px] leading-snug text-(--bk-muted)">
               {copiedFrom
-                ? `Everything ${copiedFrom.name} includes is ticked. Untick anything ${d.name} doesn’t include, and tick anything it adds.`
-                : "Tick everything that’s included."}
+                ? `Everything ${copiedFrom.name} includes is ticked. Untick anything ${d.name} doesn’t include, and tick anything it adds. Tick Extra for anything clients pay more for, and type its price.`
+                : "Tick Included for everything that’s included. Tick Extra for anything clients pay more for, and type its price."}
             </p>
-            <ItemTicks ticked={d.included} onTick={tick} ownItems={ownItems} />
+            <ItemChoices
+              included={d.included}
+              extras={d.extras}
+              ownItems={ownItems}
+              carried={carried}
+              carriedFrom={copiedFrom?.name}
+              onIncluded={tickIncluded}
+              onExtra={tickExtra}
+              onPrice={extraPrice}
+            />
             {flagged ? (
               <p className="pt-1 text-[14px] leading-snug font-bold text-(--bk-orange-deep)">
                 No protection: switched off for bookings in {blockedStatesText()}.

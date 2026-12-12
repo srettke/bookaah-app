@@ -57,10 +57,10 @@ import { depositNoticeText, parseDepositRules } from "./deposits";
 import { answerMoveRequest, answerOwner, expireMoveRequests } from "./owner-assistant.server";
 import {
   allowedIn,
+  bookableExtras,
   includedRefs,
   itemFlagged,
   itemLabel,
-  parseExtras,
   parseWhoISee,
   parseWontSee,
 } from "./service-rules";
@@ -367,6 +367,9 @@ async function provider(admin: Admin, userId: string, now: Date): Promise<Provid
       included: includedRefs({ items: mine })
         .filter(allowed)
         .map((r) => itemLabel(r, ownItems)),
+      extras: bookableExtras({ items: mine })
+        .filter((x) => allowed(x.ref))
+        .map((x) => ({ label: itemLabel(x.ref, ownItems), price_cents: x.price_cents })),
     };
   });
   const busy: Busy[] = (bookings.data ?? []).map((b) => ({
@@ -409,9 +412,6 @@ async function provider(admin: Admin, userId: string, now: Date): Promise<Provid
       personalLink: profile.personal_link,
       templates: parseTemplates(profile.templates),
       services: aiServices,
-      extras: parseExtras(profile.extras)
-        .filter((x) => allowed(x.ref))
-        .map((x) => ({ label: itemLabel(x.ref, ownItems), price_cents: x.price_cents })),
       fees: fees.data ?? [],
       sees: CLIENT_TYPES.filter((t) => whoISee[t.key]).map((t) => t.label),
       wontSee: parseWontSee(profile.who_i_see),

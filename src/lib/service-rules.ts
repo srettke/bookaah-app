@@ -178,43 +178,10 @@ export interface ServiceSetup {
   items: ServiceItemLike[];
 }
 
-/** An extra the user offers with any service, and its price (the Extras box). */
+/** An extra a service offers, and its price. */
 export interface ExtraSetting {
   ref: ItemRef;
   price_cents: number;
-}
-
-const extraSchema = z.object({
-  key: z.string().min(1).max(60).optional(),
-  ownId: z.string().min(1).optional(),
-  price_cents: z.number().int().min(0),
-});
-
-/**
- * The extras saved on the profile, as [{ key | ownId, price_cents }]. Anything unreadable, taken
- * out of the list or there twice is left out.
- */
-export function parseExtras(v: unknown): ExtraSetting[] {
-  if (!Array.isArray(v)) return [];
-  const out: ExtraSetting[] = [];
-  for (const entry of v) {
-    const r = extraSchema.safeParse(entry);
-    if (!r.success) continue;
-    const x = r.data;
-    const ref: ItemRef | null = x.key ? { key: x.key } : x.ownId ? { ownId: x.ownId } : null;
-    if (!stillListed(ref) || out.some((o) => sameItem(o.ref, ref))) continue;
-    out.push({ ref, price_cents: x.price_cents });
-  }
-  return out;
-}
-
-/** The extras as they are saved on the profile. */
-export function extrasJson(extras: readonly ExtraSetting[]) {
-  return extras.map((x) =>
-    "key" in x.ref
-      ? { key: x.ref.key, price_cents: x.price_cents }
-      : { ownId: x.ref.ownId, price_cents: x.price_cents },
-  );
 }
 
 /** Whether an item is still offered: the user's own items, and anything still in the list. */
@@ -229,47 +196,59 @@ export function includedRefs(s: Pick<ServiceSetup, "items">): ItemRef[] {
     .filter(stillListed);
 }
 
-/** The extras a booking of this service can add: all of them, less what the service includes. */
-export function bookableExtras(
-  service: Pick<ServiceSetup, "items"> | undefined,
-  extras: readonly ExtraSetting[],
-): ExtraSetting[] {
-  if (!service) return [...extras];
+/**
+ * The extras a service offers, each with its price (owner's request, 12 Dec 2026: each item in a
+ * service is ticked Included or Extra, and an extra gets its own price). Items taken out of the
+ * list are left out.
+ */
+export function serviceExtras(s: Pick<ServiceSetup, "items">): ExtraSetting[] {
+  const out: ExtraSetting[] = [];
+  for (const i of s.items) {
+    if (i.kind !== "extra" || i.extra_price_cents == null) continue;
+    const ref = refOf(i);
+    if (!stillListed(ref) || out.some((o) => sameItem(o.ref, ref))) continue;
+    out.push({ ref, price_cents: i.extra_price_cents });
+  }
+  return out;
+}
+
+/** The extras a booking of this service can add: the service's own, none without a service. */
+export function bookableExtras(service: Pick<ServiceSetup, "items"> | undefined): ExtraSetting[] {
+  if (!service) return [];
   const included = includedRefs(service);
-  return extras.filter((x) => !included.some((r) => sameItem(r, x.ref)));
+  return serviceExtras(service).filter((x) => !included.some((r) => sameItem(r, x.ref)));
 }
 
 export interface Offer {
   includedIn: string[];
-  /** The extra's price, or null when it isn't offered as an extra. */
-  extraPrice: number | null;
+  /** The services that offer it as an extra, each with its price. */
+  extraIn: { name: string; price_cents: number }[];
 }
 
 /**
- * What the AI can say about an item (scope 4.4.2): which services include it, and whether it's an
- * extra and at what price. Neither means it isn't offered, which is also the answer for an item
- * without protection in a state where that's an offence.
+ * What the AI can say about an item (scope 4.4.2): which services include it, and which offer it
+ * as an extra and at what price. Neither means it isn't offered, which is also the answer for an
+ * item without protection in a state where that's an offence.
  */
 export function offerFor(
   ref: ItemRef,
   services: readonly ServiceSetup[],
-  opts: {
-    state?: AuState | null;
-    own?: readonly OwnItemLike[];
-    extras?: readonly ExtraSetting[];
-  } = {},
+  opts: { state?: AuState | null; own?: readonly OwnItemLike[] } = {},
 ): Offer {
   if (!allowedIn(itemFlagged(ref, opts.own ?? []), opts.state)) {
-    return { includedIn: [], extraPrice: null };
+    return { includedIn: [], extraIn: [] };
   }
   const includedIn = services
     .filter((s) => includedRefs(s).some((r) => sameItem(r, ref)))
     .map((s) => s.name);
-  const extra = (opts.extras ?? []).find((x) => sameItem(x.ref, ref));
-  return { includedIn, extraPrice: extra ? extra.price_cents : null };
+  const extraIn = services.flatMap((s) => {
+    const x = bookableExtras(s).find((e) => sameItem(e.ref, ref));
+    return x ? [{ name: s.name, price_cents: x.price_cents }] : [];
+  });
+  return { includedIn, extraIn };
 }
 
-export const isOffered = (o: Offer) => o.includedIn.length > 0 || o.extraPrice !== null;
+export const isOffered = (o: Offer) => o.includedIn.length > 0 || o.extraIn.length > 0;
 
 /**
  * What a service card lists as included. When a service includes everything the service it was

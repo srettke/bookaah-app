@@ -36,6 +36,8 @@ export interface AiService {
   lengths: AiLength[];
   /** What the service includes, by name. */
   included: string[];
+  /** What clients can add to this service, by name, each at its price for this service. */
+  extras: { label: string; price_cents: number }[];
 }
 
 export interface AiMessage {
@@ -63,7 +65,6 @@ export interface AiContext {
   personalLink: string;
   templates: Record<TemplateKey, string>;
   services: AiService[];
-  extras: { label: string; price_cents: number }[];
   fees: { name: string; price_cents: number; charge: string }[];
   sees: string[];
   wontSee: string;
@@ -120,6 +121,9 @@ function serviceLines(ctx: AiContext): string[] {
       `- ${serviceRef(i)} "${s.name}" (${where || "not bookable"}).`,
       lengths.length ? `Prices: ${lengths.map((l) => priceLine(l, s)).join("; ")}.` : "No prices.",
       s.included.length ? `Includes: ${s.included.join(", ")}.` : "",
+      s.extras.length
+        ? `Extras: ${s.extras.map((x) => `${x.label} +${money(x.price_cents)}`).join(", ")}.`
+        : "",
       s.description.trim() ? `About: ${s.description.trim()}` : "",
     ]
       .filter(Boolean)
@@ -228,7 +232,7 @@ export function systemPrompt(ctx: AiContext): string {
     `- If they want a time on a later day that's outside the free times, reply "${LET_YOU_KNOW_TEXT}" and use action "hold" with the details.`,
     "- For an outcall, ask for the address before booking.",
     '- If they want to change or cancel a booking they already have (B1… under This client), use action "change" with booking_ref, date and start for the new time (inside the free times), or action "cancel" with booking_ref. Say it\'s done in your reply.',
-    "- If they agree to extras, put them in the booking by name, exactly as in the Extras list. The price is the service's price plus those extras.",
+    "- If they agree to extras, put them in the booking by name, exactly as in that service's Extras. Each service has its own extras and prices; an extra not listed for the service they chose isn't offered with it. The price is the service's price plus those extras.",
     `- If they want to see me now while I'm not working, reply "${notWorkingText(ctx.templates.not_working, ctx.nextStart, ctx.now, ctx.nextStart ? zoneOf(ctx, dayKeyIn(ctx.nextStart, ctx.zone)) : ctx.zone)}" You can still book them in for a later free time.`,
     "- Every time is local time where I am that day. A day in another time zone says which.",
     `- If they ask where you are, use the "where" for that day. If there isn't one, say you'll let them know.`,
@@ -246,11 +250,6 @@ export function systemPrompt(ctx: AiContext): string {
     "",
     `${name}'s services (prices in AUD)`,
     ...serviceLines(ctx),
-    ...(ctx.extras.length
-      ? [
-          `Extras with any service: ${ctx.extras.map((x) => `${x.label} ${money(x.price_cents)}`).join(", ")}.`,
-        ]
-      : []),
     ...(ctx.fees.length
       ? [
           `Fees: ${ctx.fees.map((f) => `${f.name} ${money(f.price_cents)}${f.charge === "per_15_min" ? " per 15 min" : " per booking"}`).join(", ")}.`,
@@ -333,7 +332,8 @@ export const RESPOND_TOOL = {
             extras: {
               type: "array",
               items: { type: "string" },
-              description: "Extras the client agreed to, by name exactly as in the Extras list",
+              description:
+                "Extras the client agreed to, by name exactly as in that service's Extras",
             },
           },
           required: ["date", "start", "minutes", "service", "kind"],
@@ -463,7 +463,7 @@ export function checkBooking(b: Decision["booking"], ctx: AiContext): BookingChe
   if (b.kind === "outcall" && !address) return { ok: false, reason: "address" };
   const end = new Date(start.getTime() + b.minutes * MIN);
   if (clashes(start, end, ctx.busy, ctx.bufferMinutes)) return { ok: false, reason: "taken" };
-  const extras = chosenExtras(b.extras ?? [], ctx, service);
+  const extras = chosenExtras(b.extras ?? [], service);
   if (!extras) return { ok: false, reason: "extras" };
   return {
     ok: true,
@@ -489,20 +489,20 @@ const plain = (t: string) =>
     .trim();
 
 /**
- * The extras Grok booked, priced from her Extras list. An extra the service already includes
- * costs nothing more. Null when one isn't on her list: the price can't be known.
+ * The extras Grok booked, priced from that service's Extras. An extra the service already
+ * includes costs nothing more. Null when one isn't offered with the service: the price can't be
+ * known.
  */
 export function chosenExtras(
   names: readonly string[],
-  ctx: Pick<AiContext, "extras">,
-  service: Pick<AiService, "included">,
+  service: Pick<AiService, "included" | "extras">,
 ): { name: string; price_cents: number }[] | null {
   const out: { name: string; price_cents: number }[] = [];
   for (const raw of names) {
     const want = plain(raw);
     if (!want) continue;
     if (service.included.some((i) => plain(i) === want)) continue;
-    const extra = ctx.extras.find((x) => plain(x.label) === want);
+    const extra = service.extras.find((x) => plain(x.label) === want);
     if (!extra) return null;
     if (!out.some((o) => o.name === extra.label)) {
       out.push({ name: extra.label, price_cents: extra.price_cents });

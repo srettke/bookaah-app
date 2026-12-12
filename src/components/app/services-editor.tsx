@@ -18,37 +18,23 @@ import {
 import { CLIENT_TYPES, FEE_NAMES, SERVICE_TYPES } from "@/lib/service-list";
 import {
   blockedStatesText,
-  extrasJson,
   includedRefs,
   includedSummary,
+  serviceExtras,
   itemFlagged,
-  itemId,
   itemLabel,
-  listOrder,
-  parseExtras,
   parseWhoISee,
   parseWontSee,
-  sameItem,
   WONT_SEE_MAX,
   withWhoISee,
-  type ExtraSetting,
   type FeeCharge,
-  type ItemRef,
 } from "@/lib/service-rules";
 import { durationLabel, lengthName, money } from "@/lib/format";
 import { profileSite, type ProfileReading } from "@/lib/profile-import";
 import { importProfile } from "@/lib/profile-import.functions";
 import { cn } from "@/lib/utils";
-import { ItemTicks } from "./item-ticks";
 import { ServiceBuilder } from "./service-builder";
-import {
-  blankService,
-  draftFrom,
-  money as dollars,
-  priceRows,
-  toCents,
-  type ServiceDraft,
-} from "./service-draft";
+import { blankService, draftFrom, priceRows, type ServiceDraft } from "./service-draft";
 import { areaCls, BottomSheet, Btn, Choice, Field, inputCls, Panel, Tag, ToggleRow } from "./ui";
 
 /**
@@ -142,18 +128,14 @@ const joinList = (parts: string[]) =>
     : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1] ?? ""}`;
 const lengthList = (minutes: number[]) => joinList(minutes.map(lengthName));
 
-/** What reading the profile link found, ready to start a service or the extras with. */
+/** What reading the profile link found, ready to start a service with (its extras included). */
 function ProfileReadingPanel({
   reading,
-  hasExtras,
   onStartService,
-  onAddExtras,
   onClose,
 }: {
   reading: ProfileReading;
-  hasExtras: boolean;
   onStartService: () => void;
-  onAddExtras: () => void;
   onClose: () => void;
 }) {
   if (reading.status !== "found") {
@@ -184,16 +166,9 @@ function ProfileReadingPanel({
       <p className="text-[15px] leading-snug text-(--bk-text)">
         We found {joinList(parts)}. Check them before you save: nothing changes until you do.
       </p>
-      {items.length > 0 || prices.length > 0 ? (
-        <Btn size="md" onClick={onStartService}>
-          Start a service with these
-        </Btn>
-      ) : null}
-      {extras.length > 0 ? (
-        <Btn variant="soft" size="md" onClick={onAddExtras}>
-          {hasExtras ? "Add these to my extras" : "Add the extras"}
-        </Btn>
-      ) : null}
+      <Btn size="md" onClick={onStartService}>
+        Start a service with these
+      </Btn>
       <Btn variant="outline" size="sm" className="self-start" onClick={onClose}>
         Not now
       </Btn>
@@ -232,7 +207,10 @@ function ServiceCard({
       ? `All of ${summary.base}, plus ${names}`
       : `Everything ${summary.base} includes`
     : names;
-  const flagged = includedRefs(service).some((r) => itemFlagged(r, ownItems));
+  const extras = serviceExtras(service);
+  const flagged = [...includedRefs(service), ...extras.map((x) => x.ref)].some((r) =>
+    itemFlagged(r, ownItems),
+  );
   return (
     <button type="button" onClick={onOpen} className="text-left">
       <Panel className="flex flex-col gap-2">
@@ -258,6 +236,12 @@ function ServiceCard({
             {includedText}
           </p>
         ) : null}
+        {extras.length > 0 ? (
+          <p className="text-[15px] leading-snug text-(--bk-text)">
+            <span className="font-extrabold text-(--bk-plum)">Extras </span>
+            {extras.map((x) => `${itemLabel(x.ref, ownItems)} +${money(x.price_cents)}`).join(", ")}
+          </p>
+        ) : null}
         {flagged ? (
           <p className="text-[14px] leading-snug font-bold text-(--bk-orange-deep)">
             Items without protection are switched off for bookings in {blockedStatesText()}.
@@ -265,133 +249,6 @@ function ServiceCard({
         ) : null}
       </Panel>
     </button>
-  );
-}
-
-/** Pick extras from the list and type each one's price. They go with any service. */
-function ExtrasEditor({
-  profileId,
-  extras,
-  ownItems,
-  onClose,
-}: {
-  profileId: string;
-  extras: ExtraSetting[];
-  ownItems: OwnItem[];
-  onClose: () => void;
-}) {
-  const save = useSave();
-  const [busy, setBusy] = useState(false);
-  const [rows, setRows] = useState(() =>
-    extras.map((x) => ({ ref: x.ref, price: String(x.price_cents / 100) })),
-  );
-
-  function tick(ref: ItemRef, on: boolean) {
-    setRows((rs) => {
-      const rest = rs.filter((r) => !sameItem(r.ref, ref));
-      return on
-        ? [...rest, { ref, price: rs.find((r) => sameItem(r.ref, ref))?.price ?? "" }]
-        : rest;
-    });
-  }
-
-  async function submit() {
-    if (rows.some((r) => !(r.price.trim() && Number(r.price) >= 0))) {
-      return void toast.error("Give each extra its price.");
-    }
-    const list: ExtraSetting[] = rows
-      .map((r) => ({ ref: r.ref, price_cents: toCents(r.price) }))
-      .sort((a, b) => listOrder(a.ref) - listOrder(b.ref));
-    setBusy(true);
-    const ok = await save(
-      supabase
-        .from("profiles")
-        .update({ extras: asJson(extrasJson(list)) })
-        .eq("id", profileId),
-      ["profile"],
-      "Saved",
-    );
-    setBusy(false);
-    if (ok) onClose();
-  }
-
-  return (
-    <BottomSheet
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title="Add extras"
-      description="Tick each extra you offer and type its price. Clients can add them to any service."
-    >
-      <ItemTicks
-        ticked={rows.map((r) => r.ref)}
-        onTick={tick}
-        ownItems={ownItems}
-        price={{
-          of: (ref) => rows.find((r) => sameItem(r.ref, ref))?.price ?? "",
-          onChange: (ref, value) =>
-            setRows((rs) =>
-              rs.map((r) => (sameItem(r.ref, ref) ? { ...r, price: dollars(value) } : r)),
-            ),
-        }}
-      />
-      <Btn disabled={busy} onClick={() => void submit()}>
-        Save extras
-      </Btn>
-    </BottomSheet>
-  );
-}
-
-/** The Extras box: one list of extras, each with its price, for every service. */
-function ExtrasPanel({
-  ownItems,
-  editing,
-  onEdit,
-}: {
-  ownItems: OwnItem[];
-  /** The extras being changed, or null when the editor is shut. */
-  editing: ExtraSetting[] | null;
-  onEdit: (extras: ExtraSetting[] | null) => void;
-}) {
-  const { data: profile } = useProfile();
-  if (!profile) return null;
-  const extras = parseExtras(profile.extras);
-  const flagged = extras.some((x) => itemFlagged(x.ref, ownItems));
-  return (
-    <Panel className="flex flex-col gap-2">
-      <span className="text-[17px] font-black text-(--bk-plum)">Extras</span>
-      {extras.length === 0 ? (
-        <p className="text-[15px] leading-snug text-(--bk-muted)">
-          None yet. Extras cost more on top of a service, and clients can add them to any service.
-        </p>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          {extras.map((x) => (
-            <span
-              key={itemId(x.ref)}
-              className="rounded-full border border-(--bk-border-strong) px-3 py-1.5 text-[15px] font-bold text-(--bk-ink)"
-            >
-              {itemLabel(x.ref, ownItems)} +{money(x.price_cents)}
-            </span>
-          ))}
-        </div>
-      )}
-      {flagged ? (
-        <p className="text-[14px] leading-snug font-bold text-(--bk-orange-deep)">
-          Items without protection are switched off for bookings in {blockedStatesText()}.
-        </p>
-      ) : null}
-      <Btn variant="soft" size="md" onClick={() => onEdit(extras)}>
-        <Plus className="size-4" /> {extras.length > 0 ? "Change extras" : "Add extras"}
-      </Btn>
-      {editing ? (
-        <ExtrasEditor
-          profileId={profile.id}
-          extras={editing}
-          ownItems={ownItems}
-          onClose={() => onEdit(null)}
-        />
-      ) : null}
-    </Panel>
   );
 }
 
@@ -638,7 +495,7 @@ function WhoISeePanel() {
 }
 
 /**
- * The Services screen and setup step 4: the profile link, the note, each service, extras, fees and
+ * The Services screen and setup step 4: the profile link, the note, each service (with its extras), fees and
  * who the user sees.
  */
 export function ServicesEditor() {
@@ -646,12 +503,10 @@ export function ServicesEditor() {
   const { data: profile } = useProfile();
   const read = useServerFn(importProfile);
   const [draft, setDraft] = useState<ServiceDraft | null>(null);
-  const [editingExtras, setEditingExtras] = useState<ExtraSetting[] | null>(null);
   const [reading, setReading] = useState<ProfileReading | null>(null);
   const [busyReading, setBusyReading] = useState(false);
   const list = services ?? [];
   const canAdd = SERVICE_TYPES.some((t) => !list.some((s) => s.name === t));
-  const savedExtras = parseExtras(profile?.extras);
 
   async function readLink(link: string) {
     setBusyReading(true);
@@ -667,10 +522,13 @@ export function ServicesEditor() {
 
   function startFromProfile() {
     if (reading?.status !== "found") return;
-    const { items, prices } = reading.found;
+    const { items, prices, extras } = reading.found;
     setDraft({
       ...blankService(),
       included: items.map((key) => ({ key })),
+      extras: extras
+        .filter((x) => !items.includes(x.key))
+        .map((x) => ({ ref: { key: x.key }, price: String(x.price_cents / 100) })),
       prices: priceRows(
         prices.map((p) => ({
           minutes: p.minutes,
@@ -681,23 +539,13 @@ export function ServicesEditor() {
     });
   }
 
-  function addExtrasFromProfile() {
-    if (reading?.status !== "found") return;
-    const found = reading.found.extras
-      .map((x): ExtraSetting => ({ ref: { key: x.key }, price_cents: x.price_cents }))
-      .filter((x) => !savedExtras.some((s) => sameItem(s.ref, x.ref)));
-    setEditingExtras([...savedExtras, ...found]);
-  }
-
   return (
     <div className="flex flex-col gap-3">
       <ProfileLinkPanel reading={busyReading} onRead={(link) => void readLink(link)} />
       {reading ? (
         <ProfileReadingPanel
           reading={reading}
-          hasExtras={savedExtras.length > 0}
           onStartService={startFromProfile}
-          onAddExtras={addExtrasFromProfile}
           onClose={() => setReading(null)}
         />
       ) : null}
@@ -724,7 +572,6 @@ export function ServicesEditor() {
           <Plus className="size-5" /> {list.length > 0 ? "Add another service" : "Add a service"}
         </Btn>
       ) : null}
-      <ExtrasPanel ownItems={ownItems} editing={editingExtras} onEdit={setEditingExtras} />
       <FeesPanel fees={fees} />
       <WhoISeePanel />
 

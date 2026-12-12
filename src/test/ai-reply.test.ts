@@ -72,9 +72,9 @@ function context(patch: Partial<AiContext> = {}): AiContext {
           { minutes: 60, incall_price_cents: 40000, outcall_price_cents: 45000 },
         ],
         included: ["Kissing"],
+        extras: [{ label: "Shower together", price_cents: 5000 }],
       },
     ],
-    extras: [{ label: "Shower together", price_cents: 5000 }],
     fees: [],
     sees: ["Men"],
     wontSee: "",
@@ -381,8 +381,12 @@ describe("extras on a booking", () => {
       reason: "extras",
     });
     expect(
-      chosenExtras(["Shower together", "SHOWER TOGETHER"], context(), { included: [] }),
+      chosenExtras(["Shower together", "SHOWER TOGETHER"], {
+        included: [],
+        extras: [{ label: "Shower together", price_cents: 5000 }],
+      }),
     ).toHaveLength(1);
+    expect(chosenExtras(["Shower together"], { included: [], extras: [] })).toBeNull();
   });
 });
 

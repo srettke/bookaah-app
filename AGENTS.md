@@ -42,7 +42,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0023_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0024_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
@@ -103,6 +103,12 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   without protection are switched off (`NO_PROTECTION_BLOCKED_STATES`). Totals, matching, offers
   and own-item checks are pure functions in `src/lib/service-rules.ts`, tested in
   `src/test/services.test.ts`. Why: the AI must answer from exactly the same rules the screens use.
+- Extras are set inside each service (owner's request, 12 Dec 2026): in the service builder each
+  item is ticked Included or Extra (`ItemChoices`, `src/components/app/item-choices.tsx`), and an
+  extra gets its price for that service (`service_items.kind = 'extra'`, `serviceExtras`,
+  `bookableExtras`). A new service started from another shows that one's extras first,
+  highlighted with their old price, to tick Included or Extra again. There's no shared Extras box:
+  0023 copied `profiles.extras` into each service, and nothing reads that column now.
 - Phone numbers are stored as `+614XXXXXXXX`; money as integer cents. Why: one format for matching
   numbers across providers and no rounding errors.
 - The installable app is `public/manifest.webmanifest` plus `public/sw.js`, a service worker that
@@ -212,8 +218,8 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   and Settings › Where you're based, `BaseSection`), else the zone the app saved from her phone,
   else Sydney's; a Calendar location (a tour) with a state switches the zone for its days (`zoneOn`,
   `zoneOf`). On days without a tour, the AI gives her usual location in her words (`location_text`, never her exact address; else `home_city`) when asked where she is, and each Calendar working day shows it with "Change for this day" (a one-day location).
-  Extras the client agrees to are priced from her Extras list (`chosenExtras`); one that isn't on it
-  stops the booking. There's no cap on replies; it only stops when a bot keeps sending the same
+  Extras the client agrees to are priced from the chosen service's extras (`chosenExtras`); one that
+  isn't offered with that service stops the booking. There's no cap on replies; it only stops when a bot keeps sending the same
   text (`isLooping`, last 4 texts in the same). Grok never books by itself: a
   booking is made only if `checkBooking` passes; orange and red clients and times outside her
   hours are held as pending; a booking that doesn't check out gets "I'll get back to you shortly"

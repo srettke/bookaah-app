@@ -1,6 +1,6 @@
 import type { ServiceFull } from "@/hooks/use-app-data";
 import { SERVICE_MINUTES } from "@/lib/service-list";
-import { includedRefs, type ItemRef, type ServiceSetup } from "@/lib/service-rules";
+import { includedRefs, serviceExtras, type ItemRef, type ServiceSetup } from "@/lib/service-rules";
 
 /** One length's prices as typed, in dollars. An empty box means it isn't offered. */
 export interface PriceDraft {
@@ -18,6 +18,13 @@ export interface ServiceDraft {
   copiedFrom: string | null;
   prices: PriceDraft[];
   included: ItemRef[];
+  /** Items ticked Extra, each with its price as typed, in dollars. */
+  extras: ExtraDraft[];
+}
+
+export interface ExtraDraft {
+  ref: ItemRef;
+  price: string;
 }
 
 export const dollarsText = (cents: number | null) => (cents == null ? "" : String(cents / 100));
@@ -41,7 +48,8 @@ export function priceRows(lengths: ServiceSetup["lengths"]): PriceDraft[] {
 
 /**
  * A new service. "Add another service" starts with everything the last one includes, to add to
- * or take from; the prices start empty.
+ * or take from; the last one's extras are shown first for her to tick Included or Extra again
+ * (`carriedExtras`). The prices start empty.
  */
 export function blankService(from?: ServiceSetup): ServiceDraft {
   return {
@@ -51,6 +59,7 @@ export function blankService(from?: ServiceSetup): ServiceDraft {
     copiedFrom: from?.id ?? null,
     prices: priceRows([]),
     included: from ? includedRefs(from) : [],
+    extras: [],
   };
 }
 
@@ -62,5 +71,6 @@ export function draftFrom(s: ServiceFull): ServiceDraft {
     copiedFrom: s.copied_from,
     prices: priceRows(s.lengths),
     included: includedRefs(s),
+    extras: serviceExtras(s).map((x) => ({ ref: x.ref, price: dollarsText(x.price_cents) })),
   };
 }

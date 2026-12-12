@@ -135,6 +135,7 @@ function context(patch: Partial<OwnerContext> = {}): OwnerContext {
           { minutes: 60, incall_price_cents: 40000, outcall_price_cents: null },
         ],
         included: [],
+        extras: [],
       },
     ],
     bufferMinutes: 15,

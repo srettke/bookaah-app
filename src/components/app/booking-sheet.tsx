@@ -29,7 +29,6 @@ import {
   itemId,
   itemLabel,
   lengthPrice,
-  parseExtras,
   type ChosenFee,
   type Kind,
 } from "@/lib/service-rules";
@@ -157,9 +156,9 @@ export function BookingSheet({
       ? profile.home_state
       : null;
 
-  // Extras are the user's one list, less what the service already includes. Items without
+  // Extras are the ones set in the chosen service, each at its price there. Items without
   // protection can't be added where they're an offence.
-  const extras = bookableExtras(service, parseExtras(profile?.extras));
+  const extras = bookableExtras(service);
   const extraOptions = extras.map((x) => ({
     id: itemId(x.ref),
     label: itemLabel(x.ref, ownItems),

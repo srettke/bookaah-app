@@ -49,6 +49,11 @@ const item = (id: string, service_id: string, item_key: string) => ({
   kind: "included",
   extra_price_cents: null,
 });
+const extraItem = (id: string, service_id: string, item_key: string, cents: number) => ({
+  ...item(id, service_id, item_key),
+  kind: "extra",
+  extra_price_cents: cents,
+});
 const standard = {
   id: "s1",
   user_id: "u",
@@ -69,7 +74,11 @@ const standard = {
       outcall_price_cents: 45000,
     },
   ],
-  items: [item("i1", "s1", "light_kissing"), item("i2", "s1", "deep_french_kissing")],
+  items: [
+    item("i1", "s1", "light_kissing"),
+    item("i2", "s1", "deep_french_kissing"),
+    extraItem("i6", "s1", "greek", 20000),
+  ],
 };
 const gfe = {
   ...standard,
@@ -93,7 +102,6 @@ const gfe = {
 };
 const pse = { ...standard, id: "s3", name: "PSE", items: [] };
 let services = [standard, gfe];
-let extras: unknown[] = [];
 let link = "";
 
 vi.mock("@/hooks/use-app-data", async (load) => {
@@ -116,7 +124,7 @@ vi.mock("@/hooks/use-app-data", async (load) => {
       isLoading: false,
     }),
     useProfile: () => ({
-      data: { id: "u", who_i_see: { couples: false }, extras, personal_link: link },
+      data: { id: "u", who_i_see: { couples: false }, personal_link: link },
     }),
     useSave: () => async () => true,
   };
@@ -140,7 +148,6 @@ beforeEach(() => {
   calls.length = 0;
   toastError.mockReset();
   services = [standard, gfe];
-  extras = [];
   link = "";
   readings.length = 0;
   importProfile.mockClear();
@@ -160,8 +167,7 @@ const found = {
 };
 
 describe("Services screen", () => {
-  it("opens with the note and shows each service, the extras, fees and who I see", () => {
-    extras = [{ key: "greek", price_cents: 20000 }];
+  it("opens with the note and shows each service with its extras, fees and who I see", () => {
     wrap(<ServicesEditor />);
     expect(
       screen.getByText("Completing this is optional, but highly recommended."),
@@ -171,7 +177,7 @@ describe("Services screen", () => {
     expect(screen.getByText("All of Standard, plus BBBJ")).toBeInTheDocument();
     expect(screen.getAllByText(/switched off for bookings in the ACT/)).toHaveLength(1);
     expect(screen.getByText("Greek +$200")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Change extras/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /extras/ })).toBeNull();
     expect(screen.getByText("Travel +$50")).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Couples" })).not.toBeChecked();
     expect(screen.getByRole("switch", { name: "Men" })).toBeChecked();
@@ -222,18 +228,15 @@ describe("Services screen", () => {
     click(screen.getByRole("button", { name: "Start a service with these" }));
     click(screen.getByRole("button", { name: "PSE" }));
     expect(screen.queryByText(/Everything .* includes is ticked/)).toBeNull();
-    expect(box("DFK")).toBeChecked();
-    expect(box("BBBJ")).toBeChecked();
-    expect(box("Kissing")).not.toBeChecked();
+    expect(box("DFK included")).toBeChecked();
+    expect(box("BBBJ included")).toBeChecked();
+    expect(box("Kissing included")).not.toBeChecked();
+    expect(box("Greek extra")).toBeChecked();
+    expect(screen.getByLabelText("Greek extra price in dollars")).toHaveValue("300");
     expect(screen.getByLabelText("1 hour incall price in dollars")).toHaveValue("400");
     expect(screen.getByLabelText("1 hour outcall price in dollars")).toHaveValue("500");
     expect(screen.getByLabelText("15 min incall price in dollars")).toHaveValue("");
     expect(screen.getByLabelText("1.5 hours incall price in dollars")).toHaveValue("600");
-    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
-
-    click(screen.getByRole("button", { name: "Add the extras" }));
-    expect(box("Greek")).toBeChecked();
-    expect(screen.getByLabelText("Greek extra price in dollars")).toHaveValue("300");
   });
 
   it("reads a new Escorts and Babes link as soon as it's saved, and says when it can't", async () => {
@@ -264,10 +267,9 @@ describe("Services screen", () => {
     wrap(<ServicesEditor />);
     expect(screen.getByText(/from your profile link above/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Add a service/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Add extras/ })).toBeInTheDocument();
   });
 
-  it("picks Standard, GFE or PSE first, then ticks what's included and saves the prices", async () => {
+  it("picks Standard, GFE or PSE first, then ticks what's included or extra and saves the prices", async () => {
     services = [];
     wrap(<ServicesEditor />);
     click(screen.getByRole("button", { name: /Add a service/ }));
@@ -275,9 +277,15 @@ describe("Services screen", () => {
 
     click(screen.getByRole("button", { name: "Standard" }));
     expect(screen.getByText("Select services for Standard")).toBeInTheDocument();
-    click(box("DFK"));
-    click(box("BBBJ"));
-    expect(box("DFK")).toBeChecked();
+    click(box("DFK included"));
+    click(box("BBBJ extra"));
+    expect(screen.getByLabelText("BBBJ extra price in dollars")).toHaveValue("");
+    click(box("BBBJ included"));
+    expect(box("BBBJ extra")).not.toBeChecked();
+    expect(screen.queryByLabelText("BBBJ extra price in dollars")).toBeNull();
+    click(box("Greek extra"));
+    type("Greek extra price in dollars", "200");
+    expect(box("DFK included")).toBeChecked();
     expect(screen.getByText(/No protection: switched off for bookings in the ACT/)).toBeTruthy();
 
     type("15 min incall price in dollars", "150");
@@ -321,6 +329,13 @@ describe("Services screen", () => {
         kind: "included",
         extra_price_cents: null,
       },
+      {
+        service_id: "services-new",
+        item_key: "greek",
+        own_item_id: null,
+        kind: "extra",
+        extra_price_cents: 20000,
+      },
     ]);
   });
 
@@ -356,19 +371,26 @@ describe("Services screen", () => {
     expect(calls.some((c) => c.op === "insert")).toBe(false);
   });
 
-  it("starts another service with the last one's ticks, to change", async () => {
+  it("starts another service with the last one's ticks, and its extras first to tick again", async () => {
     services = [standard];
     wrap(<ServicesEditor />);
     click(screen.getByRole("button", { name: /Add another service/ }));
     expect(screen.getByRole("button", { name: "Standard" })).toBeDisabled();
     click(screen.getByRole("button", { name: "PSE" }));
     expect(screen.getByText(/Everything Standard includes is ticked/)).toBeInTheDocument();
-    expect(box("Kissing")).toBeChecked();
-    expect(box("DFK")).toBeChecked();
-    expect(box("Greek")).not.toBeChecked();
+    expect(box("Kissing included")).toBeChecked();
+    expect(box("DFK included")).toBeChecked();
+    expect(screen.getByText("Extras in Standard")).toBeInTheDocument();
+    expect(screen.getByText("Extra in Standard for $200")).toBeInTheDocument();
+    expect(box("Greek included")).not.toBeChecked();
+    expect(box("Greek extra")).not.toBeChecked();
+    expect(screen.getAllByRole("checkbox", { name: "Greek extra" })).toHaveLength(1);
 
-    click(box("Kissing"));
-    click(box("Greek"));
+    click(box("Greek extra"));
+    expect(screen.getByLabelText("Greek extra price in dollars")).toHaveValue("200");
+    click(box("Kissing included"));
+    click(box("Greek included"));
+    expect(box("Greek extra")).not.toBeChecked();
     type("30 min outcall price in dollars", "300");
     await press("Save PSE");
 
@@ -399,31 +421,24 @@ describe("Services screen", () => {
     expect(screen.queryByRole("button", { name: /Add another service/ })).toBeNull();
   });
 
-  it("saves the extras with their prices, in the list's order", async () => {
-    services = [];
+  it("shows a service's extras with their prices when it's changed", () => {
+    services = [standard];
     wrap(<ServicesEditor />);
-    click(screen.getByRole("button", { name: /Add extras/ }));
-    click(box("Toys"));
-    click(box("Greek"));
-    type("Greek extra price in dollars", "200");
-    type("Toys extra price in dollars", "50");
-    await press("Save extras");
-    expect(toastError).not.toHaveBeenCalled();
-    expect(saved("profiles", "update")).toEqual({
-      extras: [
-        { key: "greek", price_cents: 20000 },
-        { key: "toys", price_cents: 5000 },
-      ],
-    });
+    click(screen.getByText("Standard"));
+    expect(box("Greek extra")).toBeChecked();
+    expect(screen.getByLabelText("Greek extra price in dollars")).toHaveValue("200");
+    expect(screen.queryByText("Extras in Standard")).toBeNull();
   });
 
   it("refuses an extra without a price", async () => {
     services = [];
     wrap(<ServicesEditor />);
-    click(screen.getByRole("button", { name: /Add extras/ }));
-    click(box("Greek"));
-    await press("Save extras");
-    expect(toastError).toHaveBeenCalledWith("Give each extra its price.");
-    expect(calls.some((c) => c.table === "profiles")).toBe(false);
+    click(screen.getByRole("button", { name: /Add a service/ }));
+    click(screen.getByRole("button", { name: "Standard" }));
+    click(box("Greek extra"));
+    type("1 hour incall price in dollars", "400");
+    await press("Save Standard");
+    expect(toastError).toHaveBeenCalledWith("Add a price for Greek as an extra.");
+    expect(calls.some((c) => c.op === "insert")).toBe(false);
   });
 });

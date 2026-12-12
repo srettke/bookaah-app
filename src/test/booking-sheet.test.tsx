@@ -49,21 +49,53 @@ const standard = {
       kind: "included",
       extra_price_cents: null,
     },
-  ],
-};
-const costumesIncluded = {
-  ...standard,
-  items: [
-    ...standard.items,
     {
-      id: "i4",
+      id: "i2",
+      user_id: "u",
+      created_at: "",
+      service_id: "s1",
+      item_key: "oral_without_protection",
+      own_item_id: null,
+      kind: "extra",
+      extra_price_cents: 10000,
+    },
+    {
+      id: "i3",
       user_id: "u",
       created_at: "",
       service_id: "s1",
       item_key: "costume_or_uniform",
       own_item_id: null,
+      kind: "extra",
+      extra_price_cents: 5000,
+    },
+  ],
+};
+// GFE: the same lengths, with costumes included and BBBJ an extra at $150.
+const gfe = {
+  ...standard,
+  id: "s2",
+  name: "GFE",
+  items: [
+    {
+      id: "g1",
+      user_id: "u",
+      created_at: "",
+      service_id: "s2",
+      item_key: "costume_or_uniform",
+      own_item_id: null,
       kind: "included",
       extra_price_cents: null,
+    },
+    {
+      id: "g2",
+      user_id: "u",
+      created_at: "",
+      service_id: "s2",
+      item_key: "oral_without_protection",
+      own_item_id: null,
+      kind: "extra",
+      extra_price_cents: 15000,
     },
   ],
 };
@@ -108,10 +140,6 @@ vi.mock("@/hooks/use-app-data", async (load) => {
         id: "u",
         buffer_minutes: 0,
         home_state: "WA",
-        extras: [
-          { key: "oral_without_protection", price_cents: 10000 },
-          { key: "costume_or_uniform", price_cents: 5000 },
-        ],
       },
     }),
     useSave: () => async () => true,
@@ -145,15 +173,18 @@ describe("Adding a booking", () => {
     expect(book()).toHaveTextContent("$500");
   });
 
-  it("offers the extras from the Extras box, less what the service includes", () => {
+  it("offers the extras set in the service, at that service's prices", () => {
     open();
     expect(screen.getByText("BBBJ")).toBeInTheDocument();
     expect(screen.getByText("Costumes")).toBeInTheDocument();
     cleanup();
-    services = [costumesIncluded];
+    services = [gfe];
     open();
     expect(screen.getByText("BBBJ")).toBeInTheDocument();
     expect(screen.queryByText("Costumes")).toBeNull();
+    const [bbbj] = screen.getAllByRole("checkbox");
+    act(() => void fireEvent.click(bbbj!));
+    expect(book()).toHaveTextContent("$550");
   });
 
   it("uses the outcall price and ticks travel for an outcall", () => {
