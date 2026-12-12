@@ -255,9 +255,17 @@ export function Pricing() {
             Get your number
           </Link>
           <p style={{ margin: "0", fontSize: "14px", lineHeight: "1.5", color: "var(--bk-muted)" }}>
-            Prices in AUD, including GST. A pack ends at 1,000 messages or 7 days, whichever comes
-            first, and unused messages don't roll over. Top up $100 any time for another 1,000 and a
-            fresh 7 days. A text over 160 characters counts as two.{" "}
+            <Link
+              to="/terms"
+              style={{
+                color: "var(--bk-plum)",
+                fontWeight: "700",
+                textDecoration: "underline",
+                textUnderlineOffset: "3px",
+              }}
+            >
+              Terms and conditions apply.
+            </Link>{" "}
             <Link
               to="/guarantee-terms"
               style={{
@@ -267,7 +275,7 @@ export function Pricing() {
                 textUnderlineOffset: "3px",
               }}
             >
-              Conditions apply to the guarantee.
+              Guarantee conditions.
             </Link>
           </p>
         </div>
