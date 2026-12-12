@@ -149,12 +149,13 @@ export async function notifyNewText(
     admin.from("profiles").select("notifications, notify_preview").eq("id", userId).maybeSingle(),
     admin
       .from("clients")
-      .select("id, nickname, phone, blocked, is_spam")
+      .select("id, nickname, phone, blocked, is_spam, is_me")
       .eq("user_id", userId)
       .eq("phone", text.from)
       .maybeSingle(),
   ]);
-  if (!profile || !client || client.blocked || client.is_spam) return;
+  // Her own mobile (a reply to a booking text) is her hidden "Me" conversation, not a client.
+  if (!profile || !client || client.blocked || client.is_spam || client.is_me) return;
   if (!parseNotifications(profile.notifications).new_text) return;
 
   const name = client.nickname.trim() || formatPhone(client.phone);

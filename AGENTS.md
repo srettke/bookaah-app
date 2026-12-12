@@ -42,7 +42,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0015_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0016_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
@@ -123,7 +123,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   when, what and the price, that it's in her calendar and whether the AI has stopped
   (`bookingAlertText` in `src/lib/ai-reply.ts`). `textHer` sends it from her Bookaah number through
   her own hidden conversation (`clients.is_me`, left out of `useClients`, so never in client lists
-  or bulk sends), so it takes credits through `deliverTextFor`; switch `BOOKING_TEXTS_ON`. Why:
+  or bulk sends, and left out of the icon number, unread counts and new-text pushes), so it takes credits through `deliverTextFor`; switch `BOOKING_TEXTS_ON`. Why:
   incoming texts are free, a push costs nothing, and a booking is worth a text.
 - Outgoing texts are rows in `messages` with `delivery = 'waiting'`, written through `useSendText`
   (or the bulk screen); the only code that sends an SMS is `deliverTextFor` in

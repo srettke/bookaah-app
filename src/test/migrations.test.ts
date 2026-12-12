@@ -24,6 +24,15 @@ describe("database migrations", () => {
     }
   });
 
+  it("leave her own Me conversation out of the icon number and unread counts", () => {
+    for (const fn of ["badge_count", "unread_texts"]) {
+      const defs = all.split(new RegExp(`CREATE OR REPLACE FUNCTION public\\.${fn}\\(`)).slice(1);
+      expect(defs.length, fn).toBeGreaterThan(0);
+      const latest = (defs.at(-1) ?? "").split("$$;")[0];
+      expect(latest, fn).toMatch(/NOT c\.is_me/);
+    }
+  });
+
   it("are numbered without gaps", () => {
     files.forEach((f, i) => expect(Number(f.slice(0, 4)), f).toBe(i));
   });
