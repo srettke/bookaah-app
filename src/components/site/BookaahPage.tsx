@@ -1,5 +1,6 @@
 import { SiteHeader } from "./SiteHeader";
 import { Hero } from "./Hero";
+import { Watch } from "./Watch";
 import { Guarantee } from "./Guarantee";
 import { AlwaysOn } from "./AlwaysOn";
 import { Value } from "./Value";
@@ -27,6 +28,7 @@ export function BookaahPage() {
     >
       <SiteHeader />
       <Hero />
+      <Watch />
       <Guarantee />
       <AlwaysOn />
       <Value />

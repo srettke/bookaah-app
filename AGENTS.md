@@ -74,6 +74,12 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   button.
 - Brand colours are the `--bk-*` variables in `src/styles.css`; components reference them with
   `var(--bk-…)`, never raw hex. Why: one place to change the palette.
+- The website's video ("Just text Jess", owner's request, 12 Dec 2026) is `public/media/just-text-jess.mp4`
+  with its first frame `just-text-jess.jpg` beside it, shown in a phone by `src/components/site/Watch.tsx`
+  (poster and play button; it plays on the page). The page plays it from
+  `/api/public/video/just-text-jess` (`src/lib/site-video.server.ts`, ranges read by
+  `src/lib/byte-range.ts`), never from the static file. Keep the file under 25 MiB (Cloudflare's limit).
+  Why: Cloudflare's static files ignore byte ranges, and iPhones won't play a video without them.
 - Images are real files: imported ones in `src/assets/` (logo and mark), fixed-address ones in
   `public/` (favicon, and the app icons in `public/icons/`). Why: nothing depends on Lovable.
 - App screens live under `src/routes/_authenticated/app/`, setup at `/setup`, sign-in at `/auth`;

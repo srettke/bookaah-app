@@ -80,7 +80,7 @@ export function Hero() {
               Get your number
             </Link>
             <a
-              href="#how"
+              href="#watch"
               style={{
                 height: "56px",
                 padding: "0 26px",
@@ -94,7 +94,7 @@ export function Hero() {
                 boxSizing: "border-box",
               }}
             >
-              See how it works
+              Watch the video
             </a>
           </div>
           <a

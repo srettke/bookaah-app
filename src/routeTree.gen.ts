@@ -28,6 +28,7 @@ import { Route as AuthenticatedAppMessagesClientIdRouteImport } from './routes/_
 import { Route as AuthenticatedAppMessagesMeRouteImport } from './routes/_authenticated/app/messages/me'
 import { Route as ApiPublicMobileMessageInboundRouteImport } from './routes/api/public/mobile-message.inbound'
 import { Route as ApiPublicSupabaseSendSmsRouteImport } from './routes/api/public/supabase.send-sms'
+import { Route as ApiPublicVideoJustTextJessRouteImport } from './routes/api/public/video.just-text-jess'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -131,6 +132,12 @@ const ApiPublicSupabaseSendSmsRoute =
     path: '/api/public/supabase/send-sms',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicVideoJustTextJessRoute =
+  ApiPublicVideoJustTextJessRouteImport.update({
+    id: '/api/public/video/just-text-jess',
+    path: '/api/public/video/just-text-jess',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -150,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/app/messages/me': typeof AuthenticatedAppMessagesMeRoute
   '/api/public/mobile-message/inbound': typeof ApiPublicMobileMessageInboundRoute
   '/api/public/supabase/send-sms': typeof ApiPublicSupabaseSendSmsRoute
+  '/api/public/video/just-text-jess': typeof ApiPublicVideoJustTextJessRoute
   '/app/messages/': typeof AuthenticatedAppMessagesIndexRoute
 }
 export interface FileRoutesByTo {
@@ -169,6 +177,7 @@ export interface FileRoutesByTo {
   '/app/messages/me': typeof AuthenticatedAppMessagesMeRoute
   '/api/public/mobile-message/inbound': typeof ApiPublicMobileMessageInboundRoute
   '/api/public/supabase/send-sms': typeof ApiPublicSupabaseSendSmsRoute
+  '/api/public/video/just-text-jess': typeof ApiPublicVideoJustTextJessRoute
   '/app/messages': typeof AuthenticatedAppMessagesIndexRoute
 }
 export interface FileRoutesById {
@@ -191,6 +200,7 @@ export interface FileRoutesById {
   '/_authenticated/app/messages/me': typeof AuthenticatedAppMessagesMeRoute
   '/api/public/mobile-message/inbound': typeof ApiPublicMobileMessageInboundRoute
   '/api/public/supabase/send-sms': typeof ApiPublicSupabaseSendSmsRoute
+  '/api/public/video/just-text-jess': typeof ApiPublicVideoJustTextJessRoute
   '/_authenticated/app/messages/': typeof AuthenticatedAppMessagesIndexRoute
 }
 export interface FileRouteTypes {
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
     | '/app/messages/me'
     | '/api/public/mobile-message/inbound'
     | '/api/public/supabase/send-sms'
+    | '/api/public/video/just-text-jess'
     | '/app/messages/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -232,6 +243,7 @@ export interface FileRouteTypes {
     | '/app/messages/me'
     | '/api/public/mobile-message/inbound'
     | '/api/public/supabase/send-sms'
+    | '/api/public/video/just-text-jess'
     | '/app/messages'
   id:
     | '__root__'
@@ -253,6 +265,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/messages/me'
     | '/api/public/mobile-message/inbound'
     | '/api/public/supabase/send-sms'
+    | '/api/public/video/just-text-jess'
     | '/_authenticated/app/messages/'
   fileRoutesById: FileRoutesById
 }
@@ -265,6 +278,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   ApiPublicMobileMessageInboundRoute: typeof ApiPublicMobileMessageInboundRoute
   ApiPublicSupabaseSendSmsRoute: typeof ApiPublicSupabaseSendSmsRoute
+  ApiPublicVideoJustTextJessRoute: typeof ApiPublicVideoJustTextJessRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -402,6 +416,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSupabaseSendSmsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/video/just-text-jess': {
+      id: '/api/public/video/just-text-jess'
+      path: '/api/public/video/just-text-jess'
+      fullPath: '/api/public/video/just-text-jess'
+      preLoaderRoute: typeof ApiPublicVideoJustTextJessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -456,6 +477,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   ApiPublicMobileMessageInboundRoute: ApiPublicMobileMessageInboundRoute,
   ApiPublicSupabaseSendSmsRoute: ApiPublicSupabaseSendSmsRoute,
+  ApiPublicVideoJustTextJessRoute: ApiPublicVideoJustTextJessRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
