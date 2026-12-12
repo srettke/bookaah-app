@@ -34,7 +34,8 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 - Secrets, needed at run time, set as Worker secrets in Cloudflare (Settings › Variables and
   Secrets): `SUPABASE_SERVICE_ROLE_KEY`, `MOBILE_MESSAGE_API_USERNAME`,
   `MOBILE_MESSAGE_API_PASSWORD`, `MOBILE_MESSAGE_WEBHOOK_SECRET`, `SUPABASE_SEND_SMS_HOOK_SECRET`,
-  `XAI_API_KEY` (Grok). Plain variables there too: `OTP_SENDER`, the Mobile Message number sign-in
+  `XAI_API_KEY` (Grok), `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` (payments; a test key,
+  sk_test_…, takes no real money, and with no key payments are off). Plain variables there too: `OTP_SENDER`, the Mobile Message number sign-in
   codes come from, and optionally `XAI_MODEL`, the Grok model (default `grok-4.7`).
 - Never commit `.env` or any secret, and never ask the owner to paste a secret into a chat.
   `.env.example` lists every setting.
@@ -42,7 +43,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0025_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0026_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
@@ -129,6 +130,18 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   She picks who to import and where they are; rows go in with `upsert(..., ignoreDuplicates)` on
   `(user_id, phone)`, so nothing she has changes and nothing is texted. Why: phones don't let a web
   app read texts, so the import has to come from a file or a picture she chooses.
+- Payments (owner's request, 12 Dec 2026) are Stripe, called with plain fetch from
+  `src/lib/payments.server.ts` (server only): a Checkout page for the $200 sign-up (number and
+  first week) or a $100 top-up (`startCheckout`), which saves her card; auto top-up charges that
+  card from the every-minute job (`runAutoTopups`, before the credit warnings) when she's at 100
+  credits or in the last hour of her week (`autoTopupDue`), waiting a day after a decline. Prices,
+  what Stripe is asked for and the webhook signature check are pure, in `src/lib/payments.ts`
+  (tests: `payments.test.ts`). A payment is applied once by `apply_payment` (0025), from the webhook
+  (`src/routes/api/public/stripe.webhook.ts`, signed with `STRIPE_WEBHOOK_SECRET`, at the workers.dev
+  address) or when she's back in the app (`confirmCheckout`), whichever is first. With payments on,
+  a new number comes only after the $200 (`activateNumber` answers `unpaid`). Bookaah never sees card
+  numbers. Why: card money must never be taken or credited twice, and a page she closes early
+  must still count once it's paid.
 - Phone numbers are stored as `+614XXXXXXXX`; money as integer cents. Why: one format for matching
   numbers across providers and no rounding errors.
 - The installable app is `public/manifest.webmanifest` plus `public/sw.js`, a service worker that

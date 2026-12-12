@@ -15,6 +15,7 @@ import { WelcomeTour } from "@/components/app/welcome-tour";
 import {
   useAccount,
   useBadgeCount,
+  usePaymentReturn,
   useProfile,
   useSave,
   useUnreadTexts,
@@ -55,6 +56,7 @@ const TABS = [
 
 function AppShell() {
   const { data: profile } = useProfile();
+  usePaymentReturn();
   const save = useSave();
   const navigate = useNavigate();
   const router = useRouter();

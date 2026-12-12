@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json, Tables } from "@/integrations/supabase/types";
 import { getNetworkColours, getRatingCounts } from "@/lib/network.functions";
 import { activateNumber } from "@/lib/number.functions";
+import { billingStatus, confirmCheckout, startCheckout } from "@/lib/payments.functions";
 import { deliverText } from "@/lib/sending.functions";
 import { canText, sendFailText } from "@/lib/sending";
 import { textPattern } from "@/lib/client-search";
@@ -379,7 +380,7 @@ export function useActivateNumber() {
   const qc = useQueryClient();
   const activate = useServerFn(activateNumber);
   return async (): Promise<boolean> => {
-    let status: "active" | "ordering" | "failed" = "failed";
+    let status: "active" | "ordering" | "failed" | "unpaid" = "failed";
     try {
       status = (await activate()).status;
     } catch (error) {
@@ -388,6 +389,7 @@ export function useActivateNumber() {
     await qc.invalidateQueries({ queryKey: ["account"] });
     if (status === "active") toast.success("Your Bookaah number is ready.");
     else if (status === "ordering") toast("Your number is on its way. Check back in a minute.");
+    else if (status === "unpaid") toast("Your number comes once the $200 is paid.");
     else toast.error("We couldn’t get your number just now. You can try again from Home.");
     return status === "active";
   };
@@ -478,4 +480,99 @@ export async function findOrCreateClient(
     return null;
   }
   return data;
+}
+
+/** Whether payments are on (a Stripe key is set) and whether they're test payments. */
+export function useBilling() {
+  const status = useServerFn(billingStatus);
+  return useQuery({
+    queryKey: ["billing"],
+    queryFn: () => status(),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+/** Her payments, newest first (Settings › Billing). */
+export function usePayments() {
+  return useQuery({
+    queryKey: ["payments"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("payments")
+        .select("id, kind, amount_cents, status, created_at, paid_at")
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) fail(error.message);
+      return data;
+    },
+  });
+}
+
+/** Opens Stripe's payment page for the $200 sign-up or a $100 top-up. */
+export function useStartCheckout() {
+  const start = useServerFn(startCheckout);
+  return async (kind: "signup" | "topup"): Promise<void> => {
+    let result: Awaited<ReturnType<typeof start>> = { error: "failed" };
+    try {
+      result = await start({ data: { kind, origin: window.location.origin } });
+    } catch (error) {
+      console.error(error);
+    }
+    if ("url" in result) {
+      window.location.assign(result.url);
+      return;
+    }
+    if (result.error === "off") toast("Payments aren’t switched on yet.");
+    else if (result.error === "paid") toast("You’ve already paid for your number.");
+    else if (result.error === "no_number") toast("Top-ups start once you have your number.");
+    else toast.error("The payment page didn’t open. Please try again.");
+  };
+}
+
+/**
+ * When she comes back from Stripe (?paid=… on the address): checks the payment, gets her number
+ * after a sign-up, and says how it went. Runs once per return.
+ */
+export function usePaymentReturn() {
+  const qc = useQueryClient();
+  const confirm = useServerFn(confirmCheckout);
+  const activate = useActivateNumber();
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const paid = url.searchParams.get("paid");
+    if (!paid) return;
+    url.searchParams.delete("paid");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    if (paid === "cancelled") {
+      toast("Payment cancelled. Nothing was charged.");
+      return;
+    }
+    if (!/^cs_[A-Za-z0-9_]+$/.test(paid)) return;
+    void (async () => {
+      let result: Awaited<ReturnType<typeof confirm>> = { status: "waiting", kind: null };
+      // Stripe can take a few seconds to mark it paid.
+      for (let i = 0; i < 5; i++) {
+        try {
+          result = await confirm({ data: { sessionId: paid } });
+        } catch (error) {
+          console.error(error);
+        }
+        if (result.status !== "waiting") break;
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+      await Promise.all(
+        ["account", "payments"].map((k) => qc.invalidateQueries({ queryKey: [k] })),
+      );
+      if (result.status === "paid" && result.kind === "signup") {
+        toast.success("Payment received. Getting your number…");
+        await activate();
+      } else if (result.status === "paid") {
+        toast.success("Topped up: 1,000 credits and 7 days.");
+      } else if (result.status === "waiting") {
+        toast("Your payment is still going through. It’ll show here shortly.");
+      } else {
+        toast.error("That payment didn’t go through. Nothing was charged.");
+      }
+    })();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 }

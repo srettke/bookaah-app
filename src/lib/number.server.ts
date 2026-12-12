@@ -1,7 +1,10 @@
 import { MOBILE_MESSAGE_API, mobileMessageAuth } from "./mobile-message.server";
 import { firstWeekEnds, FIRST_WEEK_CREDITS, orderOutcome } from "./number-order";
 
-export type NumberResult = { status: "active" | "ordering" | "failed"; number: string | null };
+export type NumberResult = {
+  status: "active" | "ordering" | "failed" | "unpaid";
+  number: string | null;
+};
 
 /** Orders a dedicated number for this account and starts its first week. Safe to call again. */
 export async function orderNumberFor(userId: string): Promise<NumberResult> {

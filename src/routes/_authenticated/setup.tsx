@@ -7,7 +7,13 @@ import { ServicesEditor } from "@/components/app/services-editor";
 import { Btn } from "@/components/app/ui";
 import { installPlatform } from "@/lib/install";
 import { supabase } from "@/integrations/supabase/client";
-import { useActivateNumber, useProfile, useSave } from "@/hooks/use-app-data";
+import {
+  useActivateNumber,
+  useBilling,
+  useProfile,
+  useSave,
+  useStartCheckout,
+} from "@/hooks/use-app-data";
 import { useSignOut } from "@/hooks/use-sign-out";
 
 export const Route = createFileRoute("/_authenticated/setup")({
@@ -71,6 +77,9 @@ function Setup() {
   const navigate = useNavigate();
   const signOut = useSignOut();
   const activateNumber = useActivateNumber();
+  const { data: billing } = useBilling();
+  const startCheckout = useStartCheckout();
+  const payNow = Boolean(billing?.on);
   const [busy, setBusy] = useState(false);
 
   if (!profile) return <main className="p-6 font-nunito text-(--bk-muted)">Loading…</main>;
@@ -101,7 +110,27 @@ function Setup() {
         .eq("id", profile.id),
       ["profile"],
     );
+    if (ok && payNow) {
+      // Stripe's page; she comes back to Home, where her number is ordered once it's paid.
+      await startCheckout("signup");
+      setBusy(false);
+      return;
+    }
     if (ok) await activateNumber();
+    setBusy(false);
+    if (ok) void navigate({ to: "/app", replace: true });
+  }
+
+  async function finishLater() {
+    if (!profile) return;
+    setBusy(true);
+    const ok = await save(
+      supabase
+        .from("profiles")
+        .update({ setup_done_at: new Date().toISOString() })
+        .eq("id", profile.id),
+      ["profile"],
+    );
     setBusy(false);
     if (ok) void navigate({ to: "/app", replace: true });
   }
@@ -180,10 +209,18 @@ function Setup() {
                 </p>
                 <p className="text-[14px] text-(--bk-muted)">Prices in AUD, including GST.</p>
               </div>
-              <p className="rounded-2xl border border-(--bk-border-strong) p-4 text-[16px] leading-snug font-bold text-(--bk-plum)">
-                Payments aren’t switched on yet, so there’s nothing to pay today. When you finish,
-                we set up your number and add your first 1,000 credits.
-              </p>
+              {payNow ? (
+                <p className="rounded-2xl border border-(--bk-border-strong) p-4 text-[16px] leading-snug font-bold text-(--bk-plum)">
+                  You pay on Stripe’s secure page. Your card is saved for top-ups, and is only
+                  charged again if you tap Top up or switch on auto top-up.
+                  {billing?.test ? " Test payments: no real money is taken." : ""}
+                </p>
+              ) : (
+                <p className="rounded-2xl border border-(--bk-border-strong) p-4 text-[16px] leading-snug font-bold text-(--bk-plum)">
+                  Payments aren’t switched on yet, so there’s nothing to pay today. When you finish,
+                  we set up your number and add your first 1,000 credits.
+                </p>
+              )}
               <div className="flex flex-col gap-2 rounded-2xl bg-(--bk-lilac) p-4 text-[16px] leading-snug text-(--bk-plum)">
                 <p className="font-extrabold">Your assistant starts off for clients</p>
                 <p>
@@ -203,8 +240,19 @@ function Setup() {
                 </div>
               ) : null}
               <Btn disabled={busy} onClick={() => void finish()}>
-                {busy ? "Getting your number…" : "Finish and get my number"}
+                {payNow
+                  ? busy
+                    ? "Opening payment…"
+                    : "Pay $200 and get my number"
+                  : busy
+                    ? "Getting your number…"
+                    : "Finish and get my number"}
               </Btn>
+              {payNow ? (
+                <Btn variant="outline" disabled={busy} onClick={() => void finishLater()}>
+                  Finish now, pay later
+                </Btn>
+              ) : null}
             </>
           ) : null}
 

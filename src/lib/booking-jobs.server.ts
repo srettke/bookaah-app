@@ -50,7 +50,7 @@ type Her = {
 };
 
 const MIN = 60_000;
-const HER_FIELDS =
+export const HER_FIELDS =
   "id, primary_mobile, notifications, notify_preview, templates, time_zone, home_state, signature_on, working_name";
 
 /**

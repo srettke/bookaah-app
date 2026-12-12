@@ -1,7 +1,7 @@
+import { BillingSection } from "@/components/app/billing-section";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
-import { toast } from "sonner";
 
 import { AiSection } from "@/components/app/ai-section";
 import { DepositSection } from "@/components/app/deposit-section";
@@ -127,24 +127,8 @@ function SettingsScreen() {
       >
         <LinkSection profile={profile} />
       </Group>
-      <Group title="Billing" hint="Your number, credits and top-ups.">
-        <p className="text-[17px] font-extrabold text-(--bk-plum)">
-          {account?.bookaah_number
-            ? `${formatPhone(account.bookaah_number)} · ${account.credits} credits`
-            : "No number yet"}
-        </p>
-        <p className="text-[15px] leading-snug text-(--bk-text)">
-          $100 a week for 1,000 credits or 7 days, whichever ends first. A $100 top-up adds 1,000
-          credits and restarts the 7 days. Unused credits expire after 7 days. Reminders sent when
-          you’re out of credits are taken from your next top-up. Prices in AUD, including GST.
-        </p>
-        <Flag
-          profile={profile}
-          field="auto_topup"
-          label="Auto top-up"
-          hint="Tops up for you when credits or days run out."
-        />
-        <Btn onClick={() => toast("Top-ups aren’t switched on yet.")}>Top up</Btn>
+      <Group title="Billing" hint="Your number, credits, card and top-ups.">
+        <BillingSection profile={profile} account={account} />
       </Group>
       <Btn variant="outline" onClick={startTour}>
         Show me around again
@@ -157,7 +141,7 @@ function SettingsScreen() {
   );
 }
 
-function flagPatch(field: "signature_on" | "auto_topup", v: boolean) {
+function flagPatch(field: "signature_on", v: boolean) {
   const patch: TablesUpdate<"profiles"> = {};
   patch[field] = v;
   return patch;
@@ -195,7 +179,7 @@ function Flag({
   hint,
 }: {
   profile: Profile;
-  field: "signature_on" | "auto_topup";
+  field: "signature_on";
   label: string;
   hint: string;
 }) {

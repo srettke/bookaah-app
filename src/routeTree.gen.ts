@@ -28,6 +28,7 @@ import { Route as AuthenticatedAppMessagesIndexRouteImport } from './routes/_aut
 import { Route as AuthenticatedAppMessagesClientIdRouteImport } from './routes/_authenticated/app/messages/$clientId'
 import { Route as AuthenticatedAppMessagesMeRouteImport } from './routes/_authenticated/app/messages/me'
 import { Route as ApiPublicMobileMessageInboundRouteImport } from './routes/api/public/mobile-message.inbound'
+import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe.webhook'
 import { Route as ApiPublicSupabaseSendSmsRouteImport } from './routes/api/public/supabase.send-sms'
 import { Route as ApiPublicVideoJustTextJessRouteImport } from './routes/api/public/video.just-text-jess'
 
@@ -133,6 +134,11 @@ const ApiPublicMobileMessageInboundRoute =
     path: '/api/public/mobile-message/inbound',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicStripeWebhookRoute = ApiPublicStripeWebhookRouteImport.update({
+  id: '/api/public/stripe/webhook',
+  path: '/api/public/stripe/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicSupabaseSendSmsRoute =
   ApiPublicSupabaseSendSmsRouteImport.update({
     id: '/api/public/supabase/send-sms',
@@ -164,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/app/messages/$clientId': typeof AuthenticatedAppMessagesClientIdRoute
   '/app/messages/me': typeof AuthenticatedAppMessagesMeRoute
   '/api/public/mobile-message/inbound': typeof ApiPublicMobileMessageInboundRoute
+  '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/supabase/send-sms': typeof ApiPublicSupabaseSendSmsRoute
   '/api/public/video/just-text-jess': typeof ApiPublicVideoJustTextJessRoute
   '/app/messages/': typeof AuthenticatedAppMessagesIndexRoute
@@ -185,6 +192,7 @@ export interface FileRoutesByTo {
   '/app/messages/$clientId': typeof AuthenticatedAppMessagesClientIdRoute
   '/app/messages/me': typeof AuthenticatedAppMessagesMeRoute
   '/api/public/mobile-message/inbound': typeof ApiPublicMobileMessageInboundRoute
+  '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/supabase/send-sms': typeof ApiPublicSupabaseSendSmsRoute
   '/api/public/video/just-text-jess': typeof ApiPublicVideoJustTextJessRoute
   '/app/messages': typeof AuthenticatedAppMessagesIndexRoute
@@ -209,6 +217,7 @@ export interface FileRoutesById {
   '/_authenticated/app/messages/$clientId': typeof AuthenticatedAppMessagesClientIdRoute
   '/_authenticated/app/messages/me': typeof AuthenticatedAppMessagesMeRoute
   '/api/public/mobile-message/inbound': typeof ApiPublicMobileMessageInboundRoute
+  '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/supabase/send-sms': typeof ApiPublicSupabaseSendSmsRoute
   '/api/public/video/just-text-jess': typeof ApiPublicVideoJustTextJessRoute
   '/_authenticated/app/messages/': typeof AuthenticatedAppMessagesIndexRoute
@@ -233,6 +242,7 @@ export interface FileRouteTypes {
     | '/app/messages/$clientId'
     | '/app/messages/me'
     | '/api/public/mobile-message/inbound'
+    | '/api/public/stripe/webhook'
     | '/api/public/supabase/send-sms'
     | '/api/public/video/just-text-jess'
     | '/app/messages/'
@@ -254,6 +264,7 @@ export interface FileRouteTypes {
     | '/app/messages/$clientId'
     | '/app/messages/me'
     | '/api/public/mobile-message/inbound'
+    | '/api/public/stripe/webhook'
     | '/api/public/supabase/send-sms'
     | '/api/public/video/just-text-jess'
     | '/app/messages'
@@ -277,6 +288,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/messages/$clientId'
     | '/_authenticated/app/messages/me'
     | '/api/public/mobile-message/inbound'
+    | '/api/public/stripe/webhook'
     | '/api/public/supabase/send-sms'
     | '/api/public/video/just-text-jess'
     | '/_authenticated/app/messages/'
@@ -290,6 +302,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
   ApiPublicMobileMessageInboundRoute: typeof ApiPublicMobileMessageInboundRoute
+  ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
   ApiPublicSupabaseSendSmsRoute: typeof ApiPublicSupabaseSendSmsRoute
   ApiPublicVideoJustTextJessRoute: typeof ApiPublicVideoJustTextJessRoute
 }
@@ -429,6 +442,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileMessageInboundRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/stripe/webhook': {
+      id: '/api/public/stripe/webhook'
+      path: '/api/public/stripe/webhook'
+      fullPath: '/api/public/stripe/webhook'
+      preLoaderRoute: typeof ApiPublicStripeWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/supabase/send-sms': {
       id: '/api/public/supabase/send-sms'
       path: '/api/public/supabase/send-sms'
@@ -498,6 +518,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
   ApiPublicMobileMessageInboundRoute: ApiPublicMobileMessageInboundRoute,
+  ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
   ApiPublicSupabaseSendSmsRoute: ApiPublicSupabaseSendSmsRoute,
   ApiPublicVideoJustTextJessRoute: ApiPublicVideoJustTextJessRoute,
 }

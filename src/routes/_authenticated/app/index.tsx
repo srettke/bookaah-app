@@ -28,6 +28,8 @@ import {
   useProfile,
   useSave,
   useActivateNumber,
+  useBilling,
+  useStartCheckout,
   type Profile,
 } from "@/hooks/use-app-data";
 import { useInstallGuide } from "@/hooks/use-install";
@@ -253,6 +255,14 @@ function HomeScreen() {
   const [adding, setAdding] = useState(false);
   const [gettingNumber, setGettingNumber] = useState(false);
   const activateNumber = useActivateNumber();
+  const { data: billing } = useBilling();
+  const startCheckout = useStartCheckout();
+  const [paying, setPaying] = useState(false);
+  const pay = (kind: "signup" | "topup") => {
+    setPaying(true);
+    void startCheckout(kind).finally(() => setPaying(false));
+  };
+  const mustPay = Boolean(billing?.on && !account?.bookaah_number && !account?.signup_paid_at);
   const now = useNow();
   const install = useInstallGuide();
 
@@ -322,14 +332,20 @@ function HomeScreen() {
               <span className="text-[15px] leading-snug text-(--bk-muted)">
                 {account?.number_status === "ordering"
                   ? "This can take a minute. Tap Check to see if it’s ready."
-                  : "Your number comes with your first 1,000 credits."}
+                  : mustPay
+                    ? "$200: your number, plus your first week of 1,000 credits."
+                    : "Your number comes with your first 1,000 credits."}
               </span>
             </>
           )}
         </div>
         {account?.bookaah_number ? (
-          <Btn size="md" onClick={() => toast("Top-ups aren’t switched on yet.")}>
-            Top up
+          <Btn size="md" disabled={paying} onClick={() => pay("topup")}>
+            {paying ? "Opening…" : "Top up"}
+          </Btn>
+        ) : mustPay ? (
+          <Btn size="md" disabled={paying} onClick={() => pay("signup")}>
+            {paying ? "Opening…" : "Pay $200"}
           </Btn>
         ) : (
           <Btn

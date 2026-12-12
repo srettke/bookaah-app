@@ -203,6 +203,13 @@ export async function runDueReplies(admin: Admin, now: Date = new Date()): Promi
   }
   try {
     await runBookingJobs(admin, now);
+    // Auto top-ups first, so a topped-up account isn't warned about low credits.
+    try {
+      const { runAutoTopups } = await import("./payments.server");
+      await runAutoTopups(admin, now);
+    } catch (e) {
+      console.error("Auto top-ups not run", e instanceof Error ? e.message : e);
+    }
     await runCreditWarnings(admin, now);
   } catch (e) {
     console.error("Booking texts not run", e instanceof Error ? e.message : e);

@@ -100,7 +100,9 @@ export type Database = {
       };
       accounts: {
         Row: {
+          auto_topup_failed_at: string | null;
           bookaah_number: string | null;
+          card_label: string;
           created_at: string;
           credits: number;
           number_error: string | null;
@@ -109,12 +111,17 @@ export type Database = {
           number_renews_on: string | null;
           number_status: string;
           period_ends_at: string | null;
+          signup_paid_at: string | null;
+          stripe_customer_id: string | null;
+          stripe_payment_method: string | null;
           user_id: string;
           warned: NonNullable<Json>;
         };
         ComputedFields: never;
         Insert: {
+          auto_topup_failed_at?: string | null;
           bookaah_number?: string | null;
+          card_label?: string;
           created_at?: string;
           credits?: number;
           number_error?: string | null;
@@ -123,11 +130,16 @@ export type Database = {
           number_renews_on?: string | null;
           number_status?: string;
           period_ends_at?: string | null;
+          signup_paid_at?: string | null;
+          stripe_customer_id?: string | null;
+          stripe_payment_method?: string | null;
           user_id: string;
           warned?: NonNullable<Json>;
         };
         Update: {
+          auto_topup_failed_at?: string | null;
           bookaah_number?: string | null;
+          card_label?: string;
           created_at?: string;
           credits?: number;
           number_error?: string | null;
@@ -136,6 +148,9 @@ export type Database = {
           number_renews_on?: string | null;
           number_status?: string;
           period_ends_at?: string | null;
+          signup_paid_at?: string | null;
+          stripe_customer_id?: string | null;
+          stripe_payment_method?: string | null;
           user_id?: string;
           warned?: NonNullable<Json>;
         };
@@ -555,6 +570,57 @@ export type Database = {
           },
         ];
       };
+      payments: {
+        Row: {
+          amount_cents: number;
+          applied_at: string | null;
+          created_at: string;
+          error: string;
+          id: string;
+          kind: string;
+          paid_at: string | null;
+          status: string;
+          stripe_payment_intent: string | null;
+          stripe_session_id: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          applied_at?: string | null;
+          created_at?: string;
+          error?: string;
+          id?: string;
+          kind: string;
+          paid_at?: string | null;
+          status?: string;
+          stripe_payment_intent?: string | null;
+          stripe_session_id?: string | null;
+          user_id: string;
+        };
+        Update: {
+          amount_cents?: number;
+          applied_at?: string | null;
+          created_at?: string;
+          error?: string;
+          id?: string;
+          kind?: string;
+          paid_at?: string | null;
+          status?: string;
+          stripe_payment_intent?: string | null;
+          stripe_session_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payments_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           ai_stops_after_booking: boolean;
@@ -936,6 +1002,7 @@ export type Database = {
     };
     Functions: {
       badge_count: { Args: { p_user?: string }; Returns: number };
+      apply_payment: { Args: { p_intent: string; p_payment: string }; Returns: string };
       claim_number_order: { Args: { p_user: string }; Returns: string };
       claim_text_send: {
         Args: { p_credits: number; p_message: string; p_user: string };

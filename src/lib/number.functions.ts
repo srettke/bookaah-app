@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { welcomeFor } from "./me.server";
 import { orderNumberFor, type NumberResult } from "./number.server";
+import { paymentsOn } from "./payments.server";
 
 /** Gets the signed-in person their Bookaah number and first week of credits, once setup is finished. */
 export const activateNumber = createServerFn({ method: "POST" })
@@ -13,6 +14,16 @@ export const activateNumber = createServerFn({ method: "POST" })
       .eq("id", context.userId)
       .maybeSingle();
     if (!profile?.setup_done_at) return { status: "failed", number: null };
+    // With payments on, a new number comes only after the $200 is paid (owner's decision, 10 Dec 2026).
+    if (paymentsOn()) {
+      const { data: account } = await context.supabase
+        .from("accounts")
+        .select("signup_paid_at, bookaah_number")
+        .eq("user_id", context.userId)
+        .maybeSingle();
+      if (!account?.bookaah_number && !account?.signup_paid_at)
+        return { status: "unpaid", number: null };
+    }
     const result = await orderNumberFor(context.userId);
     // Her assistant says hello from her new number (owner's request, 12 Dec 2026).
     if (result.status === "active") {

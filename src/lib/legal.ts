@@ -106,7 +106,7 @@ const TERMS: LegalDoc = {
         "When your credits run out or your 7 days end, texts to your Bookaah number are still received and shown in the app, but the AI assistant and your outgoing texts stop. Reminders and confirmation texts for bookings already in your calendar still send, and the credits they use are taken from your next top-up, so your balance can go below zero.",
         "We warn you in the app and by text when you have 100 credits left, and 2 days and 1 day before your 7 days end.",
         "If you switch on auto top-up, you authorise us to charge your saved payment method $100 for a new pack each time the app shows that auto top-up will run, for example when your credits are nearly used or your 7 days are ending. You can switch it off at any time in Settings, and it stops before the next charge.",
-        "Payments are processed by our payment provider. We don't store your full card details.",
+        "Payments are processed by Stripe, our payment provider. Your card details go to Stripe, not to us, and we never see your full card number. When you pay, your card is saved with Stripe so you can top up; it's only charged again when you tap Top up or have auto top-up switched on.",
         "Setup fees and credits aren't refundable if you change your mind. You may be entitled to a refund or other remedy under the Australian Consumer Law, for example if the Service has a major failure, and you may be able to claim under our [Guarantee Terms](/guarantee-terms).",
         "We may change our prices. A new price applies only to purchases made after we've shown it to you, and doesn't change a pack you've already bought.",
       ],
@@ -246,7 +246,7 @@ const PRIVACY: LegalDoc = {
             "your profile: services, prices, extras, locations, working hours, calendar, message templates, profile link and tone settings;",
             "your texts with clients, and the instructions you text to your assistant;",
             "your emergency contact's name and mobile number, and outcall addresses when you use I'm Safe;",
-            "payment records, such as amounts, dates and a payment reference (our payment provider handles your card details); and",
+            "payment records, such as amounts, dates, a payment reference and your card's type and last four digits (Stripe, our payment provider, holds your card details); and",
             "technical information, such as your device and browser type, IP address, sign-in records, notification settings and app activity logs.",
           ],
         },
@@ -325,7 +325,7 @@ const PRIVACY: LegalDoc = {
             "Supabase: our database and sign-in service. Our database is hosted in Sydney, Australia.",
             "Cloudflare: hosts the app and website and protects them from attacks. Its network may process information outside Australia.",
             "Mobile Message and mobile network carriers: send and receive texts.",
-            "Our payment provider: processes payments.",
+            "Stripe (our payment provider): processes payments and keeps your saved card.",
             "Grok, from xAI (our AI provider): writes the assistant's replies when a provider switches it on, and reads the phone numbers off screenshots a provider uploads to import clients. Screenshots aren't kept.",
             "Apple, Google, Mozilla and Microsoft: deliver push notifications to your phone. Notification content is encrypted so they can't read it.",
             "Microsoft: our email.",
@@ -340,7 +340,7 @@ const PRIVACY: LegalDoc = {
     {
       heading: "Information sent overseas",
       clauses: [
-        "Our main database is in Australia. Some of our service providers may process information overseas, including Cloudflare (worldwide), the push notification services (including in the United States), Grok, our AI provider (in the United States and other countries), and our payment provider. We take reasonable steps to make sure they protect it.",
+        "Our main database is in Australia. Some of our service providers may process information overseas, including Cloudflare (worldwide), the push notification services (including in the United States), Grok, our AI provider (in the United States and other countries), and Stripe, our payment provider (in the United States and other countries). We take reasonable steps to make sure they protect it.",
       ],
     },
     {
