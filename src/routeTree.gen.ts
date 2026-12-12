@@ -21,6 +21,7 @@ import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAppBulkRouteImport } from './routes/_authenticated/app/bulk'
 import { Route as AuthenticatedAppCalendarRouteImport } from './routes/_authenticated/app/calendar'
 import { Route as AuthenticatedAppClientsRouteImport } from './routes/_authenticated/app/clients'
+import { Route as AuthenticatedAppSalesRouteImport } from './routes/_authenticated/app/sales'
 import { Route as AuthenticatedAppServicesRouteImport } from './routes/_authenticated/app/services'
 import { Route as AuthenticatedAppSettingsRouteImport } from './routes/_authenticated/app/settings'
 import { Route as AuthenticatedAppClientsImportRouteImport } from './routes/_authenticated/app/clients_.import'
@@ -90,6 +91,11 @@ const AuthenticatedAppCalendarRoute =
 const AuthenticatedAppClientsRoute = AuthenticatedAppClientsRouteImport.update({
   id: '/clients',
   path: '/clients',
+  getParentRoute: () => AuthenticatedAppRouteRoute,
+} as any)
+const AuthenticatedAppSalesRoute = AuthenticatedAppSalesRouteImport.update({
+  id: '/sales',
+  path: '/sales',
   getParentRoute: () => AuthenticatedAppRouteRoute,
 } as any)
 const AuthenticatedAppServicesRoute =
@@ -163,6 +169,7 @@ export interface FileRoutesByFullPath {
   '/app/bulk': typeof AuthenticatedAppBulkRoute
   '/app/calendar': typeof AuthenticatedAppCalendarRoute
   '/app/clients': typeof AuthenticatedAppClientsRoute
+  '/app/sales': typeof AuthenticatedAppSalesRoute
   '/app/services': typeof AuthenticatedAppServicesRoute
   '/app/settings': typeof AuthenticatedAppSettingsRoute
   '/app/': typeof AuthenticatedAppIndexRoute
@@ -185,6 +192,7 @@ export interface FileRoutesByTo {
   '/app/bulk': typeof AuthenticatedAppBulkRoute
   '/app/calendar': typeof AuthenticatedAppCalendarRoute
   '/app/clients': typeof AuthenticatedAppClientsRoute
+  '/app/sales': typeof AuthenticatedAppSalesRoute
   '/app/services': typeof AuthenticatedAppServicesRoute
   '/app/settings': typeof AuthenticatedAppSettingsRoute
   '/app': typeof AuthenticatedAppIndexRoute
@@ -210,6 +218,7 @@ export interface FileRoutesById {
   '/_authenticated/app/bulk': typeof AuthenticatedAppBulkRoute
   '/_authenticated/app/calendar': typeof AuthenticatedAppCalendarRoute
   '/_authenticated/app/clients': typeof AuthenticatedAppClientsRoute
+  '/_authenticated/app/sales': typeof AuthenticatedAppSalesRoute
   '/_authenticated/app/services': typeof AuthenticatedAppServicesRoute
   '/_authenticated/app/settings': typeof AuthenticatedAppSettingsRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
@@ -235,6 +244,7 @@ export interface FileRouteTypes {
     | '/app/bulk'
     | '/app/calendar'
     | '/app/clients'
+    | '/app/sales'
     | '/app/services'
     | '/app/settings'
     | '/app/'
@@ -257,6 +267,7 @@ export interface FileRouteTypes {
     | '/app/bulk'
     | '/app/calendar'
     | '/app/clients'
+    | '/app/sales'
     | '/app/services'
     | '/app/settings'
     | '/app'
@@ -281,6 +292,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/bulk'
     | '/_authenticated/app/calendar'
     | '/_authenticated/app/clients'
+    | '/_authenticated/app/sales'
     | '/_authenticated/app/services'
     | '/_authenticated/app/settings'
     | '/_authenticated/app/'
@@ -393,6 +405,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppClientsRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/app/sales': {
+      id: '/_authenticated/app/sales'
+      path: '/sales'
+      fullPath: '/app/sales'
+      preLoaderRoute: typeof AuthenticatedAppSalesRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/app/services': {
       id: '/_authenticated/app/services'
       path: '/services'
@@ -470,6 +489,7 @@ interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppBulkRoute: typeof AuthenticatedAppBulkRoute
   AuthenticatedAppCalendarRoute: typeof AuthenticatedAppCalendarRoute
   AuthenticatedAppClientsRoute: typeof AuthenticatedAppClientsRoute
+  AuthenticatedAppSalesRoute: typeof AuthenticatedAppSalesRoute
   AuthenticatedAppServicesRoute: typeof AuthenticatedAppServicesRoute
   AuthenticatedAppSettingsRoute: typeof AuthenticatedAppSettingsRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
@@ -483,6 +503,7 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppBulkRoute: AuthenticatedAppBulkRoute,
   AuthenticatedAppCalendarRoute: AuthenticatedAppCalendarRoute,
   AuthenticatedAppClientsRoute: AuthenticatedAppClientsRoute,
+  AuthenticatedAppSalesRoute: AuthenticatedAppSalesRoute,
   AuthenticatedAppServicesRoute: AuthenticatedAppServicesRoute,
   AuthenticatedAppSettingsRoute: AuthenticatedAppSettingsRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,

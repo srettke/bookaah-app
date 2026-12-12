@@ -214,6 +214,12 @@ export async function runDueReplies(admin: Admin, now: Date = new Date()): Promi
   } catch (e) {
     console.error("Booking texts not run", e instanceof Error ? e.message : e);
   }
+  try {
+    const { runSales } = await import("./sales.server");
+    await runSales(admin, now);
+  } catch (e) {
+    console.error("Sales not run", e instanceof Error ? e.message : e);
+  }
   const { data, error } = await admin
     .from("clients")
     .select("id, user_id")

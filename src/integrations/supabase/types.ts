@@ -784,6 +784,100 @@ export type Database = {
           },
         ];
       };
+      sales_leads: {
+        Row: {
+          ai_claimed_at: string | null;
+          ai_due_at: string | null;
+          ai_on: boolean;
+          created_at: string;
+          first_message: string;
+          id: string;
+          last_message_at: string | null;
+          name: string;
+          phone: string;
+          queued_at: string | null;
+          sent_at: string | null;
+          source: string;
+          status: string;
+          unread: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          ai_claimed_at?: string | null;
+          ai_due_at?: string | null;
+          ai_on?: boolean;
+          created_at?: string;
+          first_message?: string;
+          id?: string;
+          last_message_at?: string | null;
+          name?: string;
+          phone: string;
+          queued_at?: string | null;
+          sent_at?: string | null;
+          source?: string;
+          status?: string;
+          unread?: boolean;
+        };
+        Update: {
+          ai_claimed_at?: string | null;
+          ai_due_at?: string | null;
+          ai_on?: boolean;
+          created_at?: string;
+          first_message?: string;
+          id?: string;
+          last_message_at?: string | null;
+          name?: string;
+          phone?: string;
+          queued_at?: string | null;
+          sent_at?: string | null;
+          source?: string;
+          status?: string;
+          unread?: boolean;
+        };
+        Relationships: [];
+      };
+      sales_messages: {
+        Row: {
+          author: string;
+          body: string;
+          created_at: string;
+          delivery: string;
+          direction: string;
+          id: string;
+          lead_id: string;
+          ref: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          author?: string;
+          body: string;
+          created_at?: string;
+          delivery?: string;
+          direction: string;
+          id?: string;
+          lead_id: string;
+          ref?: string | null;
+        };
+        Update: {
+          author?: string;
+          body?: string;
+          created_at?: string;
+          delivery?: string;
+          direction?: string;
+          id?: string;
+          lead_id?: string;
+          ref?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sales_messages_lead_id_fkey";
+            columns: ["lead_id"];
+            isOneToOne: false;
+            referencedRelation: "sales_leads";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       server_keys: {
         Row: {
           created_at: string;
@@ -1004,6 +1098,8 @@ export type Database = {
       badge_count: { Args: { p_user?: string }; Returns: number };
       apply_payment: { Args: { p_intent: string; p_payment: string }; Returns: string };
       claim_number_order: { Args: { p_user: string }; Returns: string };
+      claim_sales_reply: { Args: { p_lead: string }; Returns: boolean };
+      claim_sales_send: { Args: never; Returns: string };
       claim_text_send: {
         Args: { p_credits: number; p_message: string; p_user: string };
         Returns: string;

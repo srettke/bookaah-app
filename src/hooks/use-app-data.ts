@@ -8,6 +8,7 @@ import type { Json, Tables } from "@/integrations/supabase/types";
 import { getNetworkColours, getRatingCounts } from "@/lib/network.functions";
 import { activateNumber } from "@/lib/number.functions";
 import { billingStatus, confirmCheckout, startCheckout } from "@/lib/payments.functions";
+import { salesAccess } from "@/lib/sales.functions";
 import { dollars, ISSUE_NUMBERS, SIGNUP_CENTS } from "@/lib/payments";
 import { deliverText } from "@/lib/sending.functions";
 import { canText, sendFailText } from "@/lib/sending";
@@ -582,4 +583,14 @@ export function usePaymentReturn() {
       }
     })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/** Whether the owner's Sales area shows (only for his mobile). */
+export function useSalesAccess() {
+  const access = useServerFn(salesAccess);
+  return useQuery({
+    queryKey: ["sales-access"],
+    queryFn: () => access(),
+    staleTime: 10 * 60 * 1000,
+  });
 }

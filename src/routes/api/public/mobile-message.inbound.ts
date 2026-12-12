@@ -29,6 +29,18 @@ export const Route = createFileRoute("/api/public/mobile-message/inbound")({
         if (!text) return new Response("ok");
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        // Texts to the owner's sales number belong to the Sales area, not a provider.
+        const { SALES_NUMBER } = await import("@/lib/sales");
+        if (text.to === SALES_NUMBER) {
+          try {
+            const { receiveSalesText } = await import("@/lib/sales.server");
+            await receiveSalesText(supabaseAdmin, text);
+          } catch (e) {
+            console.error("Sales text not saved", e instanceof Error ? e.message : e);
+            return new Response("Try again", { status: 500 });
+          }
+          return new Response("ok");
+        }
         const { data: outcome, error } = await supabaseAdmin.rpc("receive_text", {
           p_to: text.to,
           p_from: text.from,

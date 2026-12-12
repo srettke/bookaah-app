@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  DEFAULT_FIRST_MESSAGE,
+  firstMessageFor,
+  readLeadList,
+  readSalesAnswer,
+  salesChat,
+  salesFacts,
+  salesPrompt,
+  statusAfter,
+} from "@/lib/sales";
+
+describe("first message", () => {
+  it("fills in the first name, or drops it, and always keeps the opt-out", () => {
+    expect(firstMessageFor(DEFAULT_FIRST_MESSAGE, "Mia Rose")).toMatch(/^Hi Mia, it's Sam/);
+    expect(firstMessageFor(DEFAULT_FIRST_MESSAGE, "")).toMatch(/^Hi, it's Sam|^Hi it's Sam/);
+    expect(firstMessageFor("Hi {name}, check out bookaah.com", "Sarah")).toBe(
+      "Hi Sarah, check out bookaah.com Reply STOP to opt out.",
+    );
+    expect(firstMessageFor(DEFAULT_FIRST_MESSAGE, "Mia").match(/Reply STOP/g)?.length).toBe(1);
+  });
+});
+
+describe("reading a list", () => {
+  it("reads a spreadsheet by its headings", () => {
+    const r = readLeadList(
+      'Name,Mobile,Source\nMia,0412 345 678,Expo Dec\n"Rose, Jr",+61423456789,\nBad,1234,',
+      "Phone call",
+    );
+    expect(r.rows).toEqual([
+      { phone: "+61412345678", name: "Mia", source: "Expo Dec" },
+      { phone: "+61423456789", name: "Rose, Jr", source: "Phone call" },
+    ]);
+    expect(r.skipped).toBe(1);
+  });
+
+  it("reads a pasted list without headings, once per number", () => {
+    const r = readLeadList(
+      "Mia, 0412 345 678\n0423456789 Sarah\n0412345678, Mia again",
+      "Agreed by text",
+    );
+    expect(r.rows.map((x) => [x.phone, x.name])).toEqual([
+      ["+61412345678", "Mia"],
+      ["+61423456789", ""],
+    ]);
+  });
+
+  it("reads a contacts file", () => {
+    const r = readLeadList("BEGIN:VCARD\nFN:Jade\nTEL:0434 456 789\nEND:VCARD", "Instagram DM");
+    expect(r.rows).toEqual([{ phone: "+61434456789", name: "Jade", source: "Instagram DM" }]);
+  });
+});
+
+describe("the sales AI", () => {
+  it("is told the facts, the prices the app charges, and the hand-over rules", () => {
+    const p = salesPrompt("Mia");
+    expect(p).toContain("Her name is Mia.");
+    expect(p).toContain(salesFacts());
+    expect(p).toMatch(/handover/);
+    expect(p).toMatch(/AI assistant/);
+    expect(salesFacts()).toMatch(/\$1,000 first-week guarantee/);
+  });
+
+  it("reads the conversation in order", () => {
+    const chat = salesChat("", [
+      { direction: "out", body: "Hi!" },
+      { direction: "in", body: "How much is it?" },
+    ]);
+    expect(chat.map((m) => m.role)).toEqual(["system", "assistant", "user"]);
+  });
+
+  it("checks its answer, and hands over when it can't be read", () => {
+    expect(
+      readSalesAnswer('{"reply":"It is $200 to start.","action":"reply","interested":false}'),
+    ).toEqual({
+      reply: "It is $200 to start.",
+      action: "reply",
+      interested: false,
+    });
+    expect(readSalesAnswer({ action: "reply" }).action).toBe("handover");
+    expect(
+      readSalesAnswer({ reply: "x".repeat(600), action: "weird" }).reply.length,
+    ).toBeLessThanOrEqual(480);
+  });
+
+  it("moves the lead along", () => {
+    const a = (action: "reply" | "handover" | "close", interested = false) => ({
+      reply: "ok",
+      action,
+      interested,
+    });
+    expect(statusAfter("sent", a("reply"))).toBe("replied");
+    expect(statusAfter("replied", a("reply", true))).toBe("interested");
+    expect(statusAfter("interested", a("reply"))).toBe("interested");
+    expect(statusAfter("replied", a("handover"))).toBe("handover");
+    expect(statusAfter("replied", a("close"))).toBe("not_interested");
+    expect(statusAfter("signed_up", a("close"))).toBe("signed_up");
+  });
+});

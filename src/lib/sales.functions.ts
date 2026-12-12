@@ -1,0 +1,190 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Tables } from "@/integrations/supabase/types";
+import { normaliseAuMobile } from "./phone";
+import { firstMessageFor, SALES_NUMBER } from "./sales";
+import { isSalesAdmin, sendSalesText } from "./sales.server";
+
+async function admin() {
+  return (await import("@/integrations/supabase/client.server")).supabaseAdmin;
+}
+
+/** Every Sales call checks the caller is the owner first. */
+async function ownerOnly(userId: string) {
+  const db = await admin();
+  if (!(await isSalesAdmin(db, userId))) throw new Error("Not allowed");
+  return db;
+}
+
+export type SalesLead = Pick<
+  Tables<"sales_leads">,
+  | "id"
+  | "phone"
+  | "name"
+  | "source"
+  | "status"
+  | "ai_on"
+  | "unread"
+  | "last_message_at"
+  | "created_at"
+>;
+
+/** Whether the Sales area shows for this person. */
+export const salesAccess = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ allowed: boolean; number: string }> => ({
+    allowed: await isSalesAdmin(await admin(), context.userId),
+    number: SALES_NUMBER,
+  }));
+
+export const salesLeads = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<SalesLead[]> => {
+    const db = await ownerOnly(context.userId);
+    const { data } = await db
+      .from("sales_leads")
+      .select("id, phone, name, source, status, ai_on, unread, last_message_at, created_at")
+      .order("last_message_at", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false })
+      .limit(5000);
+    return data ?? [];
+  });
+
+export const salesThread = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ leadId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await ownerOnly(context.userId);
+    const { data: messages } = await db
+      .from("sales_messages")
+      .select("id, direction, author, body, delivery, created_at")
+      .eq("lead_id", data.leadId)
+      .order("created_at")
+      .limit(500);
+    await db.from("sales_leads").update({ unread: false }).eq("id", data.leadId);
+    return messages ?? [];
+  });
+
+const leadRow = z.object({
+  phone: z.string().max(20),
+  name: z.string().max(60),
+  source: z.string().trim().min(1).max(200),
+});
+
+/** Adds people to the list. Numbers already there are left as they are. */
+export const importSalesLeads = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ rows: z.array(leadRow).max(2000) }).parse(d))
+  .handler(async ({ data, context }): Promise<{ added: number }> => {
+    const db = await ownerOnly(context.userId);
+    const rows = data.rows
+      .map((r) => ({ ...r, phone: normaliseAuMobile(r.phone) ?? "" }))
+      .filter((r) => r.phone);
+    if (rows.length === 0) return { added: 0 };
+    const { data: added, error } = await db
+      .from("sales_leads")
+      .upsert(rows, { onConflict: "phone", ignoreDuplicates: true })
+      .select("id");
+    if (error) throw new Error(error.message);
+    return { added: added?.length ?? 0 };
+  });
+
+/** Queues the first message for leads that haven't been texted; they go out one a minute. */
+export const queueFirstMessages = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z
+      .object({
+        leadIds: z.array(z.string().uuid()).min(1).max(2000),
+        template: z.string().min(20).max(640),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }): Promise<{ queued: number }> => {
+    const db = await ownerOnly(context.userId);
+    const { data: leads } = await db
+      .from("sales_leads")
+      .select("id, name")
+      .in("id", data.leadIds)
+      .in("status", ["new", "failed"]);
+    let queued = 0;
+    const now = Date.now();
+    for (const [i, l] of (leads ?? []).entries()) {
+      const { error } = await db
+        .from("sales_leads")
+        .update({
+          status: "queued",
+          first_message: firstMessageFor(data.template, l.name),
+          queued_at: new Date(now + i).toISOString(),
+        })
+        .eq("id", l.id)
+        .in("status", ["new", "failed"]);
+      if (!error) queued += 1;
+    }
+    return { queued };
+  });
+
+/** Stops leads still waiting to be texted. */
+export const unqueueFirstMessages = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ stopped: number }> => {
+    const db = await ownerOnly(context.userId);
+    const { data } = await db
+      .from("sales_leads")
+      .update({ status: "new", queued_at: null })
+      .eq("status", "queued")
+      .select("id");
+    return { stopped: data?.length ?? 0 };
+  });
+
+/** Sam texts a lead himself. */
+export const sendSalesReply = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z.object({ leadId: z.string().uuid(), body: z.string().trim().min(1).max(640) }).parse(d),
+  )
+  .handler(async ({ data, context }): Promise<{ ok: boolean }> => {
+    const db = await ownerOnly(context.userId);
+    const { data: lead } = await db
+      .from("sales_leads")
+      .select("id, phone, status")
+      .eq("id", data.leadId)
+      .maybeSingle();
+    if (!lead || lead.status === "opted_out") return { ok: false };
+    return { ok: await sendSalesText(db, lead, data.body, "sam") };
+  });
+
+/** Switches the sales AI on or off for one lead (and clears "Needs you" when switched back on). */
+export const setSalesAi = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ leadId: z.string().uuid(), on: z.boolean() }).parse(d))
+  .handler(async ({ data, context }): Promise<{ ok: boolean }> => {
+    const db = await ownerOnly(context.userId);
+    const { data: lead } = await db
+      .from("sales_leads")
+      .select("status")
+      .eq("id", data.leadId)
+      .maybeSingle();
+    if (!lead) return { ok: false };
+    const { error } = await db
+      .from("sales_leads")
+      .update({
+        ai_on: data.on && lead.status !== "opted_out",
+        ...(data.on && lead.status === "handover" ? { status: "replied" } : {}),
+        ...(data.on ? {} : { ai_due_at: null }),
+      })
+      .eq("id", data.leadId);
+    return { ok: !error };
+  });
+
+/** Takes a lead off the list. */
+export const deleteSalesLead = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ leadId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }): Promise<{ ok: boolean }> => {
+    const db = await ownerOnly(context.userId);
+    const { error } = await db.from("sales_leads").delete().eq("id", data.leadId);
+    return { ok: !error };
+  });

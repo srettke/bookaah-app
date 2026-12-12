@@ -43,7 +43,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0026_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0027_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
@@ -146,6 +146,17 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   $10 for the number and $10 a pack, and a paid sign-up gets its credits and 7 days without a
   number (`ISSUE_NUMBERS`), so testing doesn't buy $110 numbers. Every price on screen comes from
   those constants. Set it to false for $100 + $100 and real numbers.
+- The owner's Sales area (owner's request, 12 Dec 2026): `/app/sales`, shown only to the mobiles in
+  `SALES_ADMIN_MOBILES`, and every server fn in `src/lib/sales.functions.ts` checks that first
+  (`isSalesAdmin`). Leads (workers who agreed to hear about Bookaah; `source` keeps where they agreed)
+  are in `sales_leads`/`sales_messages` (0026, no browser access). First messages go one a minute from
+  `SALES_NUMBER` (0420 166 231) through Mobile Message, paid from its balance, not provider credits;
+  texts to that number are routed to `receiveSalesText` by the inbound route before `receive_text`.
+  The sales AI (Grok, `salesPrompt`, tool `sales_reply`, facts and prices from `salesFacts`) answers
+  replies from the every-minute job (`runSales`), hands over to Sam (push) when asked for a person,
+  upset or unsure, closes politely when they're not interested, and never texts after STOP. Pure parts
+  in `src/lib/sales.ts` (tests: `sales.test.ts`). Why: the owner can work a long consented list
+  without the texts or conversations mixing with any provider's.
 - Phone numbers are stored as `+614XXXXXXXX`; money as integer cents. Why: one format for matching
   numbers across providers and no rounding errors.
 - The installable app is `public/manifest.webmanifest` plus `public/sw.js`, a service worker that

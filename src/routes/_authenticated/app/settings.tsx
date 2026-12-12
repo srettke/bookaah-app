@@ -1,5 +1,5 @@
 import { BillingSection } from "@/components/app/billing-section";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
@@ -19,7 +19,14 @@ import { areaCls, Btn, Field, inputCls, PageTitle, ToggleRow } from "@/component
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesUpdate } from "@/integrations/supabase/types";
-import { asJson, useAccount, useProfile, useSave, type Profile } from "@/hooks/use-app-data";
+import {
+  asJson,
+  useAccount,
+  useProfile,
+  useSalesAccess,
+  useSave,
+  type Profile,
+} from "@/hooks/use-app-data";
 import { useSignOut } from "@/hooks/use-sign-out";
 import { useStartTour } from "@/hooks/use-tour";
 import {
@@ -63,6 +70,7 @@ function SettingsScreen() {
   const { data: account } = useAccount();
   const signOut = useSignOut();
   const startTour = useStartTour();
+  const { data: sales } = useSalesAccess();
   if (!profile) return <p className="text-(--bk-muted)">Loading…</p>;
   return (
     <>
@@ -130,6 +138,14 @@ function SettingsScreen() {
       <Group title="Billing" hint="Your number, credits, card and top-ups.">
         <BillingSection profile={profile} account={account} />
       </Group>
+      {sales?.allowed ? (
+        <Link
+          to="/app/sales"
+          className="flex h-14 items-center justify-center rounded-2xl bg-(--bk-plum) text-[18px] font-extrabold text-(--bk-white)"
+        >
+          Sales (only you see this)
+        </Link>
+      ) : null}
       <Btn variant="outline" onClick={startTour}>
         Show me around again
       </Btn>
