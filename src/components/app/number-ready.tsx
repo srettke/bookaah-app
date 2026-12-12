@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { BottomSheet, Btn } from "@/components/app/ui";
 import { supabase } from "@/integrations/supabase/client";
 import { useSave, type Profile } from "@/hooks/use-app-data";
+import { TEST_BOOKING_TEXT } from "@/lib/owner-assistant";
 import { formatPhone } from "@/lib/phone";
 
 const key = (number: string) => `bk-number-shown-${number}`;
@@ -25,9 +26,16 @@ function markShown(number: string) {
   }
 }
 
+/** A link that opens her Messages app with the text ready to send (iPhones use "&", others "?"). */
+export function smsLink(to: string, body: string, userAgent: string): string {
+  const join = /iPhone|iPad|iPod|Macintosh/.test(userAgent) ? "&" : "?";
+  return `sms:${to}${join}body=${encodeURIComponent(body)}`;
+}
+
 /**
  * The first time she opens Bookaah with her number (owner's request, 12 Dec 2026): what it is,
- * to put it on her ads, and why to switch her assistant on while she's not working.
+ * to put it on her ads and why to switch her assistant on while she's not working; then a
+ * "have a go" step that has her text her assistant a test booking from her own phone.
  */
 export function NumberReady({
   number,
@@ -40,12 +48,48 @@ export function NumberReady({
 }) {
   const save = useSave();
   const [open, setOpen] = useState(true);
+  const [step, setStep] = useState<"number" | "try">("number");
   const close = () => {
     markShown(number);
     setOpen(false);
     onClose();
   };
   const name = profile.assistant_name.trim() || "your AI assistant";
+
+  if (step === "try") {
+    return (
+      <BottomSheet
+        open={open}
+        onOpenChange={(o) => !o && close()}
+        title="Go on, have a go"
+        description="See your assistant work in under a minute."
+      >
+        <p className="text-[17px] leading-snug text-(--bk-text)">
+          From your own mobile
+          {profile.primary_mobile ? ` (${formatPhone(profile.primary_mobile)})` : ""}, text your
+          Bookaah number <strong className="text-(--bk-plum)">{formatPhone(number)}</strong>:
+        </p>
+        <p className="rounded-2xl bg-(--bk-lilac) p-4 text-[18px] leading-snug font-extrabold text-(--bk-plum)">
+          “{TEST_BOOKING_TEXT}”
+        </p>
+        <a
+          href={smsLink(number, TEST_BOOKING_TEXT, navigator.userAgent)}
+          onClick={close}
+          className="flex h-14 items-center justify-center rounded-2xl bg-(--bk-pink) text-[18px] font-extrabold text-(--bk-white)"
+        >
+          Text it now
+        </a>
+        <p className="text-[15px] leading-snug text-(--bk-muted)">
+          Don’t worry, it’s just to show you how Bookaah works. Your assistant puts a 1-hour test
+          booking in your Calendar and texts you back. No client is texted, and it’s taken out
+          automatically an hour later.
+        </p>
+        <Btn variant="outline" onClick={close}>
+          Maybe later
+        </Btn>
+      </BottomSheet>
+    );
+  }
 
   return (
     <BottomSheet
@@ -72,11 +116,11 @@ export function NumberReady({
         Put it on your ads and profiles in place of your old number, and watch Bookaah in action.
       </p>
       <p className="text-[17px] leading-snug text-(--bk-text)">
-        We recommend having {name} on whenever you’re not working, so it works for you behind the
-        scenes, 24/7.
+        We recommend having {name} turned on whenever you’re not working, so it works for you behind
+        the scenes, 24/7.
       </p>
       {profile.ai_on ? (
-        <Btn onClick={close}>Got it</Btn>
+        <Btn onClick={() => setStep("try")}>Got it</Btn>
       ) : (
         <>
           <Btn
@@ -85,12 +129,12 @@ export function NumberReady({
                 supabase.from("profiles").update({ ai_on: true }).eq("id", profile.id),
                 ["profile"],
                 "Your assistant is on",
-              ).then(close)
+              ).then(() => setStep("try"))
             }
           >
             Turn my assistant on
           </Btn>
-          <Btn variant="outline" onClick={close}>
+          <Btn variant="outline" onClick={() => setStep("try")}>
             Not yet
           </Btn>
         </>

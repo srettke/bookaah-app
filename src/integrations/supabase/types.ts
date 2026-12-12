@@ -195,6 +195,7 @@ export type Database = {
           unconfirmed_alert_at: string | null;
           rate_prompt_at: string | null;
           deposit_cents: number | null;
+          demo_until: string | null;
           deposit_paid_at: string | null;
         };
         ComputedFields: never;
@@ -228,6 +229,7 @@ export type Database = {
           unconfirmed_alert_at?: string | null;
           rate_prompt_at?: string | null;
           deposit_cents?: number | null;
+          demo_until?: string | null;
           deposit_paid_at?: string | null;
         };
         Update: {
@@ -260,6 +262,7 @@ export type Database = {
           unconfirmed_alert_at?: string | null;
           rate_prompt_at?: string | null;
           deposit_cents?: number | null;
+          demo_until?: string | null;
           deposit_paid_at?: string | null;
         };
         Relationships: [

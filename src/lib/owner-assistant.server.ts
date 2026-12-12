@@ -35,6 +35,10 @@ import {
   pinHash,
   planOwner,
   readConfirmation,
+  readTestBooking,
+  TEST_BOOKING_KEEP_MS,
+  TEST_BOOKING_TEXT,
+  testBookingText,
   validPin,
   type OwnerBooking,
   type OwnerChange,
@@ -44,7 +48,7 @@ import {
 import { BULK_SENDING_ON, sendBlock } from "./sending";
 import { deliverTextFor } from "./sending.server";
 import { networkColour, type Colour } from "./traffic-light";
-import { providerTimeZone } from "./zoned-time";
+import { clockIn, dayLabel, providerTimeZone, zonedTime } from "./zoned-time";
 
 type Admin = SupabaseClient<Database>;
 type Account = {
@@ -121,6 +125,14 @@ export async function answerOwner(
       await say(answer);
       return "sent";
     }
+  }
+
+  // "Put a test booking in at 12pm tomorrow": the try-it text the app suggests. It goes in her
+  // Calendar for an hour, texts no one, and is taken out an hour from now.
+  const test = readTestBooking(last.body, now, me.zone);
+  if (test) {
+    await say(await addTestBooking(admin, me, clientId, test, now));
+    return "sent";
   }
 
   const heard = readConfirmation(last.body);
@@ -846,4 +858,42 @@ export async function expireMoveRequests(admin: Admin, now: Date): Promise<void>
       sender: "ai",
     });
   }
+}
+
+/** Puts her test booking in (on her own Me conversation, so no client is involved). */
+async function addTestBooking(
+  admin: Admin,
+  me: Provider,
+  clientId: string,
+  test: { day: string; start: string },
+  now: Date,
+): Promise<string> {
+  const zone = me.zoneOn(test.day);
+  const start = zonedTime(test.day, test.start, zone);
+  if (start.getTime() < now.getTime() + 5 * MIN) {
+    return `That time has already gone. Try: "${TEST_BOOKING_TEXT}"`;
+  }
+  const end = new Date(start.getTime() + 60 * MIN);
+  const removeAt = new Date(now.getTime() + TEST_BOOKING_KEEP_MS);
+  const { error } = await admin.from("bookings").insert({
+    user_id: me.profile.id,
+    client_id: clientId,
+    starts_at: start.toISOString(),
+    ends_at: end.toISOString(),
+    minutes: 60,
+    kind: "incall",
+    service_name: "Test booking",
+    price_cents: 0,
+    status: "booked",
+    state: me.stateOn(test.day),
+    demo_until: removeAt.toISOString(),
+  });
+  if (error) {
+    console.error("Test booking not saved", error.message);
+    return "Sorry, I couldn't put the test booking in just now. Please try again in a minute.";
+  }
+  return testBookingText(
+    `${dayLabel(test.day)} at ${clockIn(start, zone)}`,
+    clockIn(removeAt, me.zone),
+  );
 }

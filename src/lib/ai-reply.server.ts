@@ -214,6 +214,16 @@ export async function runDueReplies(admin: Admin, now: Date = new Date()): Promi
   } catch (e) {
     console.error("Booking texts not run", e instanceof Error ? e.message : e);
   }
+  // Test bookings come out an hour after she asked for them.
+  try {
+    const { error: demoError } = await admin
+      .from("bookings")
+      .delete()
+      .lt("demo_until", now.toISOString());
+    if (demoError) console.error("Test bookings not removed", demoError.message);
+  } catch (e) {
+    console.error("Test bookings not removed", e instanceof Error ? e.message : e);
+  }
   try {
     const { runSales } = await import("./sales.server");
     await runSales(admin, now);

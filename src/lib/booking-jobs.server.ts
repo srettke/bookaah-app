@@ -127,6 +127,8 @@ export async function runBookingJobs(admin: Admin, now: Date): Promise<void> {
       "id, user_id, client_id, status, attendance, rating, starts_at, ends_at, created_at, confirm_sent_at, reminder_sent_at, unconfirmed_alert_at, rate_prompt_at",
     )
     .in("status", ["booked", "confirmed"])
+    // Test bookings never text anyone.
+    .is("demo_until", null)
     .gt("ends_at", new Date(now.getTime() - 6 * 60 * MIN).toISOString())
     .lt("starts_at", new Date(now.getTime() + 65 * MIN).toISOString())
     .limit(300);

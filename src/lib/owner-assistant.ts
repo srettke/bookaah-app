@@ -1114,3 +1114,37 @@ export function welcomeText(workingName: string, assistantName: string): string 
     "Save my number!",
   ].join(" ");
 }
+
+/** The text the app suggests she sends to try her assistant (owner's request, 12 Dec 2026). */
+export const TEST_BOOKING_TEXT = "Put a test booking in at 12pm tomorrow";
+/** A test booking is taken out this long after she asks for it. */
+export const TEST_BOOKING_KEEP_MS = 60 * 60 * 1000;
+
+/**
+ * "Put a test booking in at 12pm tomorrow": the day and time she asked for, in her time zone.
+ * Today or tomorrow (tomorrow if she doesn't say), 12pm if she gives no time. Null if it isn't
+ * a test booking.
+ */
+export function readTestBooking(
+  text: string,
+  now: Date,
+  zone: string,
+): { day: string; start: string } | null {
+  if (!/\btest\s+booking\b/i.test(text)) return null;
+  const today = dayKeyIn(now, zone);
+  const day = /\btoday\b/i.test(text) ? today : addDays(today, 1);
+  let start = "12:00";
+  const m = /\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b/i.exec(text);
+  if (m) {
+    let h = Number(m[1]) % 12;
+    if ((m[3] ?? "").toLowerCase() === "pm") h += 12;
+    const min = Math.min(59, Number(m[2] ?? "0"));
+    start = `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+  } else if (/\b(noon|midday)\b/i.test(text)) start = "12:00";
+  return { day, start };
+}
+
+/** What her assistant texts back once the test booking is in. */
+export function testBookingText(when: string, removedAt: string): string {
+  return `Done! I've put a test booking in your Calendar for ${when}, for 1 hour. It's only a test, so no client is texted, and I'll take it out at ${removedAt}. Open Bookaah and tap Calendar to see it.`;
+}

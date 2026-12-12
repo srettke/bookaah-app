@@ -591,3 +591,33 @@ describe("UNDO and asking clients", () => {
     );
   });
 });
+
+describe("test bookings", () => {
+  // 10pm Saturday 12 Dec 2026 in Perth.
+  const now = new Date("2026-12-12T14:00:00Z");
+  it("reads the suggested text: tomorrow at 12pm, in her time zone", async () => {
+    const { readTestBooking, TEST_BOOKING_TEXT } = await import("@/lib/owner-assistant");
+    expect(readTestBooking(TEST_BOOKING_TEXT, now, "Australia/Perth")).toEqual({
+      day: "2026-12-13",
+      start: "12:00",
+    });
+  });
+  it("reads other times and today, and ignores everything else", async () => {
+    const { readTestBooking } = await import("@/lib/owner-assistant");
+    expect(readTestBooking("test booking today 11:30pm please", now, "Australia/Perth")).toEqual({
+      day: "2026-12-12",
+      start: "23:30",
+    });
+    expect(readTestBooking("Please put a TEST BOOKING in at 9am", now, "Australia/Perth")).toEqual({
+      day: "2026-12-13",
+      start: "09:00",
+    });
+    expect(readTestBooking("Book Dave in at 12pm tomorrow", now, "Australia/Perth")).toBeNull();
+  });
+  it("tells her it's only a test and when it comes out", async () => {
+    const { testBookingText } = await import("@/lib/owner-assistant");
+    expect(testBookingText("Sun 13 Dec at 12pm", "11pm")).toMatch(
+      /test booking in your Calendar for Sun 13 Dec at 12pm, for 1 hour\. It's only a test, so no client is texted, and I'll take it out at 11pm\./,
+    );
+  });
+});

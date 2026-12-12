@@ -43,7 +43,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0027_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0028_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
@@ -304,7 +304,11 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 - The first time she opens Bookaah with her number (on that phone), after the Home Screen guide and
   the tour, a sheet shows the number to put on her ads and recommends switching her assistant on
   while she's not working, with a button that does it (`src/components/app/number-ready.tsx`,
-  remembered per phone and number in localStorage). Owner's request, 12 Dec 2026.
+  remembered per phone and number in localStorage), then a "have a go" step: a link that opens her
+  Messages app with `TEST_BOOKING_TEXT` ready to send to her Bookaah number. Her assistant reads it
+  before Grok (`readTestBooking`), puts a 1-hour test booking on her Me conversation with
+  `bookings.demo_until` an hour away (0027), and texts her back; booking texts skip test bookings
+  and the every-minute job deletes them at `demo_until`. Owner's request, 12 Dec 2026.
 - The welcome text (`welcomeText`, the owner's words) goes once from her Bookaah number to her
   primary mobile as soon as her number is ready: from `activateNumber`, and from the app shell for
   a number that came another way. `profiles.welcome_sent_at` is claimed first, so it never goes
