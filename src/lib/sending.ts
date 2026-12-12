@@ -7,6 +7,8 @@ import { normaliseAuMobile } from "./phone";
 export const SENDING_ON: boolean = true;
 export const BULK_SENDING_ON: boolean = true;
 export const ALERT_TEXTS_ON: boolean = false;
+/** Texts to her own mobile when the AI books someone or holds a booking for her OK. */
+export const BOOKING_TEXTS_ON: boolean = true;
 
 export type SendBlock = "no_number" | "no_credits" | "week_over" | "opted_out" | "blocked";
 

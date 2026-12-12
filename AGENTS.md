@@ -42,7 +42,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0014_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0015_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
@@ -118,8 +118,13 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   (`mark_read`). Why: a locked phone shows notifications to anyone holding it.
 - New client texts notify by push only, never by a text to the provider's mobile. Other alerts
   (owner's decision, 11 Dec 2026): a push when she has notifications on, otherwise a text to her
-  primary mobile for 1 credit; that text fallback isn't built yet. Why: incoming texts are free,
-  and a push costs nothing.
+  primary mobile for 1 credit; that text fallback isn't built yet. Bookings the AI makes or holds
+  for her OK are always texted to her primary mobile as well (owner's request, 12 Dec 2026): who,
+  when, what and the price, that it's in her calendar and whether the AI has stopped
+  (`bookingAlertText` in `src/lib/ai-reply.ts`). `textHer` sends it from her Bookaah number through
+  her own hidden conversation (`clients.is_me`, left out of `useClients`, so never in client lists
+  or bulk sends), so it takes credits through `deliverTextFor`; switch `BOOKING_TEXTS_ON`. Why:
+  incoming texts are free, a push costs nothing, and a booking is worth a text.
 - Outgoing texts are rows in `messages` with `delivery = 'waiting'`, written through `useSendText`
   (or the bulk screen); the only code that sends an SMS is `deliverTextFor` in
   `src/lib/sending.server.ts` (server fn `deliverText`), which claims the row and its credits in
@@ -164,7 +169,9 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   is local time where she works that day: her usual zone is the state she's based in (setup step 1
   and Settings › Where you're based, `BaseSection`), else the zone the app saved from her phone,
   else Sydney's; a Calendar location (a tour) with a state switches the zone for its days (`zoneOn`,
-  `zoneOf`). On days without a tour, the AI gives her city (`home_city`) when asked where she is. Grok never books by itself: a
+  `zoneOf`). On days without a tour, the AI gives her city (`home_city`) when asked where she is.
+  Extras the client agrees to are priced from her Extras list (`chosenExtras`); one that isn't on it
+  stops the booking. Grok never books by itself: a
   booking is made only if `checkBooking` passes; orange and red clients and times outside her
   hours are held as pending; a booking that doesn't check out gets "I'll get back to you shortly"
   and a hand-over. Replies are texted through `deliverTextFor` like any other text. The AI never

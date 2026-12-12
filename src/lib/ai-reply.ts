@@ -210,6 +210,7 @@ export function systemPrompt(ctx: AiContext): string {
     '- Book only once the client has agreed to a day, a start time, a length and a service (and an address, for an outcall). Then use action "book" with the details, and confirm it in the reply, like "Ok, all locked in for 12pm for an hour."',
     `- If they want a time on a later day that's outside the free times, reply "${LET_YOU_KNOW_TEXT}" and use action "hold" with the details.`,
     "- For an outcall, ask for the address before booking.",
+    "- If they agree to extras, put them in the booking by name, exactly as in the Extras list. The price is the service's price plus those extras.",
     `- If they want to see me now while I'm not working, reply "${notWorkingText(ctx.templates.not_working, ctx.nextStart, ctx.now, ctx.nextStart ? zoneOf(ctx, dayKeyIn(ctx.nextStart, ctx.zone)) : ctx.zone)}" You can still book them in for a later free time.`,
     "- Every time is local time where I am that day. A day in another time zone says which.",
     `- If they ask where you are, use the "where" for that day. If there isn't one, say you'll let them know.`,
@@ -297,6 +298,11 @@ export const RESPOND_TOOL = {
             service: { type: "string", description: "The service's short name, e.g. S1" },
             kind: { type: "string", enum: ["incall", "outcall"] },
             address: { type: "string", description: "For an outcall: where to go" },
+            extras: {
+              type: "array",
+              items: { type: "string" },
+              description: "Extras the client agreed to, by name exactly as in the Extras list",
+            },
           },
           required: ["date", "start", "minutes", "service", "kind"],
         },
@@ -320,6 +326,7 @@ const decisionSchema = z.object({
       service: z.string().catch(""),
       kind: z.enum(["incall", "outcall"]).catch("incall"),
       address: z.string().catch(""),
+      extras: z.array(z.string()).catch([]),
     })
     .partial()
     .nullish()
@@ -367,13 +374,23 @@ export interface NewBooking {
   service_name: string;
   price_cents: number;
   address: string;
+  extras: { name: string; price_cents: number }[];
 }
 
 export type BookingCheck =
   | { ok: true; booking: NewBooking; free: boolean }
   | {
       ok: false;
-      reason: "details" | "service" | "kind" | "length" | "price" | "past" | "address" | "taken";
+      reason:
+        | "details"
+        | "service"
+        | "kind"
+        | "length"
+        | "price"
+        | "past"
+        | "address"
+        | "taken"
+        | "extras";
     };
 
 /** Checks a booking Grok proposed against her services, prices and calendar. */
@@ -401,6 +418,8 @@ export function checkBooking(b: Decision["booking"], ctx: AiContext): BookingChe
   if (b.kind === "outcall" && !address) return { ok: false, reason: "address" };
   const end = new Date(start.getTime() + b.minutes * MIN);
   if (clashes(start, end, ctx.busy, ctx.bufferMinutes)) return { ok: false, reason: "taken" };
+  const extras = chosenExtras(b.extras ?? [], ctx, service);
+  if (!extras) return { ok: false, reason: "extras" };
   return {
     ok: true,
     free: fitsFreeTime(start, end, ctx.freeDays),
@@ -411,10 +430,40 @@ export function checkBooking(b: Decision["booking"], ctx: AiContext): BookingChe
       kind: b.kind,
       service_id: service.id,
       service_name: service.name,
-      price_cents: price,
+      price_cents: price + extras.reduce((sum, x) => sum + x.price_cents, 0),
       address: b.kind === "outcall" ? address : "",
+      extras,
     },
   };
+}
+
+const plain = (t: string) =>
+  t
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+/**
+ * The extras Grok booked, priced from her Extras list. An extra the service already includes
+ * costs nothing more. Null when one isn't on her list: the price can't be known.
+ */
+export function chosenExtras(
+  names: readonly string[],
+  ctx: Pick<AiContext, "extras">,
+  service: Pick<AiService, "included">,
+): { name: string; price_cents: number }[] | null {
+  const out: { name: string; price_cents: number }[] = [];
+  for (const raw of names) {
+    const want = plain(raw);
+    if (!want) continue;
+    if (service.included.some((i) => plain(i) === want)) continue;
+    const extra = ctx.extras.find((x) => plain(x.label) === want);
+    if (!extra) return null;
+    if (!out.some((o) => o.name === extra.label)) {
+      out.push({ name: extra.label, price_cents: extra.price_cents });
+    }
+  }
+  return out;
 }
 
 /** Who is told what, once a reply goes. Each matches a notification setting. */
@@ -566,3 +615,45 @@ export function conversationFrom(rows: readonly AiMessageRow[]): AiMessage[] {
 export type AiPreview =
   | { ok: true; reply: string; outcome: string; model: string }
   | { ok: false; error: string; model: string };
+
+/**
+ * The text to her own mobile when the AI books someone or holds a booking for her OK: who, when,
+ * what and the price, that it's in her calendar, and whether the AI has stopped replying. Kept to
+ * one text (160 characters) when it can be.
+ */
+export function bookingAlertText(o: {
+  who: string;
+  start: Date;
+  zone: string;
+  minutes: number;
+  service: string;
+  kind: string;
+  extras: readonly string[];
+  priceCents: number;
+  status: "booked" | "pending";
+  aiStopped: boolean;
+}): string {
+  const when = `${dayLabel(dayKeyIn(o.start, o.zone))} ${clockIn(o.start, o.zone)}`;
+  const what = (extras: string) =>
+    `${o.who}, ${when}, ${durationLabel(o.minutes)} ${o.service}${extras}, ${o.kind}, ${money(o.priceCents)}.`;
+  const allExtras = o.extras.length ? ` + ${o.extras.join(", ")}` : "";
+  const fewExtras = o.extras.length
+    ? ` + ${o.extras.length} extra${o.extras.length > 1 ? "s" : ""}`
+    : "";
+  if (o.status === "pending") {
+    const tail = " It needs your OK: open Bookaah to accept or decline.";
+    const full = `Booking request: ${what(allExtras)}${tail}`;
+    return full.length <= 160 ? full : `Booking request: ${what(fewExtras)}${tail}`;
+  }
+  const calendar = " It's in your Bookaah calendar.";
+  const ai = o.aiStopped ? " Your AI has stopped replying to them, so it's over to you." : "";
+  const shortAi = o.aiStopped ? " Your AI is off for them now, over to you." : "";
+  // The extras' names are worth more than the longer wording, so they go last.
+  const options = [
+    `New booking: ${what(allExtras)}${calendar}${ai}`,
+    `New booking: ${what(allExtras)}${calendar}${shortAi}`,
+    `New booking: ${what(fewExtras)}${calendar}${ai}`,
+    `New booking: ${what(fewExtras)}${calendar}${shortAi}`,
+  ];
+  return options.find((t) => t.length <= 160) ?? (options[3] as string);
+}

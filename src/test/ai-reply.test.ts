@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { parseTemplates, parseTone, type DayHours } from "@/lib/app-types";
 import {
+  bookingAlertText,
   chatMessages,
   checkBooking,
+  chosenExtras,
   cleanReply,
   CONFIRM_SHORTLY_TEXT,
   HAND_OVER_TEXT,
@@ -353,6 +355,66 @@ describe("Grok's answer", () => {
     expect(signed("See you soon", "Sarah", false)).toBe("See you soon");
     expect(notWorkingText("", new Date("2026-12-16T02:00:00Z"), NOW, PERTH)).toBe(
       "Sorry, I’m not working right now. I’m next working tomorrow from 10am.",
+    );
+  });
+});
+
+describe("extras on a booking", () => {
+  it("adds the extras the client agreed to, at her prices", () => {
+    expect(checkBooking(booking({ extras: ["shower together"] }), context())).toMatchObject({
+      ok: true,
+      booking: { price_cents: 45000, extras: [{ name: "Shower together", price_cents: 5000 }] },
+    });
+  });
+
+  it("doesn't charge for what the service includes, and won't guess an extra she doesn't offer", () => {
+    expect(checkBooking(booking({ extras: ["Kissing"] }), context())).toMatchObject({
+      ok: true,
+      booking: { price_cents: 40000, extras: [] },
+    });
+    expect(checkBooking(booking({ extras: ["Massage"] }), context())).toEqual({
+      ok: false,
+      reason: "extras",
+    });
+    expect(
+      chosenExtras(["Shower together", "SHOWER TOGETHER"], context(), { included: [] }),
+    ).toHaveLength(1);
+  });
+});
+
+describe("the text to her own mobile", () => {
+  const base = {
+    who: "0435 581 869",
+    start: new Date("2026-12-15T07:00:00Z"),
+    zone: PERTH,
+    minutes: 30,
+    service: "Standard",
+    kind: "incall",
+    priceCents: 45000,
+  };
+
+  it("gives the booking, says it's in her calendar and that the AI has stopped, in one text", () => {
+    const text = bookingAlertText({ ...base, extras: ["BBBJ"], status: "booked", aiStopped: true });
+    expect(text).toBe(
+      "New booking: 0435 581 869, Tue 15 Dec 3pm, 30 min Standard + BBBJ, incall, $450. It's in your Bookaah calendar. Your AI is off for them now, over to you.",
+    );
+    expect(text.length).toBeLessThanOrEqual(160);
+  });
+
+  it("counts the extras when their names won't fit", () => {
+    const text = bookingAlertText({
+      ...base,
+      extras: ["Shower together", "Overnight stay", "Dinner date"],
+      status: "booked",
+      aiStopped: true,
+    });
+    expect(text).toContain("+ 3 extras");
+    expect(text.length).toBeLessThanOrEqual(160);
+  });
+
+  it("asks for her OK when the booking is held", () => {
+    expect(bookingAlertText({ ...base, extras: [], status: "pending", aiStopped: false })).toBe(
+      "Booking request: 0435 581 869, Tue 15 Dec 3pm, 30 min Standard, incall, $450. It needs your OK: open Bookaah to accept or decline.",
     );
   });
 });

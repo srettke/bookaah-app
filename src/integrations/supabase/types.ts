@@ -216,6 +216,7 @@ export type Database = {
           user_id: string
           ai_due_at: string | null
           ai_claimed_at: string | null
+          is_me: boolean
         }
         ComputedFields: never
         Insert: {
@@ -234,6 +235,7 @@ export type Database = {
           user_id?: string
           ai_due_at?: string | null
           ai_claimed_at?: string | null
+          is_me?: boolean
         }
         Update: {
           address?: string
@@ -251,6 +253,7 @@ export type Database = {
           user_id?: string
           ai_due_at?: string | null
           ai_claimed_at?: string | null
+          is_me?: boolean
         }
         Relationships: [
           {

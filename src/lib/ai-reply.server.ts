@@ -6,7 +6,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { Database } from "@/integrations/supabase/types";
+import type { Database, Json } from "@/integrations/supabase/types";
 import { CLIENT_TYPES, isAuState, type AuState } from "./service-list";
 import {
   parseExamples,
@@ -17,6 +17,7 @@ import {
   type NotificationKey,
 } from "./app-types";
 import {
+  bookingAlertText,
   chatMessages,
   conversationFrom,
   parseDecision,
@@ -39,7 +40,7 @@ import { askGrok, grokModel } from "./grok.server";
 import { aiAlertNotification, parsePreview } from "./notify";
 import { formatPhone } from "./phone";
 import { badgeFor, pushToUser } from "./push.server";
-import { sendBlock } from "./sending";
+import { BOOKING_TEXTS_ON, sendBlock } from "./sending";
 import { deliverTextFor } from "./sending.server";
 import {
   allowedIn,
@@ -480,6 +481,7 @@ async function carryOut(
         service_name: b.service_name,
         price_cents: b.price_cents,
         address: b.address,
+        extras: b.extras as unknown as NonNullable<Json>,
         status: b.status,
         state: me.stateOn(dayKeyIn(new Date(b.starts_at), me.zone)),
       })
@@ -518,6 +520,83 @@ async function carryOut(
 
   if (stopAi) await admin.from("clients").update({ ai_on: false }).eq("id", client.id);
   if (alertKind) await alert(admin, me.profile, client, alertKind);
+
+  // She's texted the booking too: who, when, what and the price, and that the AI has stopped.
+  if (plan.booking && bookingId && BOOKING_TEXTS_ON) {
+    const b = plan.booking;
+    const start = new Date(b.starts_at);
+    await textHer(
+      admin,
+      me,
+      bookingAlertText({
+        who: client.nickname.trim() || formatPhone(client.phone),
+        start,
+        zone: me.zoneOn(dayKeyIn(start, me.zone)),
+        minutes: b.minutes,
+        service: b.service_name,
+        kind: b.kind,
+        extras: b.extras.map((x) => x.name),
+        priceCents: b.price_cents,
+        status: b.status,
+        aiStopped: stopAi,
+      }),
+      bookingId,
+    );
+  }
+}
+
+/**
+ * Texts her own mobile from her Bookaah number, through her hidden "Me" conversation, so it takes
+ * credits and is sent once, like any text.
+ */
+async function textHer(admin: Admin, me: Provider, body: string, bookingId: string | null) {
+  const mobile = me.profile.primary_mobile;
+  const userId = me.profile.id;
+  if (!mobile) return;
+  const { data: existing } = await admin
+    .from("clients")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("phone", mobile)
+    .maybeSingle();
+  let clientId = existing?.id ?? null;
+  if (clientId) {
+    await admin
+      .from("clients")
+      .update({ is_me: true, ai_on: false, ai_due_at: null })
+      .eq("id", clientId);
+  } else {
+    const { data: made, error } = await admin
+      .from("clients")
+      .insert({ user_id: userId, phone: mobile, nickname: "Me", is_me: true, ai_on: false })
+      .select("id")
+      .single();
+    if (error || !made) {
+      console.error("Booking text: her own conversation not made", error?.message);
+      return;
+    }
+    clientId = made.id;
+  }
+  const { data: message, error } = await admin
+    .from("messages")
+    .insert({
+      user_id: userId,
+      client_id: clientId,
+      direction: "out",
+      sender: "system",
+      body,
+      credits: creditsFor(body),
+      delivery: "waiting",
+      booking_id: bookingId,
+    })
+    .select("id")
+    .single();
+  if (error || !message) {
+    console.error("Booking text not saved", error?.message);
+    return;
+  }
+  const result = await deliverTextFor(userId, message.id);
+  if (result.status !== "sent") console.error(`Booking text not sent (${result.reason})`);
 }
 
 const ALERT_SETTING: Record<AiAlert, NotificationKey> = {

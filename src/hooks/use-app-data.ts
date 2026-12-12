@@ -159,6 +159,8 @@ export function useClients() {
       const { data, error } = await supabase
         .from("clients")
         .select("*")
+        // Her own mobile (booking alerts) isn't a client.
+        .eq("is_me", false)
         .order("last_message_at", { ascending: false, nullsFirst: false })
         .limit(1000);
       if (error) fail(error.message);
