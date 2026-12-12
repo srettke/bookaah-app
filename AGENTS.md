@@ -165,8 +165,10 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   hours are held as pending; a booking that doesn't check out gets "I'll get back to you shortly"
   and a hand-over. Replies are texted through `deliverTextFor` like any other text. The AI never
   denies being an AI when sincerely asked (scope 6). Settings › Try your AI shows a reply without
-  sending anything. Why: the AI must answer from the same rules as the screens, a text must never
-  be charged twice, and she must be able to try it safely.
+  sending anything. There is one AI path: never reply from the inbound route itself (Workers stop
+  unfinished work once the response is sent, so a delayed reply there never goes, and a second path
+  would text clients twice). Why: the AI must answer from the same rules as the screens, a text must
+  never be charged twice, and she must be able to try it safely.
 - Texts from anything but an Australian mobile (a business name, short code or landline) and
   verification codes (`isCodeText` in `src/lib/replies.ts`) are saved and shown like any text, but
   marked `automated`: the AI is switched off for that sender and never answers. Why: websites such
