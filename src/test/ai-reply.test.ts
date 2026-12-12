@@ -440,7 +440,7 @@ describe("the text to her own mobile", () => {
 
   it("asks for her OK when the booking is held", () => {
     expect(bookingAlertText({ ...base, extras: [], status: "pending", aiStopped: false })).toBe(
-      "0435 581 869 asked to book Tue 15 Dec 3pm, 30 min Standard, incall, $450. It needs your OK: open Bookaah to accept or decline.",
+      "0435 581 869 asked to book Tue 15 Dec 3pm, 30 min Standard, incall, $450. Reply ACCEPT, DECLINE or DEPOSIT, or open Bookaah.",
     );
   });
 
@@ -630,5 +630,42 @@ describe("a client's existing booking", () => {
     expect(clientChangedText("Tom", "cancelled", from, null, PERTH)).toBe(
       "Tom cancelled their booking Tue 15 Dec 12pm. That time is free again.",
     );
+  });
+});
+
+describe("deposit rules on AI bookings", () => {
+  it("holds a booking that needs a deposit and texts the client her PayID", () => {
+    const ctx = context({
+      client: { nickname: "", colour: "red", address: "", bookings: [] },
+      deposit: {
+        rules: [
+          {
+            id: "d1",
+            applies: "colour",
+            colour: "red",
+            over_cents: 0,
+            amount_type: "dollar",
+            amount: 5000,
+          },
+        ],
+        payid: "0412 345 678",
+        payidName: "",
+      },
+    });
+    const plan = planReply(
+      {
+        reply: "ok",
+        action: "book",
+        booking: { date: "2026-12-15", start: "15:00", minutes: 30, service: "S1", kind: "incall" },
+      },
+      ctx,
+      { stopsAfterBooking: true },
+    );
+    expect(plan).toMatchObject({
+      kind: "send",
+      text: "To lock in 3pm today I just need a $50 deposit to my PayID 0412 345 678. Let me know once it's sent x",
+      booking: { status: "pending", deposit_cents: 5000 },
+      alert: "approval",
+    });
   });
 });

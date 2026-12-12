@@ -12,6 +12,8 @@ import { allTemplates } from "./app-types";
 import { clientStats, placesOf } from "./client-filters";
 import { creditsFor } from "./credits";
 import { isLooping } from "./ai-reply";
+import { answerApproval } from "./booking-jobs.server";
+import { readApproval } from "./deposits";
 import { askGrok } from "./grok.server";
 import { textHer } from "./me.server";
 import {
@@ -110,6 +112,15 @@ export async function answerOwner(
   if (isUndo(last.body)) {
     await say(await undoLast(admin, me, now));
     return "sent";
+  }
+  // ACCEPT, DECLINE or DEPOSIT: her answer to the booking waiting for her OK.
+  const approval = readApproval(last.body);
+  if (approval) {
+    const answer = await answerApproval(admin, me, approval, now);
+    if (answer) {
+      await say(answer);
+      return "sent";
+    }
   }
 
   const heard = readConfirmation(last.body);

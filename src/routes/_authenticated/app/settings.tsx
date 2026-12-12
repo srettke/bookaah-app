@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
 import { AiSection } from "@/components/app/ai-section";
+import { DepositSection } from "@/components/app/deposit-section";
 import { LegalLinks } from "@/components/app/legal-links";
 import { NotificationsSection } from "@/components/app/notifications-section";
 import {
@@ -108,6 +109,9 @@ function SettingsScreen() {
       </Group>
       <Group title="Message templates" hint="The set texts your assistant sends, and your own.">
         <Templates profile={profile} />
+      </Group>
+      <Group title="Deposits" hint="Your PayID, and which bookings need a deposit first.">
+        <DepositSection profile={profile} />
       </Group>
       <Group title="After a booking" hint="What your assistant does once a time is locked in.">
         <KeepAiOn profile={profile} />

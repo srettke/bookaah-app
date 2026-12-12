@@ -46,7 +46,14 @@ import { badgeFor, pushToUser } from "./push.server";
 import { BOOKING_TEXTS_ON, sendBlock, STUCK_TEXTS_ON } from "./sending";
 import { deliverTextFor } from "./sending.server";
 import { textHer } from "./me.server";
-import { answerConfirmation, runBookingJobs, runCreditWarnings } from "./booking-jobs.server";
+import {
+  answerConfirmation,
+  answerDeposit,
+  runBookingJobs,
+  runCreditWarnings,
+} from "./booking-jobs.server";
+import { whenLabel } from "./booking-jobs";
+import { depositNoticeText, parseDepositRules } from "./deposits";
 import { answerMoveRequest, answerOwner, expireMoveRequests } from "./owner-assistant.server";
 import {
   allowedIn,
@@ -160,7 +167,18 @@ export async function scheduleReply(
       : 0;
   const bookedOnly =
     !!awaiting && !client.ai_on && client.ai_booking_only && assistantOn(profile, new Date());
-  if (asking || confirming || bookedOnly) {
+  const depositWaiting = awaiting
+    ? (
+        await admin
+          .from("bookings")
+          .select("id", { count: "exact", head: true })
+          .eq("client_id", client.id)
+          .eq("status", "pending")
+          .not("deposit_requested_at", "is", null)
+          .is("deposit_paid_at", null)
+      ).count
+    : 0;
+  if (asking || confirming || bookedOnly || depositWaiting) {
     await admin
       .from("clients")
       .update({ ai_due_at: new Date(Date.now() + OWNER_WAIT_MS).toISOString() })
@@ -407,6 +425,11 @@ async function provider(admin: Admin, userId: string, now: Date): Promise<Provid
       }),
       busy,
       bufferMinutes: profile.buffer_minutes,
+      deposit: {
+        rules: parseDepositRules(profile.deposit_rules),
+        payid: profile.payid,
+        payidName: profile.payid_name,
+      },
       workingUntil: nowSpan ? nowSpan.end : null,
       nextStart: nowSpan ? null : (nextStart ?? null),
     },
@@ -472,6 +495,9 @@ async function answer(
   // Their answer to "just confirming our 1pm?", whether or not the AI is on for them.
   const confirmed = await answerConfirmation(admin, me, clientId, now);
   if (confirmed) return confirmed;
+  // "Paid" while a booking waits on her deposit: she's asked to check her bank.
+  const paid = await answerDeposit(admin, me, clientId, now);
+  if (paid) return paid;
   // The AI stopped after booking them: it still handles their booking, and nothing else.
   const bookedOnly = !client.ai_on && client.ai_booking_only;
   const messages: AiMessageRow[] = [...(recent ?? [])].reverse();
@@ -577,6 +603,8 @@ async function carryOut(
         address: b.address,
         extras: b.extras as unknown as NonNullable<Json>,
         status: b.status,
+        deposit_cents: b.deposit_cents ?? null,
+        deposit_requested_at: b.deposit_cents ? new Date().toISOString() : null,
         state: me.stateOn(dayKeyIn(new Date(b.starts_at), me.zone)),
       })
       .select("id")
@@ -662,6 +690,21 @@ async function carryOut(
   if (plan.booking && bookingId && BOOKING_TEXTS_ON) {
     const b = plan.booking;
     const start = new Date(b.starts_at);
+    if (b.deposit_cents) {
+      const startAt = new Date(b.starts_at);
+      await textHer(
+        admin,
+        me.profile,
+        depositNoticeText(
+          "asked",
+          client.nickname.trim() || formatPhone(client.phone),
+          whenLabel(startAt, new Date(), me.zoneOn(dayKeyIn(startAt, me.zone))),
+          b.deposit_cents,
+        ),
+        { bookingId },
+      );
+      return;
+    }
     await textHer(
       admin,
       me.profile,

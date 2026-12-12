@@ -42,7 +42,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0021_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0022_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
@@ -147,6 +147,13 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   credits, 2 days and 1 day (`runCreditWarnings`, `accounts.warned`). Alerts go by push when one
   reaches her, otherwise as a text (`alertHer`, switch `ALERT_SMS_ON`). Why: confirmations protect
   her from no-shows, and they're about bookings already made.
+- Deposits (owner's request, 12 Dec 2026): Settings › Deposits keeps her PayID and rules
+  (`profiles.payid`, `payid_name`, `deposit_rules`; `src/lib/deposits.ts`): every booking,
+  outcalls, over a price, or clients of a colour, in $ or % each; the largest matching rule wins.
+  An AI booking that matches is held as pending with `deposit_cents`, the client is texted her
+  PayID, and she's told; when they say it's paid (`answerDeposit`) she's asked to check her bank.
+  Bookings waiting for her OK can be answered from her phone with ACCEPT, DECLINE or DEPOSIT
+  (`readApproval`, `answerApproval`, the most recent pending booking). Bookaah never handles money.
 - After the AI books a client and stops (`ai_stops_after_booking`), `clients.ai_booking_only` keeps it
   handling only that client's booking: change (`checkMove`: same length, inside her hours, no clash),
   cancel, or arriving; anything else gets action `quiet` and is hers. She's texted each change

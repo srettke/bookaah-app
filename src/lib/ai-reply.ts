@@ -10,6 +10,8 @@ import { z } from "zod";
 import type { TemplateKey, ToneExample, ToneStyle } from "./app-types";
 import { clashes, fitsFreeTime, type Busy, type FreeDay } from "./availability";
 import { creditsFor } from "./credits";
+import { whenLabel } from "./booking-jobs";
+import { depositAskText, depositFor, type DepositRule } from "./deposits";
 import { durationLabel, money } from "./format";
 import { normaliseAuMobile } from "./phone";
 import { isCodeText } from "./replies";
@@ -78,6 +80,8 @@ export interface AiContext {
   conversation: AiMessage[];
   /** Already booked, and the AI stopped after booking: it only handles their booking now. */
   bookedOnly?: boolean;
+  /** Her deposit rules and PayID (Settings › Deposits). */
+  deposit?: { rules: DepositRule[]; payid: string; payidName: string };
 }
 
 /** Set replies from the scope, used word for word. */
@@ -414,6 +418,8 @@ export interface NewBooking {
   price_cents: number;
   address: string;
   extras: { name: string; price_cents: number }[];
+  /** A deposit her rules ask for, in cents: the booking waits for it. */
+  deposit_cents?: number;
 }
 
 export type BookingCheck =
@@ -594,6 +600,30 @@ export function planReply(
   const check = checkBooking(d.booking, ctx);
   if (!check.ok) return handOver();
   const risky = ctx.client.colour === "orange" || ctx.client.colour === "red";
+  // Her deposit rules: the client is texted her PayID and it waits for her OK once they've paid.
+  const deposit =
+    ctx.deposit && ctx.deposit.payid.trim()
+      ? depositFor(ctx.deposit.rules, {
+          price_cents: check.booking.price_cents,
+          kind: check.booking.kind,
+          colour: ctx.client.colour,
+        })
+      : null;
+  if (deposit && ctx.deposit && (d.action === "book" || risky)) {
+    const start = new Date(check.booking.starts_at);
+    return {
+      kind: "send",
+      text: depositAskText({
+        amountCents: deposit,
+        payid: ctx.deposit.payid,
+        payidName: ctx.deposit.payidName,
+        when: whenLabel(start, ctx.now, zoneOf(ctx, dayKeyIn(start, ctx.zone))),
+      }),
+      booking: { ...check.booking, status: "pending", deposit_cents: deposit },
+      alert: "approval",
+      stopAi: false,
+    };
+  }
   if (d.action === "book" && check.free && !risky) {
     return {
       kind: "send",
@@ -767,7 +797,7 @@ export function bookingAlertText(o: {
     ? ` + ${o.extras.length} extra${o.extras.length > 1 ? "s" : ""}`
     : "";
   if (o.status === "pending") {
-    const tail = " It needs your OK: open Bookaah to accept or decline.";
+    const tail = " Reply ACCEPT, DECLINE or DEPOSIT, or open Bookaah.";
     return oneText([
       `${o.who} asked to book ${what(allExtras)}${tail}`,
       `${o.who} asked to book ${what(fewExtras)}${tail}`,

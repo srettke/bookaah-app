@@ -190,6 +190,7 @@ export function ownerPrompt(ctx: OwnerContext): string {
     "- Group texts and cancelling more than one booking wait for her YES and PIN; the app asks her.",
     "- If you're not sure what she means (which booking, which day, what time, which clients), ask her. Don't guess.",
     "- If she asks for something you can't do, say so briefly.",
+    "- To accept, decline or ask a deposit for the booking waiting for her OK, she replies ACCEPT, DECLINE or DEPOSIT on its own; tell her that if she asks.",
     "- Never invent bookings, clients, times or prices.",
     "",
     "How to write",

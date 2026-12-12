@@ -66,8 +66,8 @@ export const TEMPLATE_FIELDS = [
   },
   {
     key: "arrival",
-    label: "Client arrived reply",
-    hint: "Sent when a client texts “I’m here”, or when you tap Arrival details on a booking.",
+    label: "Arrival details (where to go)",
+    hint: "Your exact address and how to get in. Sent once a client confirms their booking, when they text “I’m here”, or when you tap Arrival details on a booking.",
   },
   { key: "confirmation", label: "Confirmation text", hint: "Sent 1 hour before a booking." },
   { key: "reminder", label: "Reminder", hint: "Sent 30 minutes before if they haven’t confirmed." },

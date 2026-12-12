@@ -49,6 +49,8 @@ function booking(startsInMinutes: number, extra: Partial<Booking> = {}): Booking
     reminder_sent_at: null,
     unconfirmed_alert_at: null,
     rate_prompt_at: null,
+    deposit_cents: null,
+    deposit_paid_at: null,
     starts_at: start.toISOString(),
     ends_at: new Date(start.getTime() + 60 * MIN).toISOString(),
     minutes: 60,

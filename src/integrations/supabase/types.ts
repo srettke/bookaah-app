@@ -140,6 +140,8 @@ export type Database = {
           reminder_sent_at: string | null;
           unconfirmed_alert_at: string | null;
           rate_prompt_at: string | null;
+          deposit_cents: number | null;
+          deposit_paid_at: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -171,6 +173,8 @@ export type Database = {
           reminder_sent_at?: string | null;
           unconfirmed_alert_at?: string | null;
           rate_prompt_at?: string | null;
+          deposit_cents?: number | null;
+          deposit_paid_at?: string | null;
         };
         Update: {
           address?: string;
@@ -201,6 +205,8 @@ export type Database = {
           reminder_sent_at?: string | null;
           unconfirmed_alert_at?: string | null;
           rate_prompt_at?: string | null;
+          deposit_cents?: number | null;
+          deposit_paid_at?: string | null;
         };
         Relationships: [
           {
@@ -547,6 +553,9 @@ export type Database = {
           assistant_pin_hash: string;
           welcome_sent_at: string | null;
           location_text: string;
+          payid: string;
+          payid_name: string;
+          deposit_rules: NonNullable<Json>;
         };
         ComputedFields: never;
         Insert: {
@@ -585,6 +594,9 @@ export type Database = {
           assistant_pin_hash?: string;
           welcome_sent_at?: string | null;
           location_text?: string;
+          payid?: string;
+          payid_name?: string;
+          deposit_rules?: NonNullable<Json>;
         };
         Update: {
           ai_stops_after_booking?: boolean;
@@ -622,6 +634,9 @@ export type Database = {
           assistant_pin_hash?: string;
           welcome_sent_at?: string | null;
           location_text?: string;
+          payid?: string;
+          payid_name?: string;
+          deposit_rules?: NonNullable<Json>;
         };
         Relationships: [];
       };

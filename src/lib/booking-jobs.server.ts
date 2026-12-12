@@ -19,6 +19,13 @@ import {
   type BookingJob,
 } from "./booking-jobs";
 import { creditsFor } from "./credits";
+import {
+  depositAskText,
+  depositFor,
+  depositNoticeText,
+  parseDepositRules,
+  saysPaid,
+} from "./deposits";
 import { textHer } from "./me.server";
 import { parsePreview } from "./notify";
 import { clientAnswer } from "./owner-assistant";
@@ -26,6 +33,7 @@ import { formatPhone } from "./phone";
 import { badgeFor, pushToUser } from "./push.server";
 import { ALERT_SMS_ON } from "./sending";
 import { deliverTextFor } from "./sending.server";
+import { networkColour, type Colour } from "./traffic-light";
 import { providerTimeZone } from "./zoned-time";
 
 type Admin = SupabaseClient<Database>;
@@ -322,4 +330,159 @@ export async function runCreditWarnings(admin: Admin, now: Date): Promise<void> 
       text,
     );
   }
+}
+
+/**
+ * A client saying they've paid while their booking waits on her deposit: she's asked to check her
+ * bank and reply ACCEPT, and they're told she'll confirm shortly. Null otherwise.
+ */
+export async function answerDeposit(
+  admin: Admin,
+  me: Provider,
+  clientId: string,
+  now: Date,
+): Promise<"sent" | null> {
+  const userId = me.profile.id;
+  const { data: booking } = await admin
+    .from("bookings")
+    .select("id, starts_at, deposit_cents, deposit_requested_at")
+    .eq("user_id", userId)
+    .eq("client_id", clientId)
+    .eq("status", "pending")
+    .not("deposit_requested_at", "is", null)
+    .is("deposit_paid_at", null)
+    .gt("ends_at", now.toISOString())
+    .order("starts_at")
+    .limit(1)
+    .maybeSingle();
+  if (!booking?.deposit_requested_at) return null;
+  const { data: reply } = await admin
+    .from("messages")
+    .select("body")
+    .eq("client_id", clientId)
+    .eq("user_id", userId)
+    .eq("direction", "in")
+    .gt("created_at", booking.deposit_requested_at)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!reply || !saysPaid(reply.body)) return null;
+  const { data: mine } = await admin
+    .from("bookings")
+    .update({ deposit_paid_at: now.toISOString() })
+    .eq("id", booking.id)
+    .is("deposit_paid_at", null)
+    .select("id")
+    .maybeSingle();
+  if (!mine) return null;
+  const her = me.profile as unknown as Her;
+  const { data: client } = await admin
+    .from("clients")
+    .select("phone, nickname")
+    .eq("id", clientId)
+    .maybeSingle();
+  const who = client ? client.nickname.trim() || formatPhone(client.phone) : "Your client";
+  const when = whenLabel(new Date(booking.starts_at), now, me.zone);
+  await textHer(admin, her, depositNoticeText("paid", who, when, booking.deposit_cents ?? 0), {
+    bookingId: booking.id,
+  });
+  await textClient(admin, her, clientId, "Thank you! I'll check and confirm shortly x", booking.id);
+  return "sent";
+}
+
+/**
+ * Her one-word answer to the booking waiting for her OK: ACCEPT, DECLINE or DEPOSIT. Null when
+ * nothing is waiting (her text goes to her assistant as usual).
+ */
+export async function answerApproval(
+  admin: Admin,
+  me: Provider,
+  kind: "accept" | "decline" | "deposit",
+  now: Date,
+): Promise<string | null> {
+  const userId = me.profile.id;
+  const { data: booking } = await admin
+    .from("bookings")
+    .select("id, client_id, starts_at, price_cents, kind, deposit_cents")
+    .eq("user_id", userId)
+    .eq("status", "pending")
+    .gt("ends_at", now.toISOString())
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!booking) return null;
+  const her = me.profile as unknown as Her;
+  const { data: client } = await admin
+    .from("clients")
+    .select("phone, nickname")
+    .eq("id", booking.client_id)
+    .maybeSingle();
+  const who = client ? client.nickname.trim() || formatPhone(client.phone) : "your client";
+  const when = whenLabel(new Date(booking.starts_at), now, me.zone);
+  if (kind === "deposit") {
+    const rules = parseDepositRules(me.profile.deposit_rules);
+    const payid = me.profile.payid.trim();
+    const colour = await colourFor(admin, userId, client?.phone ?? "");
+    const amount =
+      depositFor(rules, { price_cents: booking.price_cents, kind: booking.kind, colour }) ??
+      depositFor(
+        rules.map((r) => ({ ...r, applies: "all" as const })),
+        { price_cents: booking.price_cents, kind: booking.kind, colour },
+      );
+    if (!payid || !amount) {
+      return "Add your PayID and a deposit amount in Bookaah under Settings › Deposits first, then reply DEPOSIT again.";
+    }
+    await admin
+      .from("bookings")
+      .update({
+        deposit_cents: amount,
+        deposit_requested_at: now.toISOString(),
+        deposit_paid_at: null,
+      })
+      .eq("id", booking.id);
+    await textClient(
+      admin,
+      her,
+      booking.client_id,
+      depositAskText({ amountCents: amount, payid, payidName: me.profile.payid_name, when }),
+      booking.id,
+    );
+    return `I've asked ${who} for a $${Math.round(amount / 100)} deposit for ${when}. I'll tell you when they say it's paid.`;
+  }
+  const { data: done } = await admin
+    .from("bookings")
+    .update({ status: kind === "accept" ? "booked" : "cancelled" })
+    .eq("id", booking.id)
+    .eq("status", "pending")
+    .select("id")
+    .maybeSingle();
+  if (!done) return null;
+  if (kind === "accept") {
+    await textClient(admin, her, booking.client_id, `All locked in for ${when} x`, booking.id);
+    return `Done, ${who} is booked for ${when}. It's in your calendar, and I've told them.`;
+  }
+  await textClient(
+    admin,
+    her,
+    booking.client_id,
+    `Sorry, I can't do ${when} after all x`,
+    booking.id,
+  );
+  return `Done, I've let ${who} know you can't do ${when}.`;
+}
+
+/** A number's network colour, for deposit rules by colour. */
+async function colourFor(admin: Admin, userId: string, phone: string): Promise<Colour> {
+  const { data } = await admin.rpc("network_stats", { p_user: userId });
+  const row = (data ?? []).find((r) => r.phone === phone);
+  if (!row) return "grey";
+  return networkColour({
+    bookings: row.bookings,
+    providers: row.providers,
+    attended: row.attended,
+    noShows: row.no_shows,
+    redProviders: row.red_providers,
+    orangeRatings: row.orange_ratings,
+    ratings: row.ratings,
+  });
 }
