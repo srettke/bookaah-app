@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router";
+
+import { GUARANTEE_LINE, GuaranteeSeal } from "./GuaranteeSeal";
 export function Pricing() {
   return (
     <section id="pricing" style={{ padding: "72px 24px" }}>
@@ -39,6 +41,7 @@ export function Pricing() {
         </div>
         <div
           style={{
+            position: "relative",
             width: "100%",
             maxWidth: "540px",
             boxSizing: "border-box",
@@ -51,6 +54,16 @@ export function Pricing() {
             gap: "22px",
           }}
         >
+          <GuaranteeSeal
+            variant="stamp"
+            size="clamp(92px, 20vw, 116px)"
+            style={{
+              position: "absolute",
+              top: "-40px",
+              right: "-14px",
+              transform: "rotate(10deg)",
+            }}
+          />
           <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
             <span style={{ fontSize: "18px", fontWeight: "900", color: "var(--bk-pink)" }}>
               Bookaah
@@ -71,12 +84,12 @@ export function Pricing() {
                   letterSpacing: "-0.02em",
                 }}
               >
-                $100
+                10c
               </span>
-              <span style={{ fontSize: "22px", fontWeight: "800" }}>/ week</span>
+              <span style={{ fontSize: "22px", fontWeight: "800" }}>per message</span>
             </span>
             <span style={{ fontSize: "18px", fontWeight: "800", color: "var(--bk-text)" }}>
-              1,000 messages included
+              In packs of 1,000 for $100, used within 7 days
             </span>
           </div>
           <ul
@@ -206,22 +219,24 @@ export function Pricing() {
               0% of your bookings. Ever.
             </li>
           </ul>
-          <p
+          <a
+            href="#guarantee"
             style={{
-              margin: "0",
               padding: "14px 16px",
               borderRadius: "14px",
-              background: "var(--bk-tint)",
-              fontSize: "16px",
-              lineHeight: "1.45",
-              color: "var(--bk-ink)",
+              background: "var(--bk-pink-soft)",
+              display: "flex",
+              flexDirection: "column",
+              gap: "2px",
             }}
           >
-            {"Plus a one-off "}
-            <strong>$100</strong>
-            {" to set up your number. "}
-            <strong>$200 to get started.</strong>
-          </p>
+            <span style={{ fontSize: "17px", fontWeight: "900", color: "var(--bk-plum)" }}>
+              5× money-back guarantee
+            </span>
+            <span style={{ fontSize: "16px", lineHeight: "1.45", color: "var(--bk-ink)" }}>
+              {GUARANTEE_LINE}
+            </span>
+          </a>
           <Link
             to="/auth"
             search={{ mode: "signup" }}
@@ -240,9 +255,10 @@ export function Pricing() {
             Get your number
           </Link>
           <p style={{ margin: "0", fontSize: "14px", lineHeight: "1.5", color: "var(--bk-muted)" }}>
-            Prices in AUD, including GST. Your week ends at 1,000 messages or 7 days, whichever
-            comes first, and unused messages don't roll over. Top up $100 any time for another 1,000
-            and a fresh 7 days. A text over 160 characters counts as two.
+            Prices in AUD, including GST. A pack ends at 1,000 messages or 7 days, whichever comes
+            first, and unused messages don't roll over. Top up $100 any time for another 1,000 and a
+            fresh 7 days. A text over 160 characters counts as two. Conditions apply to the
+            guarantee.
           </p>
         </div>
       </div>

@@ -48,7 +48,7 @@ export function FinalCta() {
           Get your number
         </Link>
         <p style={{ margin: "0", fontSize: "16px", fontWeight: "700" }}>
-          $100 a week · 1,000 messages · 0% commission
+          10c a message · 0% commission · 5× money-back guarantee
         </p>
       </div>
     </section>

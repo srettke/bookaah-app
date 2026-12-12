@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router";
+
+import { GUARANTEE_LINE, GuaranteeSeal } from "./GuaranteeSeal";
 export function Hero() {
   return (
     <section id="top" style={{ padding: "48px 24px 56px" }}>
@@ -95,6 +97,36 @@ export function Hero() {
               See how it works
             </a>
           </div>
+          <a
+            href="#guarantee"
+            style={{
+              alignSelf: "flex-start",
+              display: "flex",
+              alignItems: "center",
+              gap: "14px",
+              padding: "10px 20px 10px 10px",
+              borderRadius: "22px",
+              background: "var(--bk-pink-soft)",
+              border: "2px solid var(--bk-pink)",
+            }}
+          >
+            <GuaranteeSeal variant="badge" size={56} />
+            <span style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+              <span style={{ fontSize: "18px", fontWeight: "900", color: "var(--bk-plum)" }}>
+                5× money-back guarantee
+              </span>
+              <span
+                style={{
+                  fontSize: "15.5px",
+                  fontWeight: "700",
+                  lineHeight: "1.35",
+                  color: "var(--bk-text)",
+                }}
+              >
+                {GUARANTEE_LINE}
+              </span>
+            </span>
+          </a>
           <ul
             style={{
               listStyle: "none",
