@@ -42,6 +42,7 @@ export interface AiMessage {
 }
 
 export interface AiClientBooking {
+  id: string;
   starts_at: string;
   ends_at: string;
   service_name: string;
@@ -75,6 +76,8 @@ export interface AiContext {
   nextStart: Date | null;
   client: { nickname: string; colour: Colour; address: string; bookings: AiClientBooking[] };
   conversation: AiMessage[];
+  /** Already booked, and the AI stopped after booking: it only handles their booking now. */
+  bookedOnly?: boolean;
 }
 
 /** Set replies from the scope, used word for word. */
@@ -151,19 +154,23 @@ function freeTimeLines(ctx: AiContext): string[] {
   });
 }
 
+/** The client's bookings still to come, as numbered for Grok (B1, B2…). */
+function upcomingOf(ctx: Pick<AiContext, "client" | "now">): AiClientBooking[] {
+  return ctx.client.bookings.filter(
+    (b) => b.status !== "cancelled" && new Date(b.ends_at) > ctx.now,
+  );
+}
+
 function clientLines(ctx: AiContext): string[] {
   const c = ctx.client;
   const lines = [`- Name: ${c.nickname.trim() || "not known"}.`];
   if (c.address.trim()) lines.push(`- Address on file: ${c.address.trim()}.`);
-  const upcoming = c.bookings.filter(
-    (b) => b.status !== "cancelled" && new Date(b.ends_at) > ctx.now,
-  );
-  for (const b of upcoming) {
+  upcomingOf(ctx).forEach((b, i) => {
     const start = new Date(b.starts_at);
     lines.push(
-      `- Booked: ${dayLabel(dayKeyIn(start, ctx.zone))} ${clockThere(ctx, start)}–${clockThere(ctx, new Date(b.ends_at))}, ${b.service_name || "booking"}, ${b.kind} (${b.status === "pending" ? "waiting for my OK" : b.status}).`,
+      `- B${i + 1} booked: ${dayLabel(dayKeyIn(start, ctx.zone))} ${clockThere(ctx, start)}–${clockThere(ctx, new Date(b.ends_at))}, ${b.service_name || "booking"}, ${b.kind} (${b.status === "pending" ? "waiting for my OK" : b.status}).`,
     );
-  }
+  });
   if (c.colour === "orange" || c.colour === "red") {
     lines.push(
       `- Don't book this client yourself. When they ask for a time, use action "hold" and reply "${CONFIRM_SHORTLY_TEXT}"`,
@@ -201,6 +208,11 @@ export function systemPrompt(ctx: AiContext): string {
     ...(examples.length ? ["", `How ${name} texts:`, ...examples] : []),
     "",
     "Rules",
+    ...(ctx.bookedOnly
+      ? [
+          '- This client is already booked in. Only help with their booking: changing or cancelling it, when or where it is, or arriving. For anything else, use action "quiet" with an empty reply: I\'ll answer them myself.',
+        ]
+      : []),
     "- Use only the facts below. Never invent prices, services, times, places or policies.",
     "- When someone asks if you're working or what time you're on, answer casually like a text.",
     "- Never say times like '4.45 till 6' or '16:45-18:00'.",
@@ -211,6 +223,7 @@ export function systemPrompt(ctx: AiContext): string {
     '- Book only once the client has agreed to a day, a start time, a length and a service (and an address, for an outcall). Then use action "book" with the details, and confirm it in the reply, like "Ok, all locked in for 12pm for an hour."',
     `- If they want a time on a later day that's outside the free times, reply "${LET_YOU_KNOW_TEXT}" and use action "hold" with the details.`,
     "- For an outcall, ask for the address before booking.",
+    '- If they want to change or cancel a booking they already have (B1… under This client), use action "change" with booking_ref, date and start for the new time (inside the free times), or action "cancel" with booking_ref. Say it\'s done in your reply.',
     "- If they agree to extras, put them in the booking by name, exactly as in the Extras list. The price is the service's price plus those extras.",
     `- If they want to see me now while I'm not working, reply "${notWorkingText(ctx.templates.not_working, ctx.nextStart, ctx.now, ctx.nextStart ? zoneOf(ctx, dayKeyIn(ctx.nextStart, ctx.zone)) : ctx.zone)}" You can still book them in for a later free time.`,
     "- Every time is local time where I am that day. A day in another time zone says which.",
@@ -282,9 +295,23 @@ export const RESPOND_TOOL = {
         },
         action: {
           type: "string",
-          enum: ["reply", "book", "hold", "hand_over", "ai_question", "spam"],
+          enum: [
+            "reply",
+            "book",
+            "hold",
+            "change",
+            "cancel",
+            "quiet",
+            "hand_over",
+            "ai_question",
+            "spam",
+          ],
           description:
-            "reply: just answer. book: the client agreed a booking inside the free times. hold: a booking that needs my OK first. hand_over: I need to take over. ai_question: they asked if this is an AI. spam: junk, don't reply.",
+            "reply: just answer. book: the client agreed a booking inside the free times. hold: a booking that needs my OK first. change: move their existing booking. cancel: cancel their existing booking. quiet: say nothing, I'll answer. hand_over: I need to take over. ai_question: they asked if this is an AI. spam: junk, don't reply.",
+        },
+        booking_ref: {
+          type: "string",
+          description: "For change and cancel: their booking, e.g. B1",
         },
         booking: {
           type: "object",
@@ -313,12 +340,23 @@ export const RESPOND_TOOL = {
   },
 } as const;
 
-const ACTIONS = ["reply", "book", "hold", "hand_over", "ai_question", "spam"] as const;
+const ACTIONS = [
+  "reply",
+  "book",
+  "hold",
+  "change",
+  "cancel",
+  "quiet",
+  "hand_over",
+  "ai_question",
+  "spam",
+] as const;
 export type AiAction = (typeof ACTIONS)[number];
 
 const decisionSchema = z.object({
   reply: z.string().catch(""),
   action: z.enum(ACTIONS).catch("hand_over"),
+  booking_ref: z.string().optional().catch(undefined),
   booking: z
     .object({
       date: z.string().catch(""),
@@ -472,6 +510,8 @@ export type AiAlert = "new_booking" | "approval" | "ai_question" | "hand_over";
 
 export type ReplyPlan =
   | { kind: "spam" }
+  /** Say nothing: she answers this one herself. */
+  | { kind: "quiet" }
   | {
       kind: "send";
       text: string;
@@ -479,6 +519,10 @@ export type ReplyPlan =
       alert: AiAlert | null;
       /** Hand the conversation back to her: the AI stops replying to this client. */
       stopAi: boolean;
+      /** Their existing booking moved to a new time. */
+      move?: { bookingId: string; fromStart: string; starts_at: string; ends_at: string };
+      /** Their existing booking cancelled. */
+      cancel?: { bookingId: string; starts_at: string };
     };
 
 const handOver = (): ReplyPlan => ({
@@ -500,7 +544,34 @@ export function planReply(
   opts: { stopsAfterBooking: boolean },
 ): ReplyPlan {
   if (d.action === "spam") return { kind: "spam" };
+  if (d.action === "quiet") return { kind: "quiet" };
   const text = cleanReply(d.reply);
+
+  if (d.action === "change" || d.action === "cancel") {
+    const index = Number((d.booking_ref ?? "").trim().replace(/^B/i, "")) - 1;
+    const existing = upcomingOf(ctx)[index];
+    if (!existing) return handOver();
+    if (d.action === "cancel") {
+      return {
+        kind: "send",
+        text: text || "No worries, I've cancelled it.",
+        booking: null,
+        alert: null,
+        stopAi: false,
+        cancel: { bookingId: existing.id, starts_at: existing.starts_at },
+      };
+    }
+    const moved = checkMove(existing, d.booking, ctx);
+    if (!moved) return handOver();
+    return {
+      kind: "send",
+      text: text || "All changed, see you then.",
+      booking: null,
+      alert: null,
+      stopAi: false,
+      move: { bookingId: existing.id, fromStart: existing.starts_at, ...moved },
+    };
+  }
 
   if (d.action === "hand_over") {
     return {
@@ -539,6 +610,45 @@ export function planReply(
     alert: "approval",
     stopAi: false,
   };
+}
+
+/**
+ * A new time for a booking they already have: same length, inside her hours, not in the past and
+ * not clashing with anything but the booking itself. Null when it doesn't fit.
+ */
+export function checkMove(
+  existing: Pick<AiClientBooking, "starts_at" | "ends_at">,
+  b: Decision["booking"],
+  ctx: AiContext,
+): { starts_at: string; ends_at: string } | null {
+  if (!b?.date || !b.start) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date) || !/^\d{1,2}:\d{2}$/.test(b.start)) return null;
+  const start = zonedTime(b.date, b.start, zoneOf(ctx, b.date));
+  if (Number.isNaN(start.getTime())) return null;
+  if (start.getTime() < ctx.now.getTime() + 15 * MIN) return null;
+  const length = new Date(existing.ends_at).getTime() - new Date(existing.starts_at).getTime();
+  const end = new Date(start.getTime() + length);
+  const others = ctx.busy.filter(
+    (x) => !(x.starts_at === existing.starts_at && x.ends_at === existing.ends_at),
+  );
+  if (clashes(start, end, others, ctx.bufferMinutes)) return null;
+  const inHours = ctx.freeDays.some((d) => d.hours && start >= d.hours.start && end <= d.hours.end);
+  if (!inHours) return null;
+  return { starts_at: start.toISOString(), ends_at: end.toISOString() };
+}
+
+/** What she's texted when a client changes or cancels their booking with the AI. */
+export function clientChangedText(
+  who: string,
+  kind: "moved" | "cancelled",
+  from: Date,
+  to: Date | null,
+  zone: string,
+): string {
+  const when = (d: Date) => `${dayLabel(dayKeyIn(d, zone))} ${clockIn(d, zone)}`;
+  return kind === "cancelled"
+    ? `${who} cancelled their booking ${when(from)}. That time is free again.`
+    : `${who} moved their booking from ${when(from)} to ${when(to ?? from)}. It's in your calendar.`;
 }
 
 /** Her not-working text, and when she's next working (scope 5). */

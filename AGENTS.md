@@ -42,7 +42,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0020_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0021_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
@@ -138,6 +138,19 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   `profiles.templates` JSON under `custom` (`parseCustomTemplates`), and `allTemplates` lists both
   for the Add menu (`src/components/app/add-to-text.tsx`) and the assistant on her phone. Code that
   saves `templates` must keep `custom`. Why: no table needed, and one list everywhere.
+- Booking texts on the clock (owner's rules, 12 Dec 2026) run every minute whether the assistant
+  is on or off for clients: `jobsDue` in `src/lib/booking-jobs.ts`, sent by `runBookingJobs` in
+  `src/lib/booking-jobs.server.ts` (each claimed by its `bookings.*_sent_at`/`*_at` column first):
+  "just confirming our 1pm?" an hour before, a reminder at 30 minutes, a not-confirmed alert to her at
+  15, and "did they show / rate them" after. A client's YES (`answerConfirmation`, read before any AI
+  reply) marks it confirmed, texts her and sends her Arrival template. Credit warnings at 100
+  credits, 2 days and 1 day (`runCreditWarnings`, `accounts.warned`). Alerts go by push when one
+  reaches her, otherwise as a text (`alertHer`, switch `ALERT_SMS_ON`). Why: confirmations protect
+  her from no-shows, and they're about bookings already made.
+- After the AI books a client and stops (`ai_stops_after_booking`), `clients.ai_booking_only` keeps it
+  handling only that client's booking: change (`checkMove`: same length, inside her hours, no clash),
+  cancel, or arriving; anything else gets action `quiet` and is hers. She's texted each change
+  (`clientChangedText`). A hand-over, or her switching the conversation's AI, clears it.
 - Clock-based booking rules (prompts, reminders, I'm Safe) are in `src/lib/booking-rules.ts`, set
   texts in `src/lib/texts.ts`, bulk rules in `src/lib/bulk.ts`, client filters in
   `src/lib/client-filters.ts`. Why: the Clients and bulk screens must filter identically, and

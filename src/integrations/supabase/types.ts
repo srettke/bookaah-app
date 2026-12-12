@@ -71,6 +71,7 @@ export type Database = {
           number_status: string;
           period_ends_at: string | null;
           user_id: string;
+          warned: NonNullable<Json>;
         };
         ComputedFields: never;
         Insert: {
@@ -84,6 +85,7 @@ export type Database = {
           number_status?: string;
           period_ends_at?: string | null;
           user_id: string;
+          warned?: NonNullable<Json>;
         };
         Update: {
           bookaah_number?: string | null;
@@ -96,6 +98,7 @@ export type Database = {
           number_status?: string;
           period_ends_at?: string | null;
           user_id?: string;
+          warned?: NonNullable<Json>;
         };
         Relationships: [
           {
@@ -133,6 +136,10 @@ export type Database = {
           fees: NonNullable<Json>;
           service_id: string | null;
           state: string | null;
+          confirm_sent_at: string | null;
+          reminder_sent_at: string | null;
+          unconfirmed_alert_at: string | null;
+          rate_prompt_at: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -160,6 +167,10 @@ export type Database = {
           fees?: NonNullable<Json>;
           service_id?: string | null;
           state?: string | null;
+          confirm_sent_at?: string | null;
+          reminder_sent_at?: string | null;
+          unconfirmed_alert_at?: string | null;
+          rate_prompt_at?: string | null;
         };
         Update: {
           address?: string;
@@ -186,6 +197,10 @@ export type Database = {
           fees?: NonNullable<Json>;
           service_id?: string | null;
           state?: string | null;
+          confirm_sent_at?: string | null;
+          reminder_sent_at?: string | null;
+          unconfirmed_alert_at?: string | null;
+          rate_prompt_at?: string | null;
         };
         Relationships: [
           {
@@ -262,6 +277,7 @@ export type Database = {
           ai_due_at: string | null;
           ai_claimed_at: string | null;
           is_me: boolean;
+          ai_booking_only: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -281,6 +297,7 @@ export type Database = {
           ai_due_at?: string | null;
           ai_claimed_at?: string | null;
           is_me?: boolean;
+          ai_booking_only?: boolean;
         };
         Update: {
           address?: string;
@@ -299,6 +316,7 @@ export type Database = {
           ai_due_at?: string | null;
           ai_claimed_at?: string | null;
           is_me?: boolean;
+          ai_booking_only?: boolean;
         };
         Relationships: [
           {

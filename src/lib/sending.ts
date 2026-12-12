@@ -11,6 +11,8 @@ export const ALERT_TEXTS_ON: boolean = false;
 export const BOOKING_TEXTS_ON: boolean = true;
 /** Texts to her own mobile when the AI is stuck with a client and hands over. */
 export const STUCK_TEXTS_ON: boolean = true;
+/** Alerts (not confirmed, rate them, credits) go as a text when no push reaches her (1 credit). */
+export const ALERT_SMS_ON: boolean = true;
 
 export type SendBlock = "no_number" | "no_credits" | "week_over" | "opted_out" | "blocked";
 

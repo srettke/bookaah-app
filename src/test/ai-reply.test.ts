@@ -7,6 +7,7 @@ import {
   checkBooking,
   clientLabel,
   chosenExtras,
+  clientChangedText,
   cleanReply,
   CONFIRM_SHORTLY_TEXT,
   HAND_OVER_TEXT,
@@ -520,5 +521,114 @@ describe("her alerts", () => {
       url: "/app/messages/c1",
       badge: 2,
     });
+  });
+});
+
+describe("a client's existing booking", () => {
+  // Tom's booking: Tue 12–1 pm Perth (the busy slot in BUSY).
+  const theirs = {
+    id: "b-tom",
+    starts_at: "2026-12-15T04:00:00Z",
+    ends_at: "2026-12-15T05:00:00Z",
+    service_name: "Standard",
+    kind: "incall",
+    status: "booked",
+  };
+  const withBooking = (patch: Partial<AiContext> = {}) =>
+    context({
+      client: { nickname: "Tom", colour: "green", address: "", bookings: [theirs] },
+      ...patch,
+    });
+  const decision = (d: Partial<Decision>): Decision => ({
+    reply: "",
+    action: "reply",
+    booking: null,
+    ...d,
+  });
+
+  it("is listed as B1, and when booked-only it says to stay quiet for anything else", () => {
+    const prompt = systemPrompt(withBooking({ bookedOnly: true }));
+    expect(prompt).toContain("- B1 booked: Tue 15 Dec 12pm–1pm");
+    expect(prompt).toContain("This client is already booked in. Only help with their booking");
+    expect(systemPrompt(withBooking())).not.toContain("already booked in");
+  });
+
+  it("moves to a free time inside her hours, keeping the length", () => {
+    const plan = planReply(
+      decision({
+        action: "change",
+        booking_ref: "B1",
+        reply: "Done, 3pm it is",
+        booking: { date: "2026-12-15", start: "15:00" },
+      }),
+      withBooking(),
+      { stopsAfterBooking: true },
+    );
+    expect(plan).toMatchObject({
+      kind: "send",
+      text: "Done, 3pm it is",
+      move: {
+        bookingId: "b-tom",
+        starts_at: "2026-12-15T07:00:00.000Z",
+        ends_at: "2026-12-15T08:00:00.000Z",
+      },
+    });
+    // Overlapping its own old time is fine.
+    expect(
+      planReply(
+        decision({
+          action: "change",
+          booking_ref: "B1",
+          booking: { date: "2026-12-15", start: "12:30" },
+        }),
+        withBooking(),
+        {
+          stopsAfterBooking: true,
+        },
+      ),
+    ).toMatchObject({ move: { starts_at: "2026-12-15T04:30:00.000Z" } });
+  });
+
+  it("hands over a move outside her hours or to a booking it can't find", () => {
+    const late = planReply(
+      decision({
+        action: "change",
+        booking_ref: "B1",
+        booking: { date: "2026-12-15", start: "17:30" },
+      }),
+      withBooking(),
+      {
+        stopsAfterBooking: true,
+      },
+    );
+    expect(late).toMatchObject({ alert: "hand_over" });
+    const none = planReply(decision({ action: "cancel", booking_ref: "B4" }), withBooking(), {
+      stopsAfterBooking: true,
+    });
+    expect(none).toMatchObject({ alert: "hand_over" });
+  });
+
+  it("cancels, or stays quiet", () => {
+    expect(
+      planReply(decision({ action: "cancel", booking_ref: "B1" }), withBooking(), {
+        stopsAfterBooking: true,
+      }),
+    ).toMatchObject({
+      kind: "send",
+      cancel: { bookingId: "b-tom" },
+    });
+    expect(
+      planReply(decision({ action: "quiet" }), withBooking(), { stopsAfterBooking: true }),
+    ).toEqual({ kind: "quiet" });
+  });
+
+  it("tells her what changed", () => {
+    const from = new Date("2026-12-15T04:00:00Z");
+    expect(clientChangedText("Tom", "moved", from, new Date("2026-12-15T07:00:00Z"), PERTH)).toBe(
+      "Tom moved their booking from Tue 15 Dec 12pm to Tue 15 Dec 3pm. It's in your calendar.",
+    );
+    expect(clientChangedText("Tom", "cancelled", from, null, PERTH)).toBe(
+      "Tom cancelled their booking Tue 15 Dec 12pm. That time is free again.",
+    );
   });
 });

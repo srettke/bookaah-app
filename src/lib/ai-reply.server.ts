@@ -19,6 +19,7 @@ import {
 import {
   bookingAlertText,
   chatMessages,
+  clientChangedText,
   clientLabel,
   conversationFrom,
   parseDecision,
@@ -45,6 +46,7 @@ import { badgeFor, pushToUser } from "./push.server";
 import { BOOKING_TEXTS_ON, sendBlock, STUCK_TEXTS_ON } from "./sending";
 import { deliverTextFor } from "./sending.server";
 import { textHer } from "./me.server";
+import { answerConfirmation, runBookingJobs, runCreditWarnings } from "./booking-jobs.server";
 import { answerMoveRequest, answerOwner, expireMoveRequests } from "./owner-assistant.server";
 import {
   allowedIn,
@@ -124,7 +126,7 @@ export async function scheduleReply(
     admin.from("profiles").select("ai_on, ai_switch_at").eq("id", account.user_id).maybeSingle(),
     admin
       .from("clients")
-      .select("id, ai_on, blocked, is_spam")
+      .select("id, ai_on, ai_booking_only, blocked, is_spam")
       .eq("user_id", account.user_id)
       .eq("phone", text.from)
       .maybeSingle(),
@@ -136,7 +138,29 @@ export async function scheduleReply(
     .select("id", { count: "exact", head: true })
     .eq("client_id", client.id)
     .eq("status", "asking");
-  if (asking) {
+  // So is a client answering "just confirming our 1pm?", or changing a booking after the AI
+  // stopped for them (it still handles their booking).
+  const { count: awaiting } = await admin
+    .from("bookings")
+    .select("id", { count: "exact", head: true })
+    .eq("client_id", client.id)
+    .in("status", ["booked", "confirmed", "pending"])
+    .gt("ends_at", new Date().toISOString());
+  const confirming =
+    awaiting && !client.blocked
+      ? (
+          await admin
+            .from("bookings")
+            .select("id", { count: "exact", head: true })
+            .eq("client_id", client.id)
+            .eq("status", "booked")
+            .or("confirm_sent_at.not.is.null,reminder_sent_at.not.is.null")
+            .gt("ends_at", new Date().toISOString())
+        ).count
+      : 0;
+  const bookedOnly =
+    !!awaiting && !client.ai_on && client.ai_booking_only && assistantOn(profile, new Date());
+  if (asking || confirming || bookedOnly) {
     await admin
       .from("clients")
       .update({ ai_due_at: new Date(Date.now() + OWNER_WAIT_MS).toISOString() })
@@ -158,6 +182,12 @@ export async function runDueReplies(admin: Admin, now: Date = new Date()): Promi
     await expireMoveRequests(admin, now);
   } catch (e) {
     console.error("Move requests not checked", e instanceof Error ? e.message : e);
+  }
+  try {
+    await runBookingJobs(admin, now);
+    await runCreditWarnings(admin, now);
+  } catch (e) {
+    console.error("Booking texts not run", e instanceof Error ? e.message : e);
   }
   const { data, error } = await admin
     .from("clients")
@@ -413,7 +443,9 @@ async function answer(
   const [{ data: client }, { data: recent }, { data: account }, me] = await Promise.all([
     admin
       .from("clients")
-      .select("id, phone, nickname, address, ai_on, blocked, is_spam, opted_out, is_me")
+      .select(
+        "id, phone, nickname, address, ai_on, ai_booking_only, blocked, is_spam, opted_out, is_me",
+      )
       .eq("id", clientId)
       .eq("user_id", userId)
       .maybeSingle(),
@@ -437,10 +469,15 @@ async function answer(
   // Her assistant asked this client to move: their reply is the answer.
   const moved = await answerMoveRequest(admin, me, account, clientId, now);
   if (moved) return moved;
+  // Their answer to "just confirming our 1pm?", whether or not the AI is on for them.
+  const confirmed = await answerConfirmation(admin, me, clientId, now);
+  if (confirmed) return confirmed;
+  // The AI stopped after booking them: it still handles their booking, and nothing else.
+  const bookedOnly = !client.ai_on && client.ai_booking_only;
   const messages: AiMessageRow[] = [...(recent ?? [])].reverse();
   const skip = skipReason({
     assistantOn: assistantOn(me.profile, now),
-    client,
+    client: bookedOnly ? { ...client, ai_on: true } : client,
     clientPhone: client.phone,
     messages,
     now,
@@ -468,13 +505,17 @@ async function answer(
   };
   const { data: theirs } = await admin
     .from("bookings")
-    .select("starts_at, ends_at, service_name, kind, status")
+    .select("id, starts_at, ends_at, service_name, kind, status")
     .eq("user_id", userId)
     .eq("client_id", clientId)
     .gt("ends_at", now.toISOString())
     .order("starts_at")
     .limit(5);
   ctx.client.bookings = theirs ?? [];
+  if (bookedOnly) {
+    if (!ctx.client.bookings.some((b) => b.status !== "cancelled")) return "skipped";
+    ctx.bookedOnly = true;
+  }
 
   const result = await askGrok(chatMessages(ctx), RESPOND_TOOL);
   const decision = result.ok ? parseDecision(result.args) : null;
@@ -486,12 +527,16 @@ async function answer(
     if (now.getTime() - new Date(due).getTime() < RETRY_FOR_MS) return "retry";
     // Grok couldn't answer twice: the AI stops for this client and she's told; the client hears
     // nothing odd.
-    await admin.from("clients").update({ ai_on: false }).eq("id", client.id);
+    await admin
+      .from("clients")
+      .update({ ai_on: false, ai_booking_only: false })
+      .eq("id", client.id);
     await alert(admin, me.profile, client, "hand_over");
     await textStuck(admin, me, client);
     return "skipped";
   }
   const plan = planReply(decision, ctx, { stopsAfterBooking: me.profile.ai_stops_after_booking });
+  if (plan.kind === "quiet") return "skipped";
 
   await carryOut(admin, me, client, plan);
   return plan.kind === "send" ? "sent" : "skipped";
@@ -505,6 +550,7 @@ async function carryOut(
   plan: ReplyPlan,
 ) {
   const userId = me.profile.id;
+  if (plan.kind === "quiet") return;
   if (plan.kind === "spam") {
     await admin.from("clients").update({ is_spam: true }).eq("id", client.id).eq("user_id", userId);
     return;
@@ -566,7 +612,49 @@ async function carryOut(
   if (error || !message) console.error("AI reply not saved", error?.message);
   else await deliverTextFor(userId, message.id);
 
-  if (stopAi) await admin.from("clients").update({ ai_on: false }).eq("id", client.id);
+  if (stopAi) {
+    // After a booking it still handles their booking; after a hand-over it's hers alone.
+    await admin
+      .from("clients")
+      .update({ ai_on: false, ai_booking_only: Boolean(plan.booking && bookingId) })
+      .eq("id", client.id);
+  }
+
+  // Their existing booking moved or cancelled: she's told.
+  if (plan.move || plan.cancel) {
+    const zone = me.zone;
+    const who = client.nickname.trim() || formatPhone(client.phone);
+    let note = "";
+    if (plan.move) {
+      const { data: moved } = await admin
+        .from("bookings")
+        .update({ starts_at: plan.move.starts_at, ends_at: plan.move.ends_at, status: "booked" })
+        .eq("id", plan.move.bookingId)
+        .eq("user_id", userId)
+        .neq("status", "cancelled")
+        .select("id");
+      if (moved?.length) {
+        note = clientChangedText(
+          who,
+          "moved",
+          new Date(plan.move.fromStart),
+          new Date(plan.move.starts_at),
+          zone,
+        );
+      }
+    } else if (plan.cancel) {
+      const { data: gone } = await admin
+        .from("bookings")
+        .update({ status: "cancelled" })
+        .eq("id", plan.cancel.bookingId)
+        .eq("user_id", userId)
+        .neq("status", "cancelled")
+        .select("id");
+      if (gone?.length)
+        note = clientChangedText(who, "cancelled", new Date(plan.cancel.starts_at), null, zone);
+    }
+    if (note && BOOKING_TEXTS_ON) await textHer(admin, me.profile, note);
+  }
   if (alertKind) await alert(admin, me.profile, client, alertKind);
   if (alertKind === "hand_over") await textStuck(admin, me, client);
 
@@ -661,6 +749,14 @@ export async function previewReply(
   const plan = planReply(decision, ctx, { stopsAfterBooking: me.profile.ai_stops_after_booking });
   if (plan.kind === "spam") {
     return { ok: true, reply: "", outcome: "It would treat this as spam and not reply.", model };
+  }
+  if (plan.kind === "quiet") {
+    return {
+      ok: true,
+      reply: "",
+      outcome: "It would stay quiet and leave this one to you.",
+      model,
+    };
   }
   let outcome = "Just replies.";
   if (plan.booking) {

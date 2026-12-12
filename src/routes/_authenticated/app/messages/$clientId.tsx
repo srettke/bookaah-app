@@ -148,9 +148,13 @@ function Conversation() {
             aria-label="AI replies in this conversation"
             checked={client.ai_on}
             onCheckedChange={(v) =>
-              void save(supabase.from("clients").update({ ai_on: v }).eq("id", client.id), [
-                "clients",
-              ])
+              void save(
+                supabase
+                  .from("clients")
+                  .update({ ai_on: v, ai_booking_only: false })
+                  .eq("id", client.id),
+                ["clients"],
+              )
             }
           />
         </Panel>
