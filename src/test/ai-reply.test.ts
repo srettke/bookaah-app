@@ -111,9 +111,9 @@ describe("time in her time zone", () => {
     expect(clockIn(NOW, PERTH)).toBe("9am");
   });
 
-  it("uses the phone's zone, else her state's, else Sydney's", () => {
-    expect(providerTimeZone("Australia/Brisbane", "WA")).toBe("Australia/Brisbane");
-    expect(providerTimeZone("", "WA")).toBe(PERTH);
+  it("uses the state she's based in, else the phone's zone, else Sydney's", () => {
+    expect(providerTimeZone("Australia/Brisbane", "WA")).toBe(PERTH);
+    expect(providerTimeZone("Australia/Brisbane", null)).toBe("Australia/Brisbane");
     expect(providerTimeZone("Not/AZone", null)).toBe("Australia/Sydney");
   });
 });
@@ -164,6 +164,42 @@ describe("free times", () => {
     expect(clashes(at("13:00"), at("14:00"), BUSY, 15)).toBe(true);
     expect(clashes(at("13:15"), at("14:15"), BUSY, 15)).toBe(false);
     expect(clockIn(nextWorkStart(HOURS, [], NOW, PERTH)!, PERTH)).toBe("10am");
+  });
+});
+
+describe("tours in another time zone", () => {
+  // Based in Perth, on tour in Sydney on Wednesday 16 December.
+  const zoneOn = (day: string) => (day === "2026-12-16" ? "Australia/Sydney" : PERTH);
+  const tourDays = () =>
+    freeTimes({
+      weekly: HOURS,
+      overrides: [],
+      busy: [],
+      bufferMinutes: 15,
+      now: NOW,
+      zone: PERTH,
+      zoneOn,
+    });
+
+  it("works out the tour days' hours in the tour's time", () => {
+    const wed = tourDays().find((d) => d.day === "2026-12-16")!;
+    expect(wed.zone).toBe("Australia/Sydney");
+    expect(clockIn(wed.free[0]!.start, "Australia/Sydney")).toBe("10am");
+    // 10 am in Sydney is 7 am in Perth.
+    expect(clockIn(wed.free[0]!.start, PERTH)).toBe("7am");
+  });
+
+  it("tells Grok which days are in another time zone, and books them in it", () => {
+    const ctx = context({ freeDays: tourDays() });
+    expect(systemPrompt(ctx)).toContain("Wed 16 Dec (tomorrow) (Sydney time): 10am–6pm");
+    expect(systemPrompt(ctx)).toContain("Tue 15 Dec (today): 10am–6pm");
+    const check = checkBooking(booking({ date: "2026-12-16", start: "14:00" }), ctx);
+    // 2 pm in Sydney (daylight time, UTC+11) is 3 am UTC.
+    expect(check).toMatchObject({
+      ok: true,
+      free: true,
+      booking: { starts_at: "2026-12-16T03:00:00.000Z" },
+    });
   });
 });
 

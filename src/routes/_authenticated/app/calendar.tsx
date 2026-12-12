@@ -367,7 +367,10 @@ function CalendarScreen() {
             onChange={(e) => setPlace({ ...place, location: e.target.value })}
           />
         </Field>
-        <Field label="State" hint="Some services are switched off in some states.">
+        <Field
+          label="State"
+          hint="On these days your hours, and the times your AI offers, are in this state’s time. Some services are switched off in some states."
+        >
           <Choice
             value={place.state}
             onChange={(v) => setPlace({ ...place, state: v })}

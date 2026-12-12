@@ -223,6 +223,7 @@ export function HoursSection({ profile, onDone, cta = "Save" }: SectionProps) {
         e.preventDefault();
         if (hours.some((d) => d.on && d.end <= d.start))
           return void toast.error("Each day needs to finish after it starts.");
+        if (!isAuState(homeState)) return void toast.error("Choose the state you’re based in.");
         void submit({
           weekly_hours: asJson(hours),
           buffer_minutes: Number(buffer),
@@ -261,7 +262,7 @@ export function HoursSection({ profile, onDone, cta = "Save" }: SectionProps) {
       ))}
       <Field
         label="Where you’re based"
-        hint="Your state, unless a location in the Calendar says otherwise. Some services are switched off in some states."
+        hint="Your hours, and the times your AI offers, are in this state’s time. A location in the Calendar changes it for those days. Some services are switched off in some states."
       >
         <Choice
           value={homeState}

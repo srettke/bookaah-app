@@ -29,6 +29,8 @@ export interface Span {
 export interface FreeDay {
   day: string;
   label: string;
+  /** The time zone she works in that day: a tour's state, or where she's based. */
+  zone: string;
   /** Working hours that day, or null on a day off. */
   hours: Span | null;
   free: Span[];
@@ -96,7 +98,10 @@ export function freeTimes(o: {
   busy: readonly Busy[];
   bufferMinutes: number;
   now: Date;
+  /** Her usual time zone, which decides what "today" is. */
   zone: string;
+  /** The time zone for a day, when a tour takes her somewhere else. */
+  zoneOn?: (day: string) => string;
   days?: number;
   leadMinutes?: number;
   /** Shortest free time worth offering. */
@@ -108,7 +113,8 @@ export function freeTimes(o: {
   const out: FreeDay[] = [];
   for (let i = 0; i < (o.days ?? 7); i++) {
     const day = addDays(today, i);
-    const hours = hoursOn(day, o.weekly, o.overrides, zone);
+    const dayZone = o.zoneOn?.(day) ?? zone;
+    const hours = hoursOn(day, o.weekly, o.overrides, dayZone);
     let free: Span[] = [];
     if (hours) {
       free = [{ start: hours.start > earliest ? hours.start : earliest, end: hours.end }].filter(
@@ -117,7 +123,7 @@ export function freeTimes(o: {
       for (const b of o.busy.filter(active)) free = subtract(free, blocked(b, o.bufferMinutes));
       free = free.filter((s) => s.end.getTime() - s.start.getTime() >= (o.minMinutes ?? 30) * MIN);
     }
-    out.push({ day, label: dayLabel(day), hours, free });
+    out.push({ day, label: dayLabel(day), zone: dayZone, hours, free });
   }
   return out;
 }
@@ -146,10 +152,12 @@ export function nextWorkStart(
   overrides: readonly DayOverride[],
   now: Date,
   zone: string,
+  zoneOn?: (day: string) => string,
 ): Date | null {
   const today = dayKeyIn(now, zone);
   for (let i = 0; i < 14; i++) {
-    const hours = hoursOn(addDays(today, i), weekly, overrides, zone);
+    const day = addDays(today, i);
+    const hours = hoursOn(day, weekly, overrides, zoneOn?.(day) ?? zone);
     if (hours && hours.start > now) return hours.start;
   }
   return null;

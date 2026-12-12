@@ -25,11 +25,24 @@ export function validTimeZone(zone: string): boolean {
   }
 }
 
-/** The zone the app saved from her phone, else her home state's, else Sydney's. */
+export function stateTimeZone(state: AuState): string {
+  return STATE_ZONES[state];
+}
+
+/**
+ * Her usual time zone: the state she's based in (Weekly hours › Where you're based), else the
+ * zone the app saved from her phone, else Sydney's. A tour's state changes it for those days.
+ */
 export function providerTimeZone(saved: string, homeState: string | null | undefined): string {
-  if (validTimeZone(saved)) return saved;
   if (isAuState(homeState)) return STATE_ZONES[homeState];
+  if (validTimeZone(saved)) return saved;
   return "Australia/Sydney";
+}
+
+/** "Sydney time", "Perth time". */
+export function zoneName(zone: string): string {
+  const city = zone.split("/").pop() ?? zone;
+  return `${city.replace(/_/g, " ")} time`;
 }
 
 export interface ZonedParts {

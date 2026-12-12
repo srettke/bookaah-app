@@ -14,7 +14,7 @@ import { normaliseAuMobile } from "./phone";
 import { isCodeText } from "./replies";
 import { lengthPrice, type Kind } from "./service-rules";
 import type { Colour } from "./traffic-light";
-import { addDays, clockIn, dayKeyIn, dayLabel, zonedTime } from "./zoned-time";
+import { addDays, clockIn, dayKeyIn, dayLabel, zonedTime, zoneName } from "./zoned-time";
 
 const MIN = 60_000;
 
@@ -83,6 +83,14 @@ export const LET_YOU_KNOW_TEXT = "I’ll let you know shortly.";
 
 const me = (ctx: Pick<AiContext, "workingName">) => ctx.workingName.trim() || "the provider";
 
+/** The time zone she works in on a day: from her free times (tours included), else her usual one. */
+export function zoneOf(ctx: Pick<AiContext, "freeDays" | "zone">, day: string): string {
+  return ctx.freeDays.find((d) => d.day === day)?.zone ?? ctx.zone;
+}
+
+/** A moment as the clock shows it where she is that day. */
+const clockThere = (ctx: AiContext, at: Date) => clockIn(at, zoneOf(ctx, dayKeyIn(at, ctx.zone)));
+
 /** "S1", "S2"…: short names for services, so Grok can't mistype an id. */
 const serviceRef = (i: number) => `S${i + 1}`;
 
@@ -136,8 +144,9 @@ function freeTimeLines(ctx: AiContext): string[] {
       ? "not working"
       : d.free.length === 0
         ? "fully booked"
-        : d.free.map((s) => `${clockIn(s.start, ctx.zone)}–${clockIn(s.end, ctx.zone)}`).join(", ");
-    return `- ${d.label}${when}: ${times}${where ? ` · where: ${where}` : ""}`;
+        : d.free.map((s) => `${clockIn(s.start, d.zone)}–${clockIn(s.end, d.zone)}`).join(", ");
+    const zone = d.zone !== ctx.zone ? ` (${zoneName(d.zone)})` : "";
+    return `- ${d.label}${when}${zone}: ${times}${where ? ` · where: ${where}` : ""}`;
   });
 }
 
@@ -151,7 +160,7 @@ function clientLines(ctx: AiContext): string[] {
   for (const b of upcoming) {
     const start = new Date(b.starts_at);
     lines.push(
-      `- Booked: ${dayLabel(dayKeyIn(start, ctx.zone))} ${clockIn(start, ctx.zone)}–${clockIn(new Date(b.ends_at), ctx.zone)}, ${b.service_name || "booking"}, ${b.kind} (${b.status === "pending" ? "waiting for my OK" : b.status}).`,
+      `- Booked: ${dayLabel(dayKeyIn(start, ctx.zone))} ${clockThere(ctx, start)}–${clockThere(ctx, new Date(b.ends_at))}, ${b.service_name || "booking"}, ${b.kind} (${b.status === "pending" ? "waiting for my OK" : b.status}).`,
     );
   }
   if (c.colour === "orange" || c.colour === "red") {
@@ -163,10 +172,10 @@ function clientLines(ctx: AiContext): string[] {
 }
 
 function nowLine(ctx: AiContext): string {
-  if (ctx.workingUntil) return `I'm working now, until ${clockIn(ctx.workingUntil, ctx.zone)}.`;
+  if (ctx.workingUntil) return `I'm working now, until ${clockThere(ctx, ctx.workingUntil)}.`;
   if (!ctx.nextStart) return "I'm not working now.";
   const day = dayKeyIn(ctx.nextStart, ctx.zone);
-  return `I'm not working now. Next working: ${dayLabel(day)} from ${clockIn(ctx.nextStart, ctx.zone)}.`;
+  return `I'm not working now. Next working: ${dayLabel(day)} from ${clockThere(ctx, ctx.nextStart)}.`;
 }
 
 /** What Grok is told. The parts that change with every text (the time, free times, this client) come last. */
@@ -196,7 +205,8 @@ export function systemPrompt(ctx: AiContext): string {
     '- Book only once the client has agreed to a day, a start time, a length and a service (and an address, for an outcall). Then use action "book" with the details, and confirm it in the reply, like "Ok, all locked in for 12pm for an hour."',
     `- If they want a time on a later day that's outside the free times, reply "${LET_YOU_KNOW_TEXT}" and use action "hold" with the details.`,
     "- For an outcall, ask for the address before booking.",
-    `- If they want to see me now while I'm not working, reply "${notWorkingText(ctx.templates.not_working, ctx.nextStart, ctx.now, ctx.zone)}" You can still book them in for a later free time.`,
+    `- If they want to see me now while I'm not working, reply "${notWorkingText(ctx.templates.not_working, ctx.nextStart, ctx.now, ctx.nextStart ? zoneOf(ctx, dayKeyIn(ctx.nextStart, ctx.zone)) : ctx.zone)}" You can still book them in for a later free time.`,
+    "- Every time is local time where I am that day. A day in another time zone says which.",
     `- If they ask where you are, use the "where" for that day. If there isn't one, say you'll let them know.`,
     link
       ? `- If they want more information or photos, send this link: ${link}`
@@ -224,7 +234,7 @@ export function systemPrompt(ctx: AiContext): string {
       : []),
     `Sees: ${sees}.${ctx.wontSee ? ` Won't see: ${ctx.wontSee}.` : ""}`,
     "",
-    `Now: ${dayLabel(dayKeyIn(ctx.now, ctx.zone))}, ${clockIn(ctx.now, ctx.zone)} (${ctx.zone}). ${nowLine(ctx)}`,
+    `Now: ${dayLabel(dayKeyIn(ctx.now, ctx.zone))}, ${clockThere(ctx, ctx.now)} (${zoneName(zoneOf(ctx, dayKeyIn(ctx.now, ctx.zone)))}). ${nowLine(ctx)}`,
     "",
     "Free times",
     ...freeTimeLines(ctx),
@@ -379,7 +389,7 @@ export function checkBooking(b: Decision["booking"], ctx: AiContext): BookingChe
   if (!length) return { ok: false, reason: "length" };
   const price = lengthPrice(length, b.kind);
   if (price === null) return { ok: false, reason: "price" };
-  const start = zonedTime(b.date, b.start, ctx.zone);
+  const start = zonedTime(b.date, b.start, zoneOf(ctx, b.date));
   if (Number.isNaN(start.getTime())) return { ok: false, reason: "details" };
   if (start.getTime() < ctx.now.getTime() + 15 * MIN) return { ok: false, reason: "past" };
   const address = (b.address ?? "").trim() || ctx.client.address.trim();

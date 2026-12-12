@@ -51,7 +51,14 @@ import {
   parseWontSee,
 } from "./service-rules";
 import { networkColour, type Colour } from "./traffic-light";
-import { addDays, clockIn, dayKeyIn, dayLabel, providerTimeZone } from "./zoned-time";
+import {
+  addDays,
+  clockIn,
+  dayKeyIn,
+  dayLabel,
+  providerTimeZone,
+  stateTimeZone,
+} from "./zoned-time";
 
 type Admin = SupabaseClient<Database>;
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
@@ -188,7 +195,10 @@ async function answerOne(admin: Admin, userId: string, clientId: string, now: Da
 
 interface Provider {
   profile: Profile;
+  /** Her usual time zone. */
   zone: string;
+  /** The time zone on a day: a tour's, or her usual one. */
+  zoneOn: (day: string) => string;
   state: AuState | null;
   /** The work period's state on each day, for bookings away from home. */
   stateOn: (day: string) => AuState | null;
@@ -249,6 +259,11 @@ async function provider(admin: Admin, userId: string, now: Date): Promise<Provid
     return isAuState(s) ? s : home;
   };
   const state = stateOn(today);
+  // Her usual time zone, or a tour's on the days it covers.
+  const zoneOn = (day: string): string => {
+    const s = periodOn(day)?.state;
+    return isAuState(s) ? stateTimeZone(s) : zone;
+  };
   const ownItems = own.data ?? [];
   const allowed = (ref: Parameters<typeof itemFlagged>[0]) =>
     allowedIn(itemFlagged(ref, ownItems), state);
@@ -279,20 +294,22 @@ async function provider(admin: Admin, userId: string, now: Date): Promise<Provid
     bufferMinutes: profile.buffer_minutes,
     now,
     zone,
+    zoneOn,
     days: 7,
   });
   const whoISee = parseWhoISee(profile.who_i_see);
   const weekly = parseHours(profile.weekly_hours);
   const nowSpan = [addDays(today, -1), today]
-    .map((day) => hoursOn(day, weekly, overrides.data ?? [], zone))
+    .map((day) => hoursOn(day, weekly, overrides.data ?? [], zoneOn(day)))
     .find((h) => h && h.start <= now && h.end > now);
   const nextStart =
     freeDays.map((d) => d.hours?.start).find((start) => start && start > now) ??
-    nextWorkStart(weekly, overrides.data ?? [], now, zone);
+    nextWorkStart(weekly, overrides.data ?? [], now, zone, zoneOn);
 
   return {
     profile,
     zone,
+    zoneOn,
     state,
     stateOn,
     ctx: {
@@ -563,7 +580,8 @@ export async function previewReply(
   let outcome = "Just replies.";
   if (plan.booking) {
     const start = new Date(plan.booking.starts_at);
-    const what = `${dayLabel(dayKeyIn(start, me.zone))} ${clockIn(start, me.zone)}, ${durationLabel(plan.booking.minutes)}, ${plan.booking.service_name}, ${plan.booking.kind}, ${money(plan.booking.price_cents)}`;
+    const day = dayKeyIn(start, me.zone);
+    const what = `${dayLabel(day)} ${clockIn(start, me.zoneOn(day))}, ${durationLabel(plan.booking.minutes)}, ${plan.booking.service_name}, ${plan.booking.kind}, ${money(plan.booking.price_cents)}`;
     outcome =
       plan.booking.status === "booked"
         ? `It would book: ${what}.`
