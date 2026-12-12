@@ -26,7 +26,7 @@ describe("Checkout pages", () => {
     expect(signup["cancel_url"]).toBe("https://bookaah.com/app?paid=cancelled");
     expect(
       checkoutParams("topup", "cus_1", "pay-2", "")["line_items[0][price_data][unit_amount]"],
-    ).toBe(10000);
+    ).toBe(TOPUP_CENTS);
   });
 
   it("only sends her back to Bookaah's own addresses", () => {
