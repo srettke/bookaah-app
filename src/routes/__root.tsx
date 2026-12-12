@@ -8,7 +8,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
@@ -37,21 +37,36 @@ function NotFoundComponent() {
   );
 }
 
+/** A screen's code failed to download: a dropped connection, or Bookaah was updated while open. */
+function isStaleCode(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : "";
+  return /module script failed|dynamically imported module|importing a module script|loading chunk/i.test(
+    message,
+  );
+}
+
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+  // Reloads once to fetch the new code, quietly, instead of flashing an error page.
+  const [reloading] = useState(() => {
+    if (typeof window === "undefined" || !isStaleCode(error)) return false;
+    const last = Number(sessionStorage.getItem("bk-reloaded-at") ?? "0");
+    return Date.now() - last > 30_000;
+  });
   useEffect(() => {
-    // A screen's code failed to download (a dropped connection, or the app was updated while
-    // open). Reload once to fetch it again instead of leaving the person on an error page.
-    const message = error instanceof Error ? error.message : "";
-    if (/module script failed|dynamically imported module/i.test(message)) {
-      const last = Number(sessionStorage.getItem("bk-reloaded-at") ?? "0");
-      if (Date.now() - last > 30_000) {
-        sessionStorage.setItem("bk-reloaded-at", String(Date.now()));
-        window.location.reload();
-      }
-    }
-  }, [error]);
+    if (!reloading) return;
+    sessionStorage.setItem("bk-reloaded-at", String(Date.now()));
+    window.location.reload();
+  }, [reloading]);
+
+  if (reloading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+        <p className="text-sm text-muted-foreground">Loading the latest Bookaah…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
