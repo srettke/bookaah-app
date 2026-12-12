@@ -9,10 +9,8 @@ import { formatPhone } from "@/lib/phone";
 import {
   AUTO_TOPUP_RULE,
   dollars,
-  PACK_CENTS,
   PAYMENT_TERMS,
   paymentLine,
-  SETUP_CENTS,
   SIGNUP_CENTS,
   TOPUP_CENTS,
 } from "@/lib/payments";
@@ -54,9 +52,8 @@ export function BillingSection({
         </p>
       ) : null}
       <p className="text-[15px] leading-snug text-(--bk-text)">
-        {dollars(SIGNUP_CENTS)} to start: {dollars(SETUP_CENTS)} sets up your number and{" "}
-        {dollars(PACK_CENTS)} is your first week. Then {dollars(TOPUP_CENTS)} a top-up.{" "}
-        {PAYMENT_TERMS}
+        {dollars(SIGNUP_CENTS)} to start: 2,000 messages and your number free. Then{" "}
+        {dollars(TOPUP_CENTS)} for another 1,000 messages and a fresh 7 days. {PAYMENT_TERMS}
       </p>
       {account?.card_label ? (
         <p className="text-[15px] font-bold text-(--bk-plum)">Saved card: {account.card_label}</p>

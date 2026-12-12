@@ -96,8 +96,8 @@ const TERMS: LegalDoc = {
         "Prices are in Australian dollars and include GST. Current prices are shown on bookaah.com and in the app before you pay. When these terms were written they were:",
         {
           bullets: [
-            "a one-off setup fee of $100 for your Bookaah number, paid with your first pack; and",
-            "packs of 1,000 credits for $100 (10c a message).",
+            "$200 to start, for 2,000 credits, with your Bookaah number included at no extra charge; and",
+            "top-ups of 1,000 credits for $100 (10c a message).",
           ],
         },
         "One credit sends one outgoing text of up to 160 characters. A text of 161 to 320 characters uses 2 credits, and so on. A text with an emoji in it fits 70 characters per credit. Texts you receive are free.",
@@ -107,7 +107,7 @@ const TERMS: LegalDoc = {
         "We warn you in the app and by text when you have 100 credits left, and 2 days and 1 day before your 7 days end.",
         "If you switch on auto top-up, you authorise us to charge your saved payment method $100 for a new pack each time the app shows that auto top-up will run, for example when your credits are nearly used or your 7 days are ending. You can switch it off at any time in Settings, and it stops before the next charge.",
         "Payments are processed by Stripe, our payment provider. Your card details go to Stripe, not to us, and we never see your full card number. When you pay, your card is saved with Stripe so you can top up; it's only charged again when you tap Top up or have auto top-up switched on.",
-        "Setup fees and credits aren't refundable if you change your mind. You may be entitled to a refund or other remedy under the Australian Consumer Law, for example if the Service has a major failure, and you may be able to claim under our [Guarantee Terms](/guarantee-terms).",
+        "Payments and credits aren't refundable if you change your mind. You may be entitled to a refund or other remedy under the Australian Consumer Law, for example if the Service has a major failure, and you may be able to claim under our [Guarantee Terms](/guarantee-terms).",
         "We may change our prices. A new price applies only to purchases made after we've shown it to you, and doesn't change a pack you've already bought.",
       ],
     },

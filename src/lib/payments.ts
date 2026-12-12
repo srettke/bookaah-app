@@ -5,19 +5,24 @@
  * they're tested; the calls themselves are in payments.server.ts.
  */
 
+import { FIRST_WEEK_CREDITS } from "./number-order";
+
 export type PaymentKind = "signup" | "topup" | "auto";
 
 /**
- * Test prices (owner's request, 12 Dec 2026): $10 for the number and $10 a pack, and no number is
+ * Test prices (owner's request, 12 Dec 2026): $20 to start and $10 a top-up, and no number is
  * ordered after a sign-up, so testing real payments doesn't buy numbers from Mobile Message ($110
- * each). The sign-up still gets its 1,000 credits and 7 days. Set to false for the real prices
- * ($100 + $100) and real numbers.
+ * each). The sign-up still gets its messages and 7 days. Set to false for the real prices.
  */
 export const PAYMENT_TRIAL = true;
 
-export const SETUP_CENTS = PAYMENT_TRIAL ? 1000 : 10000;
+/**
+ * Sign-up (owner's offer, 12 Dec 2026): 10c a message, so $200 is 2,000 messages for 7 days, with
+ * the dedicated number free. A top-up is $100 for 1,000 messages and a fresh 7 days.
+ */
+export const SIGNUP_CENTS = PAYMENT_TRIAL ? 2000 : 20000;
+export const SIGNUP_CREDITS = FIRST_WEEK_CREDITS;
 export const PACK_CENTS = PAYMENT_TRIAL ? 1000 : 10000;
-export const SIGNUP_CENTS = SETUP_CENTS + PACK_CENTS;
 export const TOPUP_CENTS = PACK_CENTS;
 export const PACK_CREDITS = 1000;
 /** Whether a paid sign-up orders her number. */
@@ -40,13 +45,13 @@ export function priceOf(kind: PaymentKind): number {
 
 export function productName(kind: PaymentKind): string {
   return kind === "signup"
-    ? "Bookaah setup and first week: your number and 1,000 credits"
+    ? "Bookaah start: 2,000 messages, a free dedicated number and your AI assistant"
     : "Bookaah top-up: 1,000 credits and 7 days";
 }
 
 /** What every payment screen says (scope 12: credit expiry and zero-balance reminders). */
 export const PAYMENT_TERMS =
-  "1,000 credits last 7 days or until they're used, whichever comes first. Unused credits expire after 7 days. Reminders for booked clients still send at zero and come off your next top-up. Prices in AUD, including GST.";
+  "Messages last 7 days from your latest purchase or until they're used, whichever comes first, and unused messages expire. Reminders for booked clients still send at zero and come off your next top-up. Prices in AUD, including GST.";
 
 export const AUTO_TOPUP_RULE = `Charges your saved card ${dollars(TOPUP_CENTS)} when you're down to 100 credits or your 7 days are about to end. Switch it off any time.`;
 
@@ -196,7 +201,7 @@ export async function stripeSignatureOk(
 /** The words on a payment in her history. */
 export function paymentLine(p: { kind: string; amount_cents: number; status: string }): string {
   const what =
-    p.kind === "signup" ? "Setup and first week" : p.kind === "auto" ? "Auto top-up" : "Top-up";
+    p.kind === "signup" ? "Start: 2,000 messages" : p.kind === "auto" ? "Auto top-up" : "Top-up";
   const status =
     p.status === "paid" ? "" : p.status === "failed" ? " · didn’t go through" : " · waiting";
   return `${what} · ${dollars(p.amount_cents)}${status}`;

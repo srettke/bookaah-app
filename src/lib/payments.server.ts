@@ -18,8 +18,8 @@ import {
   checkoutParams,
   formBody,
   ISSUE_NUMBERS,
-  PACK_CREDITS,
   priceOf,
+  SIGNUP_CREDITS,
   type PaymentKind,
 } from "./payments";
 
@@ -200,7 +200,7 @@ async function applyPaid(admin: Admin, paymentId: string, userId: string, intent
     await admin
       .from("accounts")
       .update({
-        credits: PACK_CREDITS,
+        credits: SIGNUP_CREDITS,
         period_ends_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
       })
       .eq("user_id", userId)

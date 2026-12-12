@@ -1,5 +1,6 @@
-import { dollars, PACK_CENTS, SETUP_CENTS, SIGNUP_CENTS } from "@/lib/payments";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { GUARANTEE_LINE, GuaranteeSeal } from "@/components/site/GuaranteeSeal";
+import { dollars, PAYMENT_TRIAL, SIGNUP_CENTS, SIGNUP_CREDITS, TOPUP_CENTS } from "@/lib/payments";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
 import bookaahLogo from "@/assets/bookaah-logo.png";
@@ -194,23 +195,38 @@ function Setup() {
           ) : null}
           {step.n === 8 ? (
             <>
+              <Link
+                to="/guarantee-terms"
+                target="_blank"
+                className="flex items-center gap-3 rounded-2xl border-2 border-(--bk-pink) bg-(--bk-pink-soft) p-3"
+              >
+                <GuaranteeSeal variant="badge" size={56} />
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-[18px] font-black text-(--bk-plum)">
+                    $1,000 first-week guarantee
+                  </span>
+                  <span className="text-[15px] leading-snug font-bold text-(--bk-text)">
+                    {GUARANTEE_LINE} <span className="underline">Conditions apply.</span>
+                  </span>
+                </span>
+              </Link>
               <div className="flex flex-col gap-2 rounded-2xl bg-(--bk-tint) p-4 text-[16px] leading-snug text-(--bk-text)">
                 <p className="text-[22px] font-black text-(--bk-plum)">
-                  {dollars(SIGNUP_CENTS)} today
+                  {PAYMENT_TRIAL ? "" : "10c a message. "}Today {dollars(SIGNUP_CENTS)} gets you{" "}
+                  {SIGNUP_CREDITS.toLocaleString("en-AU")} messages
                 </p>
                 <p>
-                  {dollars(SETUP_CENTS)} one-off to set up your Australian mobile number, plus{" "}
-                  {dollars(PACK_CENTS)} for your first week.
+                  Plus a free dedicated Australian number, full AI features and your own personal
+                  assistant.
                 </p>
                 <p>
-                  A week is 1,000 credits or 7 days, whichever ends first. Unused credits expire
-                  after 7 days.
+                  Your messages last 7 days or until they’re used, whichever comes first. Top up any
+                  time: {dollars(TOPUP_CENTS)} for another 1,000 and a fresh 7 days.
                 </p>
-                <p>
-                  If credits run out, reminders for bookings already in your calendar still send and
-                  are taken from your next top-up.
+                <p className="text-[14px] text-(--bk-muted)">
+                  Unused messages expire. Reminders for booked clients still send at zero and come
+                  off your next top-up. Prices in AUD, including GST.
                 </p>
-                <p className="text-[14px] text-(--bk-muted)">Prices in AUD, including GST.</p>
               </div>
               {payNow ? (
                 <p className="rounded-2xl border border-(--bk-border-strong) p-4 text-[16px] leading-snug font-bold text-(--bk-plum)">
@@ -221,16 +237,9 @@ function Setup() {
               ) : (
                 <p className="rounded-2xl border border-(--bk-border-strong) p-4 text-[16px] leading-snug font-bold text-(--bk-plum)">
                   Payments aren’t switched on yet, so there’s nothing to pay today. When you finish,
-                  we set up your number and add your first 1,000 credits.
+                  we set up your number and add your first messages.
                 </p>
               )}
-              <div className="flex flex-col gap-2 rounded-2xl bg-(--bk-lilac) p-4 text-[16px] leading-snug text-(--bk-plum)">
-                <p className="font-extrabold">Your assistant starts off for clients</p>
-                <p>
-                  It won’t text any clients until you switch it on from Home, for the times you’re
-                  not working. Until then, client texts come to you as notifications.
-                </p>
-              </div>
               {installPlatform() !== "installed" ? (
                 <div className="flex flex-col gap-1 rounded-2xl border-2 border-(--bk-pink) p-4 text-[16px] leading-snug text-(--bk-text)">
                   <p className="font-extrabold text-(--bk-plum)">
@@ -246,7 +255,7 @@ function Setup() {
                 {payNow
                   ? busy
                     ? "Opening payment…"
-                    : `Pay ${dollars(SIGNUP_CENTS)} and get my number`
+                    : "Get my number"
                   : busy
                     ? "Getting your number…"
                     : "Finish and get my number"}

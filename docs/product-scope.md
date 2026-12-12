@@ -397,10 +397,8 @@ Every booking has a status, shown in the calendar, on Home and in the conversati
 
 | Item | Price | Includes |
 | --- | --- | --- |
-| Setup | $100 one-off | Dedicated Australian mobile number |
-| Weekly plan | $100 | 1,000 credits or 7 days, whichever ends first |
+| At sign-up | $200 | 2,000 credits or 7 days, whichever ends first, with the dedicated number free (owner's offer, 12 Dec 2026) |
 | Top-up | $100 | 1,000 credits, and resets the 7-day period from the top-up date |
-| At sign-up | $200 | Setup plus first week |
 
 All prices are in AUD and include GST.
 

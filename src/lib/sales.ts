@@ -6,7 +6,7 @@
  */
 import type { ChatMessage } from "./ai-reply";
 import { readContactsFile } from "./client-import";
-import { dollars, PACK_CENTS, SETUP_CENTS, SIGNUP_CENTS, TOPUP_CENTS } from "./payments";
+import { dollars, SIGNUP_CENTS, TOPUP_CENTS } from "./payments";
 import { normaliseAuMobile } from "./phone";
 
 /** The number sales texts come from and replies go to (the owner's old Bookaah number). */
@@ -152,7 +152,7 @@ export function salesFacts(): string {
     'She can text her assistant from her own phone: "what have I got tomorrow?", "move my 12pm to 3pm", "text my Melbourne clients I\'m there Monday". Group texts need her YES and a PIN.',
     "Client safety: a shared colour history of client numbers across Bookaah providers (green, orange, red), deposits by her own PayID for any booking she chooses, confirmation texts and reminders before bookings, and optional I'm Safe check-ins with a panic button for outcalls.",
     "Bookaah never takes commission (0%) and never handles clients' money. Data is kept in Australia. Every group text has an opt-out.",
-    `Price: ${dollars(SIGNUP_CENTS)} to start (${dollars(SETUP_CENTS)} for the number plus ${dollars(PACK_CENTS)} for the first week). A week is 1,000 texts or 7 days, whichever ends first. Top-ups are ${dollars(TOPUP_CENTS)} for another 1,000 texts and 7 days. Incoming texts are free. Optional auto top-up.`,
+    `Price: 10c a message. ${dollars(SIGNUP_CENTS)} to start gets 2,000 messages, with the dedicated number free, full AI features and her personal assistant. Messages last 7 days or until used, whichever comes first. Top-ups are ${dollars(TOPUP_CENTS)} for another 1,000 messages and a fresh 7 days. Incoming texts are free. Optional auto top-up.`,
     "The $1,000 first-week guarantee: if Bookaah doesn't make her $1,000 in her first week, Bookaah pays her $1,000. Conditions apply (her assistant must be on for at least 24 hours, among others): bookaah.com/guarantee-terms.",
     "To sign up: open bookaah.com on her phone, tap Get your number, and sign in with her mobile (a texted code, no password). Setup takes about 10 minutes.",
     "There's a 90-second video on bookaah.com showing it in use.",

@@ -89,7 +89,7 @@ export function Pricing() {
               <span style={{ fontSize: "22px", fontWeight: "800" }}>per message</span>
             </span>
             <span style={{ fontSize: "18px", fontWeight: "800", color: "var(--bk-text)" }}>
-              In packs of 1,000 for $100, used within 7 days
+              $200 to start: 2,000 messages and your number free. Then $100 per 1,000.
             </span>
           </div>
           <ul

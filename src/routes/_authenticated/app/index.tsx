@@ -338,8 +338,8 @@ function HomeScreen() {
                 {account?.number_status === "ordering"
                   ? "This can take a minute. Tap Check to see if it’s ready."
                   : mustPay
-                    ? `${dollars(SIGNUP_CENTS)}: your number, plus your first week of 1,000 credits.`
-                    : "Your number comes with your first 1,000 credits."}
+                    ? `${dollars(SIGNUP_CENTS)}: 2,000 messages and your number free.`
+                    : "Your number comes with your first 2,000 messages."}
               </span>
             </>
           )}
