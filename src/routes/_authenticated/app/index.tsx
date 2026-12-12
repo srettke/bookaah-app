@@ -94,7 +94,13 @@ function AssistantPanel({ profile, now }: { profile: Profile | undefined; now: D
 
   return (
     <Panel className="flex flex-col gap-3">
-      <span className="text-[20px] font-black text-(--bk-plum)">Your assistant</span>
+      <span className="flex flex-col gap-1">
+        <span className="text-[20px] font-black text-(--bk-plum)">Your AI assistant</span>
+        <span className="text-[14px] leading-snug text-(--bk-muted)">
+          Most people switch her on when they’re not working, so she books clients in for when they
+          are.
+        </span>
+      </span>
       <div
         role="radiogroup"
         aria-label="Your assistant"
@@ -128,7 +134,7 @@ function AssistantPanel({ profile, now }: { profile: Profile | undefined; now: D
       <p className="text-[15px] leading-snug text-(--bk-text)">
         {on
           ? "Replying to clients and booking your free times, in your words."
-          : "Off for clients. Their texts come to you as notifications and you reply yourself. Switch it on when you’re not working, so it keeps booking for you. It still answers you whenever you text it."}
+          : "Off for clients. Their texts come to you as notifications and you reply yourself. She still answers you whenever you text her."}
         {next ? (
           <strong className="font-extrabold text-(--bk-plum)">
             {" "}
