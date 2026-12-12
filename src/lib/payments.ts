@@ -90,6 +90,9 @@ export function checkoutParams(
     "metadata[payment_id]": paymentId,
     "metadata[kind]": kind,
     "custom_text[submit][message]": PAYMENT_TERMS,
+    // Bookaah is the seller (Terms), not Stripe: new Stripe accounts start with Managed Payments
+    // on, which also refuses custom_text.
+    "managed_payments[enabled]": "false",
     success_url: `${back}/app?paid={CHECKOUT_SESSION_ID}`,
     cancel_url: `${back}/app?paid=cancelled`,
   };

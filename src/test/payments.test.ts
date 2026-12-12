@@ -22,6 +22,7 @@ describe("Checkout pages", () => {
     expect(signup["line_items[0][price_data][currency]"]).toBe("aud");
     expect(signup["payment_intent_data[setup_future_usage]"]).toBe("off_session");
     expect(signup["metadata[payment_id]"]).toBe("pay-1");
+    expect(signup["managed_payments[enabled]"]).toBe("false");
     expect(signup["success_url"]).toBe("https://bookaah.com/app?paid={CHECKOUT_SESSION_ID}");
     expect(signup["cancel_url"]).toBe("https://bookaah.com/app?paid=cancelled");
     expect(
