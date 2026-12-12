@@ -456,7 +456,7 @@ Each can be switched on or off. Sent in the app, and as a push notification when
 | App | Mobile web app (PWA), installable to home screen, push notifications | Decided |
 | Numbers and SMS | Australian wholesaler with dedicated 04 numbers via API, two-way webhooks, MMS disabled | Enquiries to send: MTMO, Mobile Message, Kudosity, Texto, Cellcast, ClickSend, SMSGlobal, Twilio (benchmark) |
 | Call forwarding | Forward calls to the user’s chosen number; fallback auto-text “I don’t take calls, please text” | Depends on supplier |
-| AI | Self-hosted open-weight model in Australia, or a commercial AI provider with written approval for this use | To confirm |
+| AI | Grok (xAI) through its API, called only from server code; the model is a setting (default grok-4.7) | Decided (owner, 12 Dec 2026) |
 | Voice-to-text | Server-side transcription | To choose |
 | Subscription payments | High-risk merchant account | Later |
 | Client deposits | User’s own PayID via template; Bookaah never holds client money | Decided |

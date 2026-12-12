@@ -22,16 +22,61 @@ const inboundSchema = z.object({
   type: z.string().max(40).optional().default("inbound"),
 });
 
-export type InboundText = { to: string; from: string; body: string; stop: boolean; key: string };
+export type InboundText = {
+  to: string;
+  /** A mobile as +614XXXXXXXX; any other sender (a name like "MyBank", a short code) as sent. */
+  from: string;
+  body: string;
+  stop: boolean;
+  key: string;
+  /**
+   * A verification code or another automated text, such as an advertising site checking the
+   * number. It's saved and shown to her like any text, but the AI never answers it.
+   */
+  automated: boolean;
+};
 
-/** Reads the supplier's "a reply arrived" notice. Null when it isn't a text between two mobiles. */
+/** A sender that isn't a mobile, tidied: letters, digits and a few marks, at most 20 characters. */
+function otherSender(sender: string): string | null {
+  const tidy = sender
+    .replace(/[^\p{L}\p{N} +&._-]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 20);
+  return tidy || null;
+}
+
+const HAS_CODE = /(?:^|\D)\d{4,8}(?:\D|$)/;
+const CODE_WORDS = [
+  /\bverif(?:y|ying|ied|ication)\b/i,
+  /\botp\b/i,
+  /\bone[- ]?time\b/i,
+  /\bpass ?code\b/i,
+  /\b(?:security|confirmation|activation|access|login|log-?in|sign-?in|auth|authentication) code\b/i,
+  /\b(?:your|the|this) code\b/i,
+  /\bcode\s*(?:is|:|#)/i,
+  /\bpin\s*(?:is|:)/i,
+];
+
+/** A verification code: a 4 to 8 digit number with words like "verification code" or "OTP". */
+export function isCodeText(body: string): boolean {
+  return HAS_CODE.test(body) && CODE_WORDS.some((w) => w.test(body));
+}
+
+/**
+ * Reads the supplier's "a text arrived" notice. Texts from anyone but an Australian mobile (a
+ * business name, short code or landline) are kept too, marked automated: that's how verification
+ * codes from websites arrive. Null when it isn't a text to a Bookaah number.
+ */
 export function readInbound(payload: unknown): InboundText | null {
   const parsed = inboundSchema.safeParse(payload);
   if (!parsed.success) return null;
   const { to, sender, message, received_at, type } = parsed.data;
   const ours = normaliseAuMobile(to);
-  const from = normaliseAuMobile(sender);
-  if (!ours || !from) return null;
+  if (!ours) return null;
+  const mobile = normaliseAuMobile(sender);
+  const from = mobile ?? otherSender(sender);
+  if (!from) return null;
   const unsubscribe = type === "unsubscribe";
   const body = (message.trim() || (unsubscribe ? "STOP" : "")).slice(0, 1600);
   if (!body) return null;
@@ -41,6 +86,7 @@ export function readInbound(payload: unknown): InboundText | null {
     body,
     stop: unsubscribe || isStopReply(body),
     key: `${ours}|${from}|${received_at}|${message}`,
+    automated: !mobile || isCodeText(body),
   };
 }
 

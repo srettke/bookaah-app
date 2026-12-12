@@ -33,15 +33,16 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   them into the Worker as `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
 - Secrets, needed at run time, set as Worker secrets in Cloudflare (Settings › Variables and
   Secrets): `SUPABASE_SERVICE_ROLE_KEY`, `MOBILE_MESSAGE_API_USERNAME`,
-  `MOBILE_MESSAGE_API_PASSWORD`, `MOBILE_MESSAGE_WEBHOOK_SECRET`, `SUPABASE_SEND_SMS_HOOK_SECRET`.
-  One plain variable there too: `OTP_SENDER`, the Mobile Message number sign-in codes come from.
+  `MOBILE_MESSAGE_API_PASSWORD`, `MOBILE_MESSAGE_WEBHOOK_SECRET`, `SUPABASE_SEND_SMS_HOOK_SECRET`,
+  `XAI_API_KEY` (Grok). Plain variables there too: `OTP_SENDER`, the Mobile Message number sign-in
+  codes come from, and optionally `XAI_MODEL`, the Grok model (default `grok-4.7`).
 - Never commit `.env` or any secret, and never ask the owner to paste a secret into a chat.
   `.env.example` lists every setting.
 - Keep this repository private.
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0011_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0012_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
@@ -149,5 +150,21 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   and texts only Australian mobiles. The sign-in number is the profile's primary mobile, shown
   read-only in Settings. Why: the people using Bookaah live on their phones, and that number can
   give the assistant commands, so it must be proven theirs.
-- When the AI assistant is added (scope 5–7, on hold), model calls stay in server code with keys
-  in Worker secrets, and the AI never denies being an AI when sincerely asked (scope 6).
+- The AI assistant (scope 5 and 6) is Grok, called only from server code
+  (`src/lib/grok.server.ts`). A client's text sets `clients.ai_due_at` (`scheduleReply`); the
+  every-minute cron (`triggers` in `wrangler.jsonc`, `src/nitro/every-minute.ts`) answers due
+  conversations (`runDueReplies` in `src/lib/ai-reply.server.ts`), claiming each one first. What
+  Grok is told, its one tool (`respond`) and every check on its answer are pure functions in
+  `src/lib/ai-reply.ts`, with free times in `src/lib/availability.ts` and time zones in
+  `src/lib/zoned-time.ts` (tests: `src/test/ai-reply.test.ts`). Grok never books by itself: a
+  booking is made only if `checkBooking` passes; orange and red clients and times outside her
+  hours are held as pending; a booking that doesn't check out gets "I'll get back to you shortly"
+  and a hand-over. Replies are texted through `deliverTextFor` like any other text. The AI never
+  denies being an AI when sincerely asked (scope 6). Settings › Try your AI shows a reply without
+  sending anything. Why: the AI must answer from the same rules as the screens, a text must never
+  be charged twice, and she must be able to try it safely.
+- Texts from anything but an Australian mobile (a business name, short code or landline) and
+  verification codes (`isCodeText` in `src/lib/replies.ts`) are saved and shown like any text, but
+  marked `automated`: the AI is switched off for that sender and never answers. Why: websites such
+  as advertising sites text a code to check the number, and she needs to read it, not have the AI
+  reply.

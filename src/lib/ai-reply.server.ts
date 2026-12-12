@@ -1,0 +1,582 @@
+/**
+ * Runs the AI assistant (scope 5 and 6). A client's text sets when the AI should answer
+ * (scheduleReply). A job every minute answers each conversation that's due (runDueReplies): it
+ * gathers her services, hours, bookings and the conversation, asks Grok, checks Grok's answer
+ * (ai-reply.ts), then texts the reply through deliverTextFor, makes any booking, and tells her.
+ */
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import type { Database } from "@/integrations/supabase/types";
+import { CLIENT_TYPES, isAuState, type AuState } from "./service-list";
+import {
+  parseExamples,
+  parseHours,
+  parseNotifications,
+  parseTemplates,
+  parseTone,
+  type NotificationKey,
+} from "./app-types";
+import {
+  chatMessages,
+  conversationFrom,
+  parseDecision,
+  planReply,
+  RESPOND_TOOL,
+  signed,
+  skipReason,
+  type AiAlert,
+  type AiContext,
+  type AiMessageRow,
+  type AiPreview,
+  type AiService,
+  type ReplyPlan,
+} from "./ai-reply";
+import { assistantOn } from "./assistant";
+import { freeTimes, hoursOn, nextWorkStart, type Busy } from "./availability";
+import { creditsFor } from "./credits";
+import { durationLabel, money } from "./format";
+import { askGrok, grokModel } from "./grok.server";
+import { aiAlertNotification, parsePreview } from "./notify";
+import { formatPhone } from "./phone";
+import { badgeFor, pushToUser } from "./push.server";
+import { sendBlock } from "./sending";
+import { deliverTextFor } from "./sending.server";
+import {
+  allowedIn,
+  includedRefs,
+  itemFlagged,
+  itemLabel,
+  parseExtras,
+  parseWhoISee,
+  parseWontSee,
+} from "./service-rules";
+import { networkColour, type Colour } from "./traffic-light";
+import { addDays, clockIn, dayKeyIn, dayLabel, providerTimeZone } from "./zoned-time";
+
+type Admin = SupabaseClient<Database>;
+type Profile = Database["public"]["Tables"]["profiles"]["Row"];
+
+/** How long the AI waits after a client's text, so several texts in a row get one answer (scope 5.1). */
+export const REPLY_WAIT_MS = 15_000;
+/** A failed answer is tried again on the next run, then she's told instead. */
+const RETRY_FOR_MS = 150_000;
+const DAY_MS = 24 * 60 * 60_000;
+
+/**
+ * After a client's text is saved: sets when the AI answers, if it answers this conversation. A
+ * verification code or other automated text is never answered: the AI is switched off for that
+ * sender, and she reads the code in Messages.
+ */
+export async function scheduleReply(
+  admin: Admin,
+  text: { to: string; from: string; stop: boolean; automated: boolean },
+): Promise<void> {
+  if (text.stop) return;
+  const { data: account } = await admin
+    .from("accounts")
+    .select("user_id")
+    .eq("bookaah_number", text.to)
+    .maybeSingle();
+  if (!account) return;
+  if (text.automated) {
+    await admin
+      .from("clients")
+      .update({ ai_on: false, ai_due_at: null })
+      .eq("user_id", account.user_id)
+      .eq("phone", text.from);
+    return;
+  }
+  const [{ data: profile }, { data: client }] = await Promise.all([
+    admin
+      .from("profiles")
+      .select("ai_on, ai_switch_at, primary_mobile")
+      .eq("id", account.user_id)
+      .maybeSingle(),
+    admin
+      .from("clients")
+      .select("id, ai_on, blocked, is_spam")
+      .eq("user_id", account.user_id)
+      .eq("phone", text.from)
+      .maybeSingle(),
+  ]);
+  if (!profile || !client) return;
+  // Texts from her own mobile are instructions to the assistant (scope 7), not client texts.
+  if (profile.primary_mobile && profile.primary_mobile === text.from) return;
+  if (!assistantOn(profile, new Date()) || !client.ai_on || client.blocked || client.is_spam)
+    return;
+  const { error } = await admin
+    .from("clients")
+    .update({ ai_due_at: new Date(Date.now() + REPLY_WAIT_MS).toISOString() })
+    .eq("id", client.id);
+  if (error) console.error("AI reply not scheduled", error.message);
+}
+
+/** Answers every conversation that's due, a few at a time. Returns how many were answered. */
+export async function runDueReplies(admin: Admin, now: Date = new Date()): Promise<number> {
+  const { data, error } = await admin
+    .from("clients")
+    .select("id, user_id")
+    .not("ai_due_at", "is", null)
+    .lte("ai_due_at", now.toISOString())
+    .order("ai_due_at")
+    .limit(25);
+  if (error) {
+    console.error("AI replies: due conversations not read", error.message);
+    return 0;
+  }
+  let answered = 0;
+  const due = data ?? [];
+  for (let i = 0; i < due.length; i += 5) {
+    const results = await Promise.all(
+      due.slice(i, i + 5).map((c) =>
+        answerOne(admin, c.user_id, c.id, new Date()).catch((e: unknown) => {
+          console.error("AI reply failed", e instanceof Error ? e.message : e);
+          return false;
+        }),
+      ),
+    );
+    answered += results.filter(Boolean).length;
+  }
+  return answered;
+}
+
+/** Takes one conversation's due reply, so it's answered once even when two runs overlap. */
+async function claim(admin: Admin, clientId: string, now: Date): Promise<string | null> {
+  const nowIso = now.toISOString();
+  const stale = new Date(now.getTime() - 3 * 60_000).toISOString();
+  const { data, error } = await admin
+    .from("clients")
+    .update({ ai_claimed_at: nowIso })
+    .eq("id", clientId)
+    .lte("ai_due_at", nowIso)
+    .or(`ai_claimed_at.is.null,ai_claimed_at.lt."${stale}"`)
+    .select("ai_due_at")
+    .maybeSingle();
+  if (error) {
+    console.error("AI reply not claimed", error.message);
+    return null;
+  }
+  return data?.ai_due_at ?? null;
+}
+
+/** Done with a conversation: clears its due time, unless a newer text has moved it on. */
+async function finish(admin: Admin, clientId: string, due: string, retry: boolean) {
+  if (retry) {
+    await admin.from("clients").update({ ai_claimed_at: null }).eq("id", clientId);
+    return;
+  }
+  const { data } = await admin
+    .from("clients")
+    .update({ ai_due_at: null, ai_claimed_at: null })
+    .eq("id", clientId)
+    .eq("ai_due_at", due)
+    .select("id");
+  if (!data?.length) await admin.from("clients").update({ ai_claimed_at: null }).eq("id", clientId);
+}
+
+async function answerOne(admin: Admin, userId: string, clientId: string, now: Date) {
+  const due = await claim(admin, clientId, now);
+  if (!due) return false;
+  let outcome: "sent" | "skipped" | "retry" = "skipped";
+  try {
+    outcome = await answer(admin, userId, clientId, now, due);
+  } finally {
+    await finish(admin, clientId, due, outcome === "retry");
+  }
+  return outcome === "sent";
+}
+
+interface Provider {
+  profile: Profile;
+  zone: string;
+  state: AuState | null;
+  /** The work period's state on each day, for bookings away from home. */
+  stateOn: (day: string) => AuState | null;
+  ctx: Omit<AiContext, "client" | "conversation">;
+}
+
+/** Everything about her that the AI needs: services, prices, hours, bookings and where she is. */
+async function provider(admin: Admin, userId: string, now: Date): Promise<Provider | null> {
+  const { data: profile } = await admin.from("profiles").select("*").eq("id", userId).maybeSingle();
+  if (!profile) return null;
+  const zone = providerTimeZone(profile.time_zone, profile.home_state);
+  const today = dayKeyIn(now, zone);
+  const from = new Date(now.getTime() - DAY_MS).toISOString();
+  const to = new Date(now.getTime() + 9 * DAY_MS).toISOString();
+
+  const [services, lengths, items, own, fees, bookings, overrides, periods] = await Promise.all([
+    admin
+      .from("services")
+      .select("id, name, description, incall, outcall, created_at")
+      .eq("user_id", userId)
+      .order("created_at"),
+    admin
+      .from("service_lengths")
+      .select("service_id, minutes, incall_price_cents, outcall_price_cents")
+      .eq("user_id", userId),
+    admin
+      .from("service_items")
+      .select("service_id, kind, item_key, own_item_id, extra_price_cents")
+      .eq("user_id", userId),
+    admin.from("own_items").select("id, name, words, no_protection").eq("user_id", userId),
+    admin.from("fees").select("name, price_cents, charge").eq("user_id", userId),
+    admin
+      .from("bookings")
+      .select("client_id, starts_at, ends_at, status, service_name, kind")
+      .eq("user_id", userId)
+      .neq("status", "cancelled")
+      .lt("starts_at", to)
+      .gt("ends_at", from),
+    admin
+      .from("day_overrides")
+      .select("day, is_off, start_time, end_time")
+      .eq("user_id", userId)
+      .gte("day", addDays(today, -1))
+      .lte("day", addDays(today, 9)),
+    admin
+      .from("work_periods")
+      .select("start_date, end_date, location, ai_description, state")
+      .eq("user_id", userId)
+      .gte("end_date", today)
+      .lte("start_date", addDays(today, 8)),
+  ]);
+
+  const periodOn = (day: string) =>
+    (periods.data ?? []).find((p) => p.start_date <= day && p.end_date >= day);
+  const home = isAuState(profile.home_state) ? profile.home_state : null;
+  const stateOn = (day: string): AuState | null => {
+    const s = periodOn(day)?.state;
+    return isAuState(s) ? s : home;
+  };
+  const state = stateOn(today);
+  const ownItems = own.data ?? [];
+  const allowed = (ref: Parameters<typeof itemFlagged>[0]) =>
+    allowedIn(itemFlagged(ref, ownItems), state);
+
+  const aiServices: AiService[] = (services.data ?? []).map((s) => {
+    const mine = (items.data ?? []).filter((i) => i.service_id === s.id);
+    return {
+      id: s.id,
+      name: s.name,
+      description: s.description,
+      incall: s.incall,
+      outcall: s.outcall,
+      lengths: (lengths.data ?? []).filter((l) => l.service_id === s.id),
+      included: includedRefs({ items: mine })
+        .filter(allowed)
+        .map((r) => itemLabel(r, ownItems)),
+    };
+  });
+  const busy: Busy[] = (bookings.data ?? []).map((b) => ({
+    starts_at: b.starts_at,
+    ends_at: b.ends_at,
+    status: b.status,
+  }));
+  const freeDays = freeTimes({
+    weekly: parseHours(profile.weekly_hours),
+    overrides: overrides.data ?? [],
+    busy,
+    bufferMinutes: profile.buffer_minutes,
+    now,
+    zone,
+    days: 7,
+  });
+  const whoISee = parseWhoISee(profile.who_i_see);
+  const weekly = parseHours(profile.weekly_hours);
+  const nowSpan = [addDays(today, -1), today]
+    .map((day) => hoursOn(day, weekly, overrides.data ?? [], zone))
+    .find((h) => h && h.start <= now && h.end > now);
+  const nextStart =
+    freeDays.map((d) => d.hours?.start).find((start) => start && start > now) ??
+    nextWorkStart(weekly, overrides.data ?? [], now, zone);
+
+  return {
+    profile,
+    zone,
+    state,
+    stateOn,
+    ctx: {
+      now,
+      zone,
+      workingName: profile.working_name,
+      assistantName: profile.assistant_name,
+      tone: parseTone(profile.tone_style),
+      examples: parseExamples(profile.tone_examples),
+      personalLink: profile.personal_link,
+      templates: parseTemplates(profile.templates),
+      services: aiServices,
+      extras: parseExtras(profile.extras)
+        .filter((x) => allowed(x.ref))
+        .map((x) => ({ label: itemLabel(x.ref, ownItems), price_cents: x.price_cents })),
+      fees: fees.data ?? [],
+      sees: CLIENT_TYPES.filter((t) => whoISee[t.key]).map((t) => t.label),
+      wontSee: parseWontSee(profile.who_i_see),
+      freeDays,
+      whereabouts: freeDays.map((d) => {
+        const p = periodOn(d.day);
+        return { day: d.day, text: p ? p.ai_description.trim() || p.location.trim() : "" };
+      }),
+      busy,
+      bufferMinutes: profile.buffer_minutes,
+      workingUntil: nowSpan ? nowSpan.end : null,
+      nextStart: nowSpan ? null : (nextStart ?? null),
+    },
+  };
+}
+
+/** The client's network colour, from the shared history (colours only). */
+async function colourOf(admin: Admin, userId: string, phone: string): Promise<Colour> {
+  const { data, error } = await admin.rpc("network_stats", { p_user: userId });
+  if (error) {
+    console.error("AI reply: network colours not read", error.message);
+    return "grey";
+  }
+  const row = (data ?? []).find((r) => r.phone === phone);
+  if (!row) return "grey";
+  return networkColour({
+    bookings: row.bookings,
+    providers: row.providers,
+    attended: row.attended,
+    noShows: row.no_shows,
+    redProviders: row.red_providers,
+    orangeRatings: row.orange_ratings,
+    ratings: row.ratings,
+  });
+}
+
+async function answer(
+  admin: Admin,
+  userId: string,
+  clientId: string,
+  now: Date,
+  due: string,
+): Promise<"sent" | "skipped" | "retry"> {
+  const [{ data: client }, { data: recent }, { data: account }, me] = await Promise.all([
+    admin
+      .from("clients")
+      .select("id, phone, nickname, address, ai_on, blocked, is_spam, opted_out")
+      .eq("id", clientId)
+      .eq("user_id", userId)
+      .maybeSingle(),
+    admin
+      .from("messages")
+      .select("direction, sender, body, created_at")
+      .eq("client_id", clientId)
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(30),
+    admin
+      .from("accounts")
+      .select("bookaah_number, number_status, credits, period_ends_at")
+      .eq("user_id", userId)
+      .maybeSingle(),
+    provider(admin, userId, now),
+  ]);
+  if (!client || !me) return "skipped";
+  const messages: AiMessageRow[] = [...(recent ?? [])].reverse();
+  const skip = skipReason({
+    assistantOn: assistantOn(me.profile, now),
+    client,
+    clientPhone: client.phone,
+    messages,
+    now,
+  });
+  if (skip) {
+    console.log(`AI reply skipped (${skip})`);
+    return "skipped";
+  }
+  // No credits or no number: the reply couldn't go, so Grok isn't asked.
+  const block = sendBlock(account, client, 1, now);
+  if (block) {
+    console.log(`AI reply skipped (${block})`);
+    return "skipped";
+  }
+
+  const ctx: AiContext = {
+    ...me.ctx,
+    client: {
+      nickname: client.nickname,
+      colour: await colourOf(admin, userId, client.phone),
+      address: client.address,
+      bookings: [],
+    },
+    conversation: conversationFrom(messages),
+  };
+  const { data: theirs } = await admin
+    .from("bookings")
+    .select("starts_at, ends_at, service_name, kind, status")
+    .eq("user_id", userId)
+    .eq("client_id", clientId)
+    .gt("ends_at", now.toISOString())
+    .order("starts_at")
+    .limit(5);
+  ctx.client.bookings = theirs ?? [];
+
+  const result = await askGrok(chatMessages(ctx), RESPOND_TOOL);
+  const decision = result.ok ? parseDecision(result.args) : null;
+  if (!decision) {
+    if (!result.ok && result.error === "no_key") {
+      console.error("AI reply: Grok isn't connected (Worker secret XAI_API_KEY)");
+      return "skipped";
+    }
+    if (now.getTime() - new Date(due).getTime() < RETRY_FOR_MS) return "retry";
+    // Grok couldn't answer twice: she's told, and the client hears nothing odd.
+    await alert(admin, me.profile, client, "hand_over");
+    return "skipped";
+  }
+  const plan = planReply(decision, ctx, { stopsAfterBooking: me.profile.ai_stops_after_booking });
+
+  await carryOut(admin, me, client, plan);
+  return plan.kind === "send" ? "sent" : "skipped";
+}
+
+/** Does what the plan says: marks spam, or makes the booking, texts the reply and tells her. */
+async function carryOut(
+  admin: Admin,
+  me: Provider,
+  client: { id: string; phone: string; nickname: string; address: string },
+  plan: ReplyPlan,
+) {
+  const userId = me.profile.id;
+  if (plan.kind === "spam") {
+    await admin.from("clients").update({ is_spam: true }).eq("id", client.id).eq("user_id", userId);
+    return;
+  }
+
+  let bookingId: string | null = null;
+  let text = plan.text;
+  let alertKind = plan.alert;
+  let stopAi = plan.stopAi;
+  if (plan.booking) {
+    const b = plan.booking;
+    const { data, error } = await admin
+      .from("bookings")
+      .insert({
+        user_id: userId,
+        client_id: client.id,
+        starts_at: b.starts_at,
+        ends_at: b.ends_at,
+        minutes: b.minutes,
+        kind: b.kind,
+        service_id: b.service_id,
+        service_name: b.service_name,
+        price_cents: b.price_cents,
+        address: b.address,
+        status: b.status,
+        state: me.stateOn(dayKeyIn(new Date(b.starts_at), me.zone)),
+      })
+      .select("id")
+      .single();
+    if (error || !data) {
+      console.error("AI booking not saved", error?.message);
+      text = "I’ll get back to you shortly.";
+      alertKind = "hand_over";
+      stopAi = true;
+    } else {
+      bookingId = data.id;
+      if (b.address && b.address !== client.address) {
+        await admin.from("clients").update({ address: b.address }).eq("id", client.id);
+      }
+    }
+  }
+
+  const body = signed(text, me.profile.working_name, me.profile.signature_on);
+  const { data: message, error } = await admin
+    .from("messages")
+    .insert({
+      user_id: userId,
+      client_id: client.id,
+      direction: "out",
+      sender: "ai",
+      body,
+      credits: creditsFor(body),
+      delivery: "waiting",
+      booking_id: bookingId,
+    })
+    .select("id")
+    .single();
+  if (error || !message) console.error("AI reply not saved", error?.message);
+  else await deliverTextFor(userId, message.id);
+
+  if (stopAi) await admin.from("clients").update({ ai_on: false }).eq("id", client.id);
+  if (alertKind) await alert(admin, me.profile, client, alertKind);
+}
+
+const ALERT_SETTING: Record<AiAlert, NotificationKey> = {
+  new_booking: "new_booking",
+  approval: "approval",
+  ai_question: "ai_question",
+  hand_over: "new_text",
+};
+
+/** Tells her by push notification, if she has that kind switched on. */
+async function alert(
+  admin: Admin,
+  profile: Profile,
+  client: { id: string; phone: string; nickname: string },
+  kind: AiAlert,
+) {
+  if (!parseNotifications(profile.notifications)[ALERT_SETTING[kind]]) return;
+  try {
+    const name = client.nickname.trim() || formatPhone(client.phone);
+    await pushToUser(
+      admin,
+      profile.id,
+      aiAlertNotification(
+        kind,
+        parsePreview(profile.notify_preview),
+        { clientId: client.id, name },
+        await badgeFor(admin, profile.id),
+      ),
+    );
+  } catch (e) {
+    console.error("AI alert not sent", e instanceof Error ? e.message : e);
+  }
+}
+
+/**
+ * What the AI would reply to a sample text from a new client, with her real settings. Nothing is
+ * texted or booked: it's for trying the AI out in Settings.
+ */
+export async function previewReply(
+  admin: Admin,
+  userId: string,
+  sample: string,
+): Promise<AiPreview> {
+  const now = new Date();
+  const me = await provider(admin, userId, now);
+  const model = grokModel();
+  if (!me) return { ok: false, error: "Your profile isn’t set up yet.", model };
+  const ctx: AiContext = {
+    ...me.ctx,
+    client: { nickname: "", colour: "grey", address: "", bookings: [] },
+    conversation: [{ from: "client", body: sample }],
+  };
+  const result = await askGrok(chatMessages(ctx), RESPOND_TOOL);
+  if (!result.ok) return { ok: false, error: result.error, model: result.model };
+  const decision = parseDecision(result.args);
+  if (!decision) return { ok: false, error: "Grok’s answer couldn’t be read.", model };
+  const plan = planReply(decision, ctx, { stopsAfterBooking: me.profile.ai_stops_after_booking });
+  if (plan.kind === "spam") {
+    return { ok: true, reply: "", outcome: "It would treat this as spam and not reply.", model };
+  }
+  let outcome = "Just replies.";
+  if (plan.booking) {
+    const start = new Date(plan.booking.starts_at);
+    const what = `${dayLabel(dayKeyIn(start, me.zone))} ${clockIn(start, me.zone)}, ${durationLabel(plan.booking.minutes)}, ${plan.booking.service_name}, ${plan.booking.kind}, ${money(plan.booking.price_cents)}`;
+    outcome =
+      plan.booking.status === "booked"
+        ? `It would book: ${what}.`
+        : `It would hold for your OK: ${what}.`;
+  } else if (plan.alert === "hand_over") {
+    outcome = "It would hand this chat over to you.";
+  } else if (plan.alert === "ai_question") {
+    outcome = "It would tell you the client asked if it’s an AI.";
+  }
+  return {
+    ok: true,
+    reply: signed(plan.text, me.profile.working_name, me.profile.signature_on),
+    outcome,
+    model: result.model,
+  };
+}

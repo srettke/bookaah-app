@@ -6,7 +6,7 @@ import { canChangeRating, isRegular, networkColour } from "@/lib/traffic-light";
 import { normaliseAuMobile } from "@/lib/phone";
 import { firstWeekEnds, FIRST_WEEK_CREDITS, orderOutcome } from "@/lib/number-order";
 import { sendBlock, sendOutcome, supplierNumber } from "@/lib/sending";
-import { isStopReply, readInbound, signatureOk } from "@/lib/replies";
+import { isCodeText, isStopReply, readInbound, signatureOk } from "@/lib/replies";
 import { bookingLine } from "@/lib/format";
 import { stripPhoneNumbers } from "@/lib/app-types";
 
@@ -286,7 +286,35 @@ describe("replies", () => {
       readInbound({ to: "61400000001", sender: "61412345678", message: "", type: "unsubscribe" })
         ?.stop,
     ).toBe(true);
-    expect(readInbound({ to: "61400000001", sender: "MyBank", message: "Hi" })).toBeNull();
+    expect(
+      readInbound({ to: "61400000001", sender: "61412345678", message: "Hi" })?.automated,
+    ).toBe(false);
+  });
+  it("keeps texts from names and short codes, marked automated, so the AI never answers them", () => {
+    expect(
+      readInbound({ to: "61400000001", sender: "EscortsBabe", message: "Your code is 482913" }),
+    ).toMatchObject({ from: "EscortsBabe", automated: true });
+    expect(readInbound({ to: "61400000001", sender: "MyBank", message: "Hi" })?.automated).toBe(
+      true,
+    );
+    expect(readInbound({ to: "61400000001", sender: "  ", message: "Hi" })).toBeNull();
+  });
+  it("spots verification codes sent from a mobile", () => {
+    for (const t of [
+      "Your Escorts and Babes verification code is 482913",
+      "482913 is your one-time passcode. Don't share it.",
+      "OTP: 5521",
+      "Use code 774412 to verify your number",
+      "Your PIN is 9921",
+    ])
+      expect(isCodeText(t), t).toBe(true);
+    for (const t of [
+      "Hey are you free at 1400?",
+      "Can I book 2pm for an hour, I'm at 12 Smith St",
+      "verify you're free tomorrow?",
+      "Is 1500 ok? Thanks",
+    ])
+      expect(isCodeText(t), t).toBe(false);
   });
   it("accepts only a correctly signed, recent notice from the supplier", async () => {
     const sig = "52344b9592722e0241d82036e0920f4286bc0d47ba4624c5a1588193490a1efb";

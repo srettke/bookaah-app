@@ -214,6 +214,8 @@ export type Database = {
           opted_out: boolean
           phone: string
           user_id: string
+          ai_due_at: string | null
+          ai_claimed_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -230,6 +232,8 @@ export type Database = {
           opted_out?: boolean
           phone: string
           user_id?: string
+          ai_due_at?: string | null
+          ai_claimed_at?: string | null
         }
         Update: {
           address?: string
@@ -245,6 +249,8 @@ export type Database = {
           opted_out?: boolean
           phone?: string
           user_id?: string
+          ai_due_at?: string | null
+          ai_claimed_at?: string | null
         }
         Relationships: [
           {
@@ -470,6 +476,7 @@ export type Database = {
           extras: NonNullable<Json>
           ai_on: boolean
           ai_switch_at: string | null
+          time_zone: string
         }
         ComputedFields: never
         Insert: {
@@ -503,6 +510,7 @@ export type Database = {
           extras?: NonNullable<Json>
           ai_on?: boolean
           ai_switch_at?: string | null
+          time_zone?: string
         }
         Update: {
           ai_stops_after_booking?: boolean
@@ -535,6 +543,7 @@ export type Database = {
           extras?: NonNullable<Json>
           ai_on?: boolean
           ai_switch_at?: string | null
+          time_zone?: string
         }
         Relationships: []
       }

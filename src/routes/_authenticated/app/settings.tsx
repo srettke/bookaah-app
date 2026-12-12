@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
+import { AiSection } from "@/components/app/ai-section";
 import { LegalLinks } from "@/components/app/legal-links";
 import { NotificationsSection } from "@/components/app/notifications-section";
 import { LinkSection, NamesSection, SafetySection, ToneSection } from "@/components/app/sections";
@@ -64,6 +65,9 @@ function SettingsScreen() {
       </Group>
       <Group title="Tone of voice" hint="How your AI texts.">
         <ToneSection profile={profile} />
+      </Group>
+      <Group title="Try your AI" hint="Grok writes your replies. See one here; nothing is sent.">
+        <AiSection />
       </Group>
       <Group
         title="Notifications and alerts"

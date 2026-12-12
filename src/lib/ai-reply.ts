@@ -1,0 +1,553 @@
+/**
+ * The AI assistant's replies to clients (scope 5 and 6), written by Grok. This file holds what
+ * Grok is told, the one answer it gives (the reply and what should happen next), and the checks
+ * that answer must pass before anything is sent or booked. Grok never books on its own say-so:
+ * a booking is made only if the service, length, price and time all check out here, using the
+ * same rules as the screens (service-rules, availability).
+ */
+import { z } from "zod";
+
+import type { TemplateKey, ToneExample, ToneStyle } from "./app-types";
+import { clashes, fitsFreeTime, type Busy, type FreeDay } from "./availability";
+import { durationLabel, money } from "./format";
+import { normaliseAuMobile } from "./phone";
+import { isCodeText } from "./replies";
+import { lengthPrice, type Kind } from "./service-rules";
+import type { Colour } from "./traffic-light";
+import { addDays, clockIn, dayKeyIn, dayLabel, zonedTime } from "./zoned-time";
+
+const MIN = 60_000;
+
+export interface AiLength {
+  minutes: number;
+  incall_price_cents: number | null;
+  outcall_price_cents: number | null;
+}
+
+export interface AiService {
+  id: string;
+  name: string;
+  description: string;
+  incall: boolean;
+  outcall: boolean;
+  lengths: AiLength[];
+  /** What the service includes, by name. */
+  included: string[];
+}
+
+export interface AiMessage {
+  from: "client" | "me";
+  body: string;
+}
+
+export interface AiClientBooking {
+  starts_at: string;
+  ends_at: string;
+  service_name: string;
+  kind: string;
+  status: string;
+}
+
+/** Everything the AI knows when it answers one conversation. */
+export interface AiContext {
+  now: Date;
+  zone: string;
+  workingName: string;
+  assistantName: string;
+  tone: ToneStyle;
+  examples: ToneExample[];
+  personalLink: string;
+  templates: Record<TemplateKey, string>;
+  services: AiService[];
+  extras: { label: string; price_cents: number }[];
+  fees: { name: string; price_cents: number; charge: string }[];
+  sees: string[];
+  wontSee: string;
+  freeDays: FreeDay[];
+  /** Where she is on a day, in her words for the AI ("In the city at my apartment"). */
+  whereabouts: { day: string; text: string }[];
+  busy: Busy[];
+  bufferMinutes: number;
+  /** When today's hours end, if she's working right now. */
+  workingUntil: Date | null;
+  /** When she next starts, if she isn't working now. */
+  nextStart: Date | null;
+  client: { nickname: string; colour: Colour; address: string; bookings: AiClientBooking[] };
+  conversation: AiMessage[];
+}
+
+/** Set replies from the scope, used word for word. */
+export const HAND_OVER_TEXT = "I’ll get back to you shortly.";
+export const CONFIRM_SHORTLY_TEXT = "I’ll confirm shortly.";
+export const LET_YOU_KNOW_TEXT = "I’ll let you know shortly.";
+
+const me = (ctx: Pick<AiContext, "workingName">) => ctx.workingName.trim() || "the provider";
+
+/** "S1", "S2"…: short names for services, so Grok can't mistype an id. */
+const serviceRef = (i: number) => `S${i + 1}`;
+
+function priceLine(length: AiLength, service: AiService): string {
+  const parts: string[] = [];
+  if (service.incall && length.incall_price_cents !== null)
+    parts.push(`${money(length.incall_price_cents)} incall`);
+  if (service.outcall && length.outcall_price_cents !== null)
+    parts.push(`${money(length.outcall_price_cents)} outcall`);
+  return `${durationLabel(length.minutes)}: ${parts.join(", ") || "no price set"}`;
+}
+
+function serviceLines(ctx: AiContext): string[] {
+  if (ctx.services.length === 0) return ["- No services set up yet: don't quote prices."];
+  return ctx.services.map((s, i) => {
+    const where = [s.incall && "incall", s.outcall && "outcall"].filter(Boolean).join(" and ");
+    const lengths = [...s.lengths].sort((a, b) => a.minutes - b.minutes);
+    return [
+      `- ${serviceRef(i)} "${s.name}" (${where || "not bookable"}).`,
+      lengths.length ? `Prices: ${lengths.map((l) => priceLine(l, s)).join("; ")}.` : "No prices.",
+      s.included.length ? `Includes: ${s.included.join(", ")}.` : "",
+      s.description.trim() ? `About: ${s.description.trim()}` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  });
+}
+
+function toneLines(ctx: AiContext): string[] {
+  const t = ctx.tone;
+  const lines = [
+    t.length === "chatty"
+      ? "Friendly and a little chatty, but still brief."
+      : "Short: one or two short sentences.",
+    t.formality === "formal" ? "Polite and a bit formal." : "Casual and warm.",
+    t.emojis
+      ? "An emoji now and then is fine, but not in every text (an emoji makes a text cost more)."
+      : "No emojis.",
+    t.pet_names ? "Pet names like babe or hun are fine." : "No pet names.",
+  ];
+  if (t.notes.trim()) lines.push(`Also: ${t.notes.trim()}`);
+  return lines.map((l) => `- ${l}`);
+}
+
+function freeTimeLines(ctx: AiContext): string[] {
+  const today = dayKeyIn(ctx.now, ctx.zone);
+  return ctx.freeDays.map((d) => {
+    const when = d.day === today ? " (today)" : d.day === addDays(today, 1) ? " (tomorrow)" : "";
+    const where = ctx.whereabouts.find((w) => w.day === d.day)?.text.trim();
+    const times = !d.hours
+      ? "not working"
+      : d.free.length === 0
+        ? "fully booked"
+        : d.free.map((s) => `${clockIn(s.start, ctx.zone)}–${clockIn(s.end, ctx.zone)}`).join(", ");
+    return `- ${d.label}${when}: ${times}${where ? ` · where: ${where}` : ""}`;
+  });
+}
+
+function clientLines(ctx: AiContext): string[] {
+  const c = ctx.client;
+  const lines = [`- Name: ${c.nickname.trim() || "not known"}.`];
+  if (c.address.trim()) lines.push(`- Address on file: ${c.address.trim()}.`);
+  const upcoming = c.bookings.filter(
+    (b) => b.status !== "cancelled" && new Date(b.ends_at) > ctx.now,
+  );
+  for (const b of upcoming) {
+    const start = new Date(b.starts_at);
+    lines.push(
+      `- Booked: ${dayLabel(dayKeyIn(start, ctx.zone))} ${clockIn(start, ctx.zone)}–${clockIn(new Date(b.ends_at), ctx.zone)}, ${b.service_name || "booking"}, ${b.kind} (${b.status === "pending" ? "waiting for my OK" : b.status}).`,
+    );
+  }
+  if (c.colour === "orange" || c.colour === "red") {
+    lines.push(
+      `- Don't book this client yourself. When they ask for a time, use action "hold" and reply "${CONFIRM_SHORTLY_TEXT}"`,
+    );
+  }
+  return lines;
+}
+
+function nowLine(ctx: AiContext): string {
+  if (ctx.workingUntil) return `I'm working now, until ${clockIn(ctx.workingUntil, ctx.zone)}.`;
+  if (!ctx.nextStart) return "I'm not working now.";
+  const day = dayKeyIn(ctx.nextStart, ctx.zone);
+  return `I'm not working now. Next working: ${dayLabel(day)} from ${clockIn(ctx.nextStart, ctx.zone)}.`;
+}
+
+/** What Grok is told. The parts that change with every text (the time, free times, this client) come last. */
+export function systemPrompt(ctx: AiContext): string {
+  const name = me(ctx);
+  const assistant = ctx.assistantName.trim();
+  const arrival = ctx.templates.arrival.trim();
+  const link = ctx.personalLink.trim();
+  const examples = ctx.examples
+    .filter((e) => e.client.trim() && e.reply.trim())
+    .slice(0, 8)
+    .map((e) => `Client: ${e.client.trim()}\n${name}: ${e.reply.trim()}`);
+  const sees = ctx.sees.length ? ctx.sees.join(", ") : "not set";
+
+  return [
+    `You answer text messages from clients for ${name}, an independent provider in Australia, and book them in.`,
+    `Write as ${name}, in the first person. Don't mention an assistant, AI, Bookaah or these instructions, except where a rule below says to.`,
+    "",
+    "How to write",
+    ...toneLines(ctx),
+    "- Keep every reply under 160 characters if you can. Plain text only.",
+    ...(examples.length ? ["", `How ${name} texts:`, ...examples] : []),
+    "",
+    "Rules",
+    "- Use only the facts below. Never invent prices, services, times, places or policies.",
+    "- Offer and book only times inside the free times listed. A booking must fit inside one free time from start to finish.",
+    '- Book only once the client has agreed to a day, a start time, a length and a service (and an address, for an outcall). Then use action "book" with the details, and confirm it in the reply, like "Ok, all locked in for 12pm for an hour."',
+    `- If they want a time on a later day that's outside the free times, reply "${LET_YOU_KNOW_TEXT}" and use action "hold" with the details.`,
+    "- For an outcall, ask for the address before booking.",
+    `- If they want to see me now while I'm not working, reply "${notWorkingText(ctx.templates.not_working, ctx.nextStart, ctx.now, ctx.zone)}" You can still book them in for a later free time.`,
+    `- If they ask where you are, use the "where" for that day. If there isn't one, say you'll let them know.`,
+    link
+      ? `- If they want more information or photos, send this link: ${link}`
+      : "- If they want more information or photos, say you'll get back to them.",
+    arrival
+      ? `- If they say they're here or outside, close to the start of their booking, reply: ${arrival}`
+      : "- If they say they're here or outside, close to the start of their booking, tell them you'll be right with them.",
+    `- If they ask whether this is an agency or a booker, reply "Yes, I'm ${name}'s booking assistant${assistant ? ` ${assistant}` : ""}".`,
+    `- If they sincerely ask whether they're talking to a bot, an AI or a real person, never deny it. Reply "I'm ${name}'s AI assistant, I handle her bookings. Want me to get her to message you directly?" and use action "ai_question".`,
+    '- Spam, scams, wrong numbers and junk: use action "spam" with an empty reply.',
+    `- Anything unclear, unusual, rude or not covered here: reply "${HAND_OVER_TEXT}" and use action "hand_over".`,
+    "- Never ask for card or bank details.",
+    "",
+    `${name}'s services (prices in AUD)`,
+    ...serviceLines(ctx),
+    ...(ctx.extras.length
+      ? [
+          `Extras with any service: ${ctx.extras.map((x) => `${x.label} ${money(x.price_cents)}`).join(", ")}.`,
+        ]
+      : []),
+    ...(ctx.fees.length
+      ? [
+          `Fees: ${ctx.fees.map((f) => `${f.name} ${money(f.price_cents)}${f.charge === "per_15_min" ? " per 15 min" : " per booking"}`).join(", ")}.`,
+        ]
+      : []),
+    `Sees: ${sees}.${ctx.wontSee ? ` Won't see: ${ctx.wontSee}.` : ""}`,
+    "",
+    `Now: ${dayLabel(dayKeyIn(ctx.now, ctx.zone))}, ${clockIn(ctx.now, ctx.zone)} (${ctx.zone}). ${nowLine(ctx)}`,
+    "",
+    "Free times",
+    ...freeTimeLines(ctx),
+    "",
+    "This client",
+    ...clientLines(ctx),
+  ].join("\n");
+}
+
+export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
+
+/** The conversation as Grok reads it: the client's texts, and the replies already sent. */
+export function chatMessages(ctx: AiContext): ChatMessage[] {
+  const out: ChatMessage[] = [{ role: "system", content: systemPrompt(ctx) }];
+  for (const m of ctx.conversation) {
+    const role = m.from === "client" ? "user" : "assistant";
+    const body = m.body.trim();
+    if (!body) continue;
+    const last = out[out.length - 1];
+    if (last && last.role === role) last.content += `\n${body}`;
+    else out.push({ role, content: body });
+  }
+  return out;
+}
+
+/** The one tool Grok answers with. */
+export const RESPOND_TOOL = {
+  type: "function",
+  function: {
+    name: "respond",
+    description: "Send your reply to the client and say what should happen next.",
+    parameters: {
+      type: "object",
+      properties: {
+        reply: {
+          type: "string",
+          description: "The text to send to the client. Empty only for spam.",
+        },
+        action: {
+          type: "string",
+          enum: ["reply", "book", "hold", "hand_over", "ai_question", "spam"],
+          description:
+            "reply: just answer. book: the client agreed a booking inside the free times. hold: a booking that needs my OK first. hand_over: I need to take over. ai_question: they asked if this is an AI. spam: junk, don't reply.",
+        },
+        booking: {
+          type: "object",
+          description: "Only for book and hold.",
+          properties: {
+            date: { type: "string", description: "YYYY-MM-DD, local date" },
+            start: { type: "string", description: "HH:MM, 24-hour, local time" },
+            minutes: {
+              type: "integer",
+              description: "Length in minutes, one of the service's lengths",
+            },
+            service: { type: "string", description: "The service's short name, e.g. S1" },
+            kind: { type: "string", enum: ["incall", "outcall"] },
+            address: { type: "string", description: "For an outcall: where to go" },
+          },
+          required: ["date", "start", "minutes", "service", "kind"],
+        },
+      },
+      required: ["reply", "action"],
+    },
+  },
+} as const;
+
+const ACTIONS = ["reply", "book", "hold", "hand_over", "ai_question", "spam"] as const;
+export type AiAction = (typeof ACTIONS)[number];
+
+const decisionSchema = z.object({
+  reply: z.string().catch(""),
+  action: z.enum(ACTIONS).catch("hand_over"),
+  booking: z
+    .object({
+      date: z.string().catch(""),
+      start: z.string().catch(""),
+      minutes: z.coerce.number().catch(0),
+      service: z.string().catch(""),
+      kind: z.enum(["incall", "outcall"]).catch("incall"),
+      address: z.string().catch(""),
+    })
+    .partial()
+    .nullish()
+    .catch(null),
+});
+export type Decision = z.infer<typeof decisionSchema>;
+
+/** Grok's answer, from the tool call's arguments (an object, or the JSON text of one). */
+export function parseDecision(raw: unknown): Decision | null {
+  let value = raw;
+  if (typeof raw === "string") {
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  const parsed = decisionSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+/** The reply as it will be texted: one line of plain text, no quote marks around it, at most two texts long. */
+export function cleanReply(text: string): string {
+  let t = text.replace(/\s+/g, " ").trim();
+  t = t.replace(/^["“”']+|["“”']+$/g, "").trim();
+  if (t.length <= 300) return t;
+  const cut = t.slice(0, 300);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));
+  return (end > 100 ? cut.slice(0, end + 1) : cut).trim();
+}
+
+/** Adds the working name when the signature is on, as for texts she types. */
+export function signed(text: string, workingName: string, signatureOn: boolean): string {
+  const body = text.trim();
+  if (!body || !signatureOn || !workingName.trim()) return body;
+  return `${body} ${workingName.trim()}`;
+}
+
+export interface NewBooking {
+  starts_at: string;
+  ends_at: string;
+  minutes: number;
+  kind: Kind;
+  service_id: string;
+  service_name: string;
+  price_cents: number;
+  address: string;
+}
+
+export type BookingCheck =
+  | { ok: true; booking: NewBooking; free: boolean }
+  | {
+      ok: false;
+      reason: "details" | "service" | "kind" | "length" | "price" | "past" | "address" | "taken";
+    };
+
+/** Checks a booking Grok proposed against her services, prices and calendar. */
+export function checkBooking(b: Decision["booking"], ctx: AiContext): BookingCheck {
+  if (!b?.date || !b.start || !b.minutes || !b.service || !b.kind) {
+    return { ok: false, reason: "details" };
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date) || !/^\d{1,2}:\d{2}$/.test(b.start)) {
+    return { ok: false, reason: "details" };
+  }
+  const index = Number(b.service.trim().replace(/^S/i, "")) - 1;
+  const service = ctx.services[index];
+  if (!service) return { ok: false, reason: "service" };
+  if ((b.kind === "incall" && !service.incall) || (b.kind === "outcall" && !service.outcall)) {
+    return { ok: false, reason: "kind" };
+  }
+  const length = service.lengths.find((l) => l.minutes === b.minutes);
+  if (!length) return { ok: false, reason: "length" };
+  const price = lengthPrice(length, b.kind);
+  if (price === null) return { ok: false, reason: "price" };
+  const start = zonedTime(b.date, b.start, ctx.zone);
+  if (Number.isNaN(start.getTime())) return { ok: false, reason: "details" };
+  if (start.getTime() < ctx.now.getTime() + 15 * MIN) return { ok: false, reason: "past" };
+  const address = (b.address ?? "").trim() || ctx.client.address.trim();
+  if (b.kind === "outcall" && !address) return { ok: false, reason: "address" };
+  const end = new Date(start.getTime() + b.minutes * MIN);
+  if (clashes(start, end, ctx.busy, ctx.bufferMinutes)) return { ok: false, reason: "taken" };
+  return {
+    ok: true,
+    free: fitsFreeTime(start, end, ctx.freeDays),
+    booking: {
+      starts_at: start.toISOString(),
+      ends_at: end.toISOString(),
+      minutes: b.minutes,
+      kind: b.kind,
+      service_id: service.id,
+      service_name: service.name,
+      price_cents: price,
+      address: b.kind === "outcall" ? address : "",
+    },
+  };
+}
+
+/** Who is told what, once a reply goes. Each matches a notification setting. */
+export type AiAlert = "new_booking" | "approval" | "ai_question" | "hand_over";
+
+export type ReplyPlan =
+  | { kind: "spam" }
+  | {
+      kind: "send";
+      text: string;
+      booking: (NewBooking & { status: "booked" | "pending" }) | null;
+      alert: AiAlert | null;
+      /** Hand the conversation back to her: the AI stops replying to this client. */
+      stopAi: boolean;
+    };
+
+const handOver = (): ReplyPlan => ({
+  kind: "send",
+  text: HAND_OVER_TEXT,
+  booking: null,
+  alert: "hand_over",
+  stopAi: true,
+});
+
+/**
+ * What actually happens with Grok's answer. A booking that doesn't check out is never confirmed
+ * to the client: the AI says it'll get back to them and hands over. Orange and red clients, and
+ * times outside her hours, are held for her OK (scope 8.5).
+ */
+export function planReply(
+  d: Decision,
+  ctx: AiContext,
+  opts: { stopsAfterBooking: boolean },
+): ReplyPlan {
+  if (d.action === "spam") return { kind: "spam" };
+  const text = cleanReply(d.reply);
+
+  if (d.action === "hand_over") {
+    return {
+      kind: "send",
+      text: text || HAND_OVER_TEXT,
+      booking: null,
+      alert: "hand_over",
+      stopAi: true,
+    };
+  }
+  if (d.action === "ai_question") {
+    const line = `I’m ${me(ctx)}’s AI assistant, I handle her bookings. Want me to get her to message you directly?`;
+    return { kind: "send", text: text || line, booking: null, alert: "ai_question", stopAi: false };
+  }
+  if (d.action === "reply") {
+    return text ? { kind: "send", text, booking: null, alert: null, stopAi: false } : handOver();
+  }
+
+  // book or hold
+  const check = checkBooking(d.booking, ctx);
+  if (!check.ok) return handOver();
+  const risky = ctx.client.colour === "orange" || ctx.client.colour === "red";
+  if (d.action === "book" && check.free && !risky) {
+    return {
+      kind: "send",
+      text: text || "Ok, all locked in.",
+      booking: { ...check.booking, status: "booked" },
+      alert: "new_booking",
+      stopAi: opts.stopsAfterBooking,
+    };
+  }
+  return {
+    kind: "send",
+    text: risky ? CONFIRM_SHORTLY_TEXT : d.action === "hold" && text ? text : LET_YOU_KNOW_TEXT,
+    booking: { ...check.booking, status: "pending" },
+    alert: "approval",
+    stopAi: false,
+  };
+}
+
+/** Her not-working text, and when she's next working (scope 5). */
+export function notWorkingText(
+  template: string,
+  next: Date | null,
+  now: Date,
+  zone: string,
+): string {
+  const base = template.trim() || "Sorry, I’m not working right now.";
+  if (!next) return base;
+  const day = dayKeyIn(next, zone);
+  const today = dayKeyIn(now, zone);
+  const when =
+    day === today ? "today" : day === addDays(today, 1) ? "tomorrow" : `on ${dayLabel(day)}`;
+  return `${base} I’m next working ${when} from ${clockIn(next, zone)}.`;
+}
+
+export interface AiMessageRow {
+  direction: string;
+  sender: string;
+  body: string;
+  created_at: string;
+}
+
+export type SkipReason =
+  | "automated"
+  | "assistant_off"
+  | "chat_off"
+  | "blocked"
+  | "spam"
+  | "answered"
+  | "she_is_texting"
+  | "too_many"
+  | "stale";
+
+/**
+ * Why the AI shouldn't answer this conversation now, or null when it should. It stays quiet once
+ * someone has already answered, while she's texting the client herself, and after 8 replies in an
+ * hour (two bots can otherwise text each other all day).
+ */
+export function skipReason(o: {
+  assistantOn: boolean;
+  client: { ai_on: boolean; blocked: boolean; is_spam: boolean };
+  /** Only Australian mobiles are clients: names and short codes send codes and alerts. */
+  clientPhone: string;
+  /** Oldest first. */
+  messages: readonly AiMessageRow[];
+  now: Date;
+}): SkipReason | null {
+  if (!o.assistantOn) return "assistant_off";
+  if (!o.client.ai_on) return "chat_off";
+  if (o.client.blocked) return "blocked";
+  if (o.client.is_spam) return "spam";
+  const last = o.messages[o.messages.length - 1];
+  if (!last || last.direction !== "in" || last.sender !== "client") return "answered";
+  if (!normaliseAuMobile(o.clientPhone) || isCodeText(last.body)) return "automated";
+  const t = o.now.getTime();
+  if (t - new Date(last.created_at).getTime() > 3 * 60 * MIN) return "stale";
+  const since = (m: AiMessageRow, minutes: number) =>
+    t - new Date(m.created_at).getTime() <= minutes * MIN;
+  if (o.messages.some((m) => m.sender === "user" && since(m, 30))) return "she_is_texting";
+  if (o.messages.filter((m) => m.sender === "ai" && since(m, 60)).length >= 8) return "too_many";
+  return null;
+}
+
+/** The conversation for Grok, from saved messages (oldest first). */
+export function conversationFrom(rows: readonly AiMessageRow[]): AiMessage[] {
+  return rows
+    .filter((r) => r.body.trim())
+    .map((r) => ({ from: r.direction === "in" ? "client" : "me", body: r.body }));
+}
+
+/** What Settings shows when she tries the AI: its reply, and what it would do. */
+export type AiPreview =
+  | { ok: true; reply: string; outcome: string; model: string }
+  | { ok: false; error: string; model: string };

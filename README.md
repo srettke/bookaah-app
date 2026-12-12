@@ -36,6 +36,8 @@ Eight settings, all entered in the Worker's settings in Cloudflare. None go in t
 | `MOBILE_MESSAGE_WEBHOOK_SECRET` | Settings › Variables and Secrets, type Secret  | The signing secret on your Mobile Message inbound webhook | **Yes** |
 | `SUPABASE_SEND_SMS_HOOK_SECRET` | Settings › Variables and Secrets, type Secret  | Supabase: Authentication › Auth Hooks › Send SMS hook     | **Yes** |
 | `OTP_SENDER`                    | Settings › Variables and Secrets, type Text    | The Mobile Message number sign-in codes come from         | No      |
+| `XAI_API_KEY`                   | Settings › Variables and Secrets, type Secret  | Grok (console.x.ai): API Keys, the key for the AI replies | **Yes** |
+| `XAI_MODEL` (optional)          | Settings › Variables and Secrets, type Text    | Which Grok model answers; leave unset for `grok-4.7`      | No      |
 
 The first two are public: they reach every visitor's browser anyway. The build also gives them to
 the server as `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, so you don't enter those.

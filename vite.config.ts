@@ -36,6 +36,8 @@ export default defineConfig(({ command, mode }) => {
         ? [
             nitro({
               preset: "cloudflare-module",
+              // The job that runs every minute (wrangler.jsonc, "triggers"): the AI's replies.
+              plugins: ["./src/nitro/every-minute.ts"],
               cloudflare: {
                 nodeCompat: true,
                 deployConfig: true,

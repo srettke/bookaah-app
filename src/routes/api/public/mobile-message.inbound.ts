@@ -48,6 +48,13 @@ export const Route = createFileRoute("/api/public/mobile-message/inbound")({
           } catch (e) {
             console.error("New-text notification not sent", e instanceof Error ? e.message : e);
           }
+          // The AI answers a minute or so later, from the job that runs every minute.
+          try {
+            const { scheduleReply } = await import("@/lib/ai-reply.server");
+            await scheduleReply(supabaseAdmin, text);
+          } catch (e) {
+            console.error("AI reply not scheduled", e instanceof Error ? e.message : e);
+          }
         }
         return new Response("ok");
       },

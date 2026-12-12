@@ -9,5 +9,7 @@
   "compatibility_flags": ["nodejs_compat"],
   // Settings typed into the Cloudflare dashboard stay in place on every deploy.
   "keep_vars": true,
+  // Every minute: the AI answers the client texts that are due (src/nitro/every-minute.ts).
+  "triggers": { "crons": ["* * * * *"] },
   "observability": { "enabled": true }
 }

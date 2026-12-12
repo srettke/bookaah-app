@@ -325,7 +325,7 @@ const PRIVACY: LegalDoc = {
             "Cloudflare: hosts the app and website and protects them from attacks. Its network may process information outside Australia.",
             "Mobile Message and mobile network carriers: send and receive texts.",
             "Our payment provider: processes payments.",
-            "Our AI provider: writes the assistant's replies when a provider switches it on.",
+            "Grok, from xAI (our AI provider): writes the assistant's replies when a provider switches it on.",
             "Apple, Google, Mozilla and Microsoft: deliver push notifications to your phone. Notification content is encrypted so they can't read it.",
             "Microsoft: our email.",
             "Google Fonts: supplies the fonts on our website, so your browser sends your IP address to Google.",
@@ -339,7 +339,7 @@ const PRIVACY: LegalDoc = {
     {
       heading: "Information sent overseas",
       clauses: [
-        "Our main database is in Australia. Some of our service providers may process information overseas, including Cloudflare (worldwide), the push notification services (including in the United States), and our payment and AI providers. We take reasonable steps to make sure they protect it.",
+        "Our main database is in Australia. Some of our service providers may process information overseas, including Cloudflare (worldwide), the push notification services (including in the United States), Grok, our AI provider (in the United States and other countries), and our payment provider. We take reasonable steps to make sure they protect it.",
       ],
     },
     {

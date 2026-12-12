@@ -1,0 +1,385 @@
+import { describe, expect, it } from "vitest";
+
+import { parseTemplates, parseTone, type DayHours } from "@/lib/app-types";
+import {
+  chatMessages,
+  checkBooking,
+  cleanReply,
+  CONFIRM_SHORTLY_TEXT,
+  HAND_OVER_TEXT,
+  LET_YOU_KNOW_TEXT,
+  notWorkingText,
+  parseDecision,
+  planReply,
+  signed,
+  skipReason,
+  systemPrompt,
+  type AiContext,
+  type AiMessageRow,
+  type Decision,
+} from "@/lib/ai-reply";
+import { clashes, fitsFreeTime, freeTimes, hoursOn, nextWorkStart } from "@/lib/availability";
+import { aiAlertNotification } from "@/lib/notify";
+import { clockIn, dayKeyIn, dayLabel, providerTimeZone, zonedTime } from "@/lib/zoned-time";
+
+const PERTH = "Australia/Perth";
+// Tuesday 15 December 2026, 9:00 am in Perth.
+const NOW = new Date("2026-12-15T01:00:00Z");
+const HOURS: DayHours[] = [0, 1, 2, 3, 4, 5, 6].map((day) => ({
+  day,
+  on: day === 2 || day === 3,
+  start: "10:00",
+  end: "18:00",
+}));
+// A booking 12–1 pm on the Tuesday, 15 minutes' buffer either side.
+const BUSY = [
+  { starts_at: "2026-12-15T04:00:00Z", ends_at: "2026-12-15T05:00:00Z", status: "booked" },
+];
+
+function context(patch: Partial<AiContext> = {}): AiContext {
+  const freeDays = freeTimes({
+    weekly: HOURS,
+    overrides: [],
+    busy: BUSY,
+    bufferMinutes: 15,
+    now: NOW,
+    zone: PERTH,
+  });
+  return {
+    now: NOW,
+    zone: PERTH,
+    workingName: "Sarah",
+    assistantName: "Jess",
+    tone: parseTone({}),
+    examples: [{ client: "hey you free?", reply: "Hey hun, yes from 12" }],
+    personalLink: "https://example.com/sarah",
+    templates: parseTemplates({ arrival: "Come up to 4B" }),
+    services: [
+      {
+        id: "svc-1",
+        name: "Standard",
+        description: "",
+        incall: true,
+        outcall: true,
+        lengths: [
+          { minutes: 30, incall_price_cents: 25000, outcall_price_cents: 30000 },
+          { minutes: 60, incall_price_cents: 40000, outcall_price_cents: 45000 },
+        ],
+        included: ["Kissing"],
+      },
+    ],
+    extras: [{ label: "Shower together", price_cents: 5000 }],
+    fees: [],
+    sees: ["Men"],
+    wontSee: "",
+    freeDays,
+    whereabouts: [{ day: "2026-12-15", text: "In the city at my apartment" }],
+    busy: BUSY,
+    bufferMinutes: 15,
+    workingUntil: null,
+    nextStart: new Date("2026-12-15T02:00:00Z"),
+    client: { nickname: "Tom", colour: "green", address: "", bookings: [] },
+    conversation: [
+      { from: "client", body: "Hey, are you free today?" },
+      { from: "client", body: "1 hour" },
+    ],
+    ...patch,
+  };
+}
+
+const decision = (d: Partial<Decision>): Decision => ({ reply: "", action: "reply", ...d });
+const booking = (b: Partial<NonNullable<Decision["booking"]>>) => ({
+  date: "2026-12-15",
+  start: "14:00",
+  minutes: 60,
+  service: "S1",
+  kind: "incall" as const,
+  address: "",
+  ...b,
+});
+
+describe("time in her time zone", () => {
+  it("turns her local time into the moment it happens", () => {
+    expect(zonedTime("2026-12-15", "12:00", PERTH).toISOString()).toBe("2026-12-15T04:00:00.000Z");
+    // Sydney is on daylight time in December (UTC+11).
+    expect(zonedTime("2026-12-15", "12:00", "Australia/Sydney").toISOString()).toBe(
+      "2026-12-15T01:00:00.000Z",
+    );
+    expect(dayKeyIn(NOW, PERTH)).toBe("2026-12-15");
+    expect(dayLabel("2026-12-15")).toBe("Tue 15 Dec");
+    expect(clockIn(new Date("2026-12-15T04:30:00Z"), PERTH)).toBe("12:30pm");
+    expect(clockIn(NOW, PERTH)).toBe("9am");
+  });
+
+  it("uses the phone's zone, else her state's, else Sydney's", () => {
+    expect(providerTimeZone("Australia/Brisbane", "WA")).toBe("Australia/Brisbane");
+    expect(providerTimeZone("", "WA")).toBe(PERTH);
+    expect(providerTimeZone("Not/AZone", null)).toBe("Australia/Sydney");
+  });
+});
+
+describe("free times", () => {
+  it("takes bookings and their buffer out of her hours", () => {
+    const [today] = freeTimes({
+      weekly: HOURS,
+      overrides: [],
+      busy: BUSY,
+      bufferMinutes: 15,
+      now: NOW,
+      zone: PERTH,
+    });
+    expect(today?.free.map((s) => `${clockIn(s.start, PERTH)}-${clockIn(s.end, PERTH)}`)).toEqual([
+      "10am-11:45am",
+      "1:15pm-6pm",
+    ]);
+  });
+
+  it("follows a day off or a day's own hours from the calendar", () => {
+    const off = [{ day: "2026-12-15", is_off: true, start_time: null, end_time: null }];
+    expect(hoursOn("2026-12-15", HOURS, off, PERTH)).toBeNull();
+    const own = [
+      { day: "2026-12-15", is_off: false, start_time: "14:00:00", end_time: "20:00:00" },
+    ];
+    expect(clockIn(hoursOn("2026-12-15", HOURS, own, PERTH)!.end, PERTH)).toBe("8pm");
+  });
+
+  it("runs hours that end after midnight into the next day", () => {
+    const late: DayHours[] = [{ day: 2, on: true, start: "20:00", end: "02:00" }];
+    const span = hoursOn("2026-12-15", late, [], PERTH)!;
+    expect(dayKeyIn(span.end, PERTH)).toBe("2026-12-16");
+  });
+
+  it("says whether a booking fits, clashes, and when she next starts", () => {
+    const days = freeTimes({
+      weekly: HOURS,
+      overrides: [],
+      busy: BUSY,
+      bufferMinutes: 15,
+      now: NOW,
+      zone: PERTH,
+    });
+    const at = (hhmm: string) => zonedTime("2026-12-15", hhmm, PERTH);
+    expect(fitsFreeTime(at("14:00"), at("15:00"), days)).toBe(true);
+    expect(fitsFreeTime(at("17:30"), at("18:30"), days)).toBe(false);
+    expect(clashes(at("13:00"), at("14:00"), BUSY, 15)).toBe(true);
+    expect(clashes(at("13:15"), at("14:15"), BUSY, 15)).toBe(false);
+    expect(clockIn(nextWorkStart(HOURS, [], NOW, PERTH)!, PERTH)).toBe("10am");
+  });
+});
+
+describe("what Grok is told", () => {
+  it("gives her prices, free times, where she is and the fixed lines", () => {
+    const prompt = systemPrompt(context());
+    expect(prompt).toContain(
+      'S1 "Standard" (incall and outcall). Prices: 30 min: $250 incall, $300 outcall; 1 hr: $400 incall, $450 outcall.',
+    );
+    expect(prompt).toContain(
+      "Tue 15 Dec (today): 10am–11:45am, 1:15pm–6pm · where: In the city at my apartment",
+    );
+    expect(prompt).toContain("Wed 16 Dec (tomorrow): 10am–6pm");
+    expect(prompt).toContain("Thu 17 Dec: not working");
+    expect(prompt).toContain("I'm Sarah's AI assistant, I handle her bookings.");
+    expect(prompt).toContain("Yes, I'm Sarah's booking assistant Jess");
+    expect(prompt).toContain("Never invent prices");
+    expect(prompt).toContain("https://example.com/sarah");
+    expect(prompt).toContain("Next working: Tue 15 Dec from 10am.");
+    expect(prompt).not.toContain("Don't book this client yourself");
+  });
+
+  it("tells it not to book an orange or red client", () => {
+    expect(
+      systemPrompt(context({ client: { nickname: "", colour: "red", address: "", bookings: [] } })),
+    ).toContain("Don't book this client yourself");
+  });
+
+  it("joins texts in a row into one turn of the conversation", () => {
+    const messages = chatMessages(context());
+    expect(messages.map((m) => m.role)).toEqual(["system", "user"]);
+    expect(messages[1]?.content).toBe("Hey, are you free today?\n1 hour");
+  });
+});
+
+describe("Grok's answer", () => {
+  it("is read from the tool call, as JSON text or an object", () => {
+    expect(parseDecision('{"reply":"Hi","action":"reply"}')).toMatchObject({
+      reply: "Hi",
+      action: "reply",
+    });
+    expect(parseDecision({ reply: "x", action: "dance" })?.action).toBe("hand_over");
+    expect(parseDecision("not json")).toBeNull();
+  });
+
+  it("books only a time that fits her free times, at her price", () => {
+    const check = checkBooking(booking({}), context());
+    expect(check).toMatchObject({
+      ok: true,
+      free: true,
+      booking: { price_cents: 40000, service_name: "Standard" },
+    });
+    expect(checkBooking(booking({ start: "19:00" }), context())).toMatchObject({
+      ok: true,
+      free: false,
+    });
+    expect(checkBooking(booking({ start: "12:30" }), context())).toEqual({
+      ok: false,
+      reason: "taken",
+    });
+    expect(checkBooking(booking({ start: "09:05" }), context())).toEqual({
+      ok: false,
+      reason: "past",
+    });
+    expect(checkBooking(booking({ service: "S9" }), context())).toEqual({
+      ok: false,
+      reason: "service",
+    });
+    expect(checkBooking(booking({ minutes: 45 }), context())).toEqual({
+      ok: false,
+      reason: "length",
+    });
+    expect(checkBooking(booking({ kind: "outcall" }), context())).toEqual({
+      ok: false,
+      reason: "address",
+    });
+    expect(
+      checkBooking(booking({ kind: "outcall", address: "1 Hay St" }), context()),
+    ).toMatchObject({
+      ok: true,
+      booking: { price_cents: 45000, address: "1 Hay St" },
+    });
+  });
+
+  it("makes the booking and tells her when it checks out", () => {
+    const plan = planReply(
+      decision({
+        action: "book",
+        reply: "Ok, all locked in for 2pm for an hour.",
+        booking: booking({}),
+      }),
+      context(),
+      { stopsAfterBooking: true },
+    );
+    expect(plan).toMatchObject({
+      kind: "send",
+      alert: "new_booking",
+      stopAi: true,
+      booking: { status: "booked" },
+    });
+  });
+
+  it("holds orange and red clients, and times outside her hours, for her OK", () => {
+    const red = planReply(
+      decision({ action: "book", reply: "Locked in!", booking: booking({}) }),
+      context({ client: { nickname: "", colour: "orange", address: "", bookings: [] } }),
+      { stopsAfterBooking: false },
+    );
+    expect(red).toMatchObject({
+      text: CONFIRM_SHORTLY_TEXT,
+      alert: "approval",
+      booking: { status: "pending" },
+    });
+    const late = planReply(
+      decision({ action: "book", reply: "Locked in!", booking: booking({ start: "19:00" }) }),
+      context(),
+      { stopsAfterBooking: false },
+    );
+    expect(late).toMatchObject({ text: LET_YOU_KNOW_TEXT, booking: { status: "pending" } });
+  });
+
+  it("never confirms a booking that doesn't check out: it hands over instead", () => {
+    const plan = planReply(
+      decision({ action: "book", reply: "Locked in!", booking: booking({ start: "12:30" }) }),
+      context(),
+      { stopsAfterBooking: false },
+    );
+    expect(plan).toMatchObject({
+      text: HAND_OVER_TEXT,
+      booking: null,
+      alert: "hand_over",
+      stopAi: true,
+    });
+  });
+
+  it("stays quiet on spam and admits to being an AI when asked", () => {
+    expect(
+      planReply(decision({ action: "spam" }), context(), { stopsAfterBooking: false }),
+    ).toEqual({ kind: "spam" });
+    const ai = planReply(decision({ action: "ai_question" }), context(), {
+      stopsAfterBooking: false,
+    });
+    expect(ai).toMatchObject({ alert: "ai_question", stopAi: false });
+    expect(ai.kind === "send" && ai.text).toContain("Sarah’s AI assistant");
+  });
+
+  it("cleans and signs replies like texts she types", () => {
+    expect(cleanReply('  "Hey hun,\n yes from 12"  ')).toBe("Hey hun, yes from 12");
+    expect(cleanReply("a. ".repeat(200)).length).toBeLessThanOrEqual(300);
+    expect(signed("See you soon", "Sarah", true)).toBe("See you soon Sarah");
+    expect(signed("See you soon", "Sarah", false)).toBe("See you soon");
+    expect(notWorkingText("", new Date("2026-12-16T02:00:00Z"), NOW, PERTH)).toBe(
+      "Sorry, I’m not working right now. I’m next working tomorrow from 10am.",
+    );
+  });
+});
+
+describe("when the AI stays quiet", () => {
+  const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
+  const row = (sender: string, minutes: number, body = "hi"): AiMessageRow => ({
+    direction: sender === "client" ? "in" : "out",
+    sender,
+    body,
+    created_at: ago(minutes),
+  });
+  const base = {
+    assistantOn: true,
+    client: { ai_on: true, blocked: false, is_spam: false },
+    clientPhone: "+61412345678",
+    now: NOW,
+  };
+
+  it("answers a client's latest text", () => {
+    expect(skipReason({ ...base, messages: [row("client", 1)] })).toBeNull();
+  });
+
+  it("doesn't answer codes, names or short codes, or anything already answered", () => {
+    expect(skipReason({ ...base, clientPhone: "EscortsBabe", messages: [row("client", 1)] })).toBe(
+      "automated",
+    );
+    expect(
+      skipReason({ ...base, messages: [row("client", 1, "Your verification code is 482913")] }),
+    ).toBe("automated");
+    expect(skipReason({ ...base, messages: [row("client", 2), row("ai", 1)] })).toBe("answered");
+  });
+
+  it("stays out when it's off, while she's texting, and after too many replies", () => {
+    expect(skipReason({ ...base, assistantOn: false, messages: [row("client", 1)] })).toBe(
+      "assistant_off",
+    );
+    expect(
+      skipReason({
+        ...base,
+        client: { ...base.client, ai_on: false },
+        messages: [row("client", 1)],
+      }),
+    ).toBe("chat_off");
+    expect(skipReason({ ...base, messages: [row("user", 10), row("client", 1)] })).toBe(
+      "she_is_texting",
+    );
+    const busy = [...Array.from({ length: 8 }, (_, i) => row("ai", 50 - i)), row("client", 1)];
+    expect(skipReason({ ...base, messages: busy })).toBe("too_many");
+    expect(skipReason({ ...base, messages: [row("client", 4 * 60)] })).toBe("stale");
+  });
+});
+
+describe("her alerts", () => {
+  it("names the client only when her lock-screen setting allows it", () => {
+    const who = { clientId: "c1", name: "Tom" };
+    expect(aiAlertNotification("new_booking", "private", who, 2).body).toBe("New booking");
+    expect(aiAlertNotification("approval", "sender", who, 2).body).toBe(
+      "Tom’s booking needs your OK",
+    );
+    expect(aiAlertNotification("hand_over", "full", who, 2)).toMatchObject({
+      url: "/app/messages/c1",
+      badge: 2,
+    });
+  });
+});

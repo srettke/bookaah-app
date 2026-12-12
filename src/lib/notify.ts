@@ -69,3 +69,36 @@ export function testNotification(unread: number): PushMessage {
     badge: unread + 1,
   };
 }
+
+/** The AI's alerts to her (scope 5): a booking made or waiting for her OK, or a chat for her. */
+export type AiAlertKind = "new_booking" | "approval" | "ai_question" | "hand_over";
+
+const AI_ALERTS: Record<AiAlertKind, { private: string; named: (name: string) => string }> = {
+  new_booking: { private: "New booking", named: (n) => `New booking with ${n}` },
+  approval: { private: "A booking needs your OK", named: (n) => `${n}’s booking needs your OK` },
+  ai_question: {
+    private: "A client asked if they’re texting an AI",
+    named: (n) => `${n} asked if they’re texting an AI`,
+  },
+  hand_over: {
+    private: "Your assistant needs you to reply",
+    named: (n) => `Your assistant needs you to reply to ${n}`,
+  },
+};
+
+/** An AI alert, worded for the lock-screen choice: who it's about only when she allows it. */
+export function aiAlertNotification(
+  kind: AiAlertKind,
+  preview: NotifyPreview,
+  client: { clientId: string; name: string },
+  badge: number,
+): PushMessage {
+  const words = AI_ALERTS[kind];
+  return {
+    title: "Bookaah",
+    body: preview === "private" ? words.private : words.named(client.name),
+    tag: `ai-${kind}-${client.clientId}`,
+    url: `/app/messages/${client.clientId}`,
+    badge,
+  };
+}

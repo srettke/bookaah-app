@@ -23,6 +23,7 @@ import {
 } from "@/lib/install";
 import { pushSupport, SERVICE_WORKER_URL, showBadge } from "@/lib/push-support";
 import type { TourTab } from "@/lib/tour";
+import { phoneTimeZone } from "@/lib/zoned-time";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/app")({
@@ -75,6 +76,15 @@ function AppShell() {
   useEffect(() => {
     if (typeof badge === "number") showBadge(badge);
   }, [badge]);
+
+  // The AI talks about times in her local time, so her time zone is kept from this phone.
+  const profileId = profile?.id;
+  const savedZone = profile?.time_zone;
+  useEffect(() => {
+    const zone = phoneTimeZone();
+    if (!profileId || !zone || zone === savedZone) return;
+    void supabase.from("profiles").update({ time_zone: zone }).eq("id", profileId);
+  }, [profileId, savedZone]);
 
   // The service worker shows notifications; a tapped one asks the open app to change screen.
   useEffect(() => {
