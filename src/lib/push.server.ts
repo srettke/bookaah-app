@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database, Json } from "@/integrations/supabase/types";
-import { parseNotifications } from "./app-types";
+import { notificationsPaused, parseNotifications } from "./app-types";
 import { newTextNotification, parsePreview, type PushMessage } from "./notify";
 import { formatPhone } from "./phone";
 import {
@@ -57,12 +57,25 @@ export async function vapidKeys(admin: Admin): Promise<VapidKeys> {
 
 export type PushResult = { sent: number; failed: number; removed: number };
 
-/** Sends one notification to every phone the provider has turned notifications on for. */
+/**
+ * Sends one notification to every phone the provider has turned notifications on for. Nothing
+ * goes while she has notifications switched off (`notificationsPaused`), except a test she asks
+ * for. Callers that must reach her anyway text her instead when nothing was sent.
+ */
 export async function pushToUser(
   admin: Admin,
   userId: string,
   message: PushMessage,
+  opts: { evenIfPaused?: boolean } = {},
 ): Promise<PushResult> {
+  if (!opts.evenIfPaused) {
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("notifications")
+      .eq("id", userId)
+      .maybeSingle();
+    if (notificationsPaused(profile?.notifications)) return { sent: 0, failed: 0, removed: 0 };
+  }
   const { data: subs, error } = await admin
     .from("push_subscriptions")
     .select("id, endpoint, p256dh, auth")

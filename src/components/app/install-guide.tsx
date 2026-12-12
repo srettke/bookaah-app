@@ -32,7 +32,8 @@ const GUIDES: Record<
 > = {
   "ios-safari": {
     title: "Put Bookaah on your Home Screen",
-    intro: "Then it opens like an app, and it can tell you when a client texts.",
+    intro:
+      "Notifications only work when Bookaah is opened from your Home Screen, so do this now: it takes 20 seconds. Then it opens like an app.",
     steps: [
       {
         icon: Share,
@@ -52,7 +53,7 @@ const GUIDES: Record<
   "ios-other": {
     title: "Put Bookaah on your Home Screen",
     intro:
-      "This works best from Safari. Then Bookaah opens like an app, and it can tell you when a client texts.",
+      "Notifications only work when Bookaah is opened from your Home Screen, so do this now: it takes 20 seconds. Do it from Safari.",
     steps: [
       { icon: Copy, text: "Copy the link below, then open Safari and paste it in." },
       {
@@ -64,7 +65,8 @@ const GUIDES: Record<
   },
   android: {
     title: "Put Bookaah on your Home screen",
-    intro: "Then it opens like an app, and it can tell you when a client texts.",
+    intro:
+      "Notifications only work when Bookaah is opened from your Home screen, so do this now: it takes 20 seconds. Then it opens like an app.",
     steps: [
       { icon: EllipsisVertical, text: "Tap ⋮ at the top right of Chrome." },
       { icon: SquarePlus, text: "Tap Add to Home screen, or Install app." },
@@ -73,7 +75,8 @@ const GUIDES: Record<
   },
   desktop: {
     title: "Bookaah lives on your phone",
-    intro: "It’s made for your phone, so it can pop up the moment a client texts.",
+    intro:
+      "It’s made for your phone. Notifications only work once it’s on your phone’s Home Screen.",
     steps: [
       { icon: Smartphone, text: "On your phone, open bookaah.com and tap Sign in." },
       { text: "Sign in with your mobile and the code we text you." },
@@ -171,6 +174,13 @@ export function InstallGuide({ onClose }: { onClose: (how: "done" | "later") => 
             ) : null}
 
             {phone ? (
+              <p className="rounded-2xl bg-(--bk-pink-soft) p-3 text-[15px] leading-snug font-bold text-(--bk-plum)">
+                Until you do, you won’t get notifications or the number on the icon when a client
+                texts. Texts to your mobile from your assistant still come.
+              </p>
+            ) : null}
+
+            {phone ? (
               <div className="flex gap-2 pt-1">
                 <Btn variant="outline" size="md" onClick={() => onClose("later")}>
                   Later
@@ -200,7 +210,7 @@ export function HomeScreenReminder({ onShow }: { onShow: () => void }) {
             Put Bookaah on your Home Screen
           </span>
           <span className="text-[14px] leading-snug text-(--bk-muted)">
-            So it opens like an app and tells you when a client texts.
+            You won’t get notifications until you do. It takes 20 seconds.
           </span>
         </div>
       </div>

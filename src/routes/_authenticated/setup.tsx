@@ -5,6 +5,7 @@ import bookaahLogo from "@/assets/bookaah-logo.png";
 import { BaseSection, HoursSection, NamesSection, ToneSection } from "@/components/app/sections";
 import { ServicesEditor } from "@/components/app/services-editor";
 import { Btn } from "@/components/app/ui";
+import { installPlatform } from "@/lib/install";
 import { supabase } from "@/integrations/supabase/client";
 import { useActivateNumber, useProfile, useSave } from "@/hooks/use-app-data";
 import { useSignOut } from "@/hooks/use-sign-out";
@@ -46,6 +47,23 @@ const STEPS = [
   },
   { n: 8, title: "Pay and get your number", blurb: "Last step." },
 ] as const;
+
+/**
+ * Said first in setup (owner's request, 12 Dec 2026): Bookaah has to be on the Home Screen for
+ * notifications. The step-by-step guide opens as soon as setup is finished.
+ */
+function HomeScreenNotice() {
+  return (
+    <div className="flex flex-col gap-1 rounded-2xl border-2 border-(--bk-pink) bg-(--bk-pink-soft) p-4 text-[16px] leading-snug text-(--bk-text)">
+      <p className="font-extrabold text-(--bk-plum)">Bookaah lives on your Home Screen</p>
+      <p>
+        Notifications, and the number on the Bookaah icon when a client texts, only work once
+        Bookaah is on your phone’s Home Screen. When you finish setup, we’ll show you how. It takes
+        20 seconds.
+      </p>
+    </div>
+  );
+}
 
 function Setup() {
   const { data: profile } = useProfile();
@@ -125,6 +143,7 @@ function Setup() {
             <p className="text-[17px] leading-snug text-(--bk-text)">{step.blurb}</p>
           </div>
 
+          {step.n === 1 && installPlatform() !== "installed" ? <HomeScreenNotice /> : null}
           {step.n === 1 ? (
             <BaseSection key="1" profile={profile} onDone={next} cta="Save and continue" />
           ) : null}
@@ -169,10 +188,20 @@ function Setup() {
                 <p className="font-extrabold">Your assistant starts off for clients</p>
                 <p>
                   It won’t text any clients until you switch it on from Home, for the times you’re
-                  not working. Until then, client texts come to you as notifications, so next we’ll
-                  show you how to turn them on.
+                  not working. Until then, client texts come to you as notifications.
                 </p>
               </div>
+              {installPlatform() !== "installed" ? (
+                <div className="flex flex-col gap-1 rounded-2xl border-2 border-(--bk-pink) p-4 text-[16px] leading-snug text-(--bk-text)">
+                  <p className="font-extrabold text-(--bk-plum)">
+                    Next: put Bookaah on your Home Screen
+                  </p>
+                  <p>
+                    Notifications only work when Bookaah is opened from your Home Screen. We’ll show
+                    you how, step by step, as soon as you finish.
+                  </p>
+                </div>
+              ) : null}
               <Btn disabled={busy} onClick={() => void finish()}>
                 {busy ? "Getting your number…" : "Finish and get my number"}
               </Btn>

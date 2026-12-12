@@ -126,6 +126,12 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   turning them on per phone in `src/hooks/use-push.ts`. Pushes go only to the phone makers' push
   services (`pushEndpointOk`). The signing key is made by the server on first use and kept in
   `server_keys`, which has no policies. Why: no one has to copy a private key between sites.
+- Notifications can be switched off altogether (owner's request, 12 Dec 2026): a switch beside the
+  assistant's on Home and at the top of Settings' alerts, kept as `paused` in `profiles.notifications`
+  (`notificationsPaused`, `withNotifications`, which every save of that JSON must use). While off,
+  `pushToUser` sends nothing (except a test she asks for) and the app clears the icon number; texts
+  to her mobile still go (bookings, hand-overs, and `alertHer`'s text fallback). Why: she can stop
+  her phone buzzing while her assistant works, and still hear about bookings.
 - What a notification says comes from `src/lib/notify.ts` and the provider's `notify_preview`,
   which starts at 'private' (just "New text"). The icon number is `badge_count` (unread client
   texts plus booking requests waiting for an OK); opening a conversation marks it read

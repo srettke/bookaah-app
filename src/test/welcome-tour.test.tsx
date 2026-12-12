@@ -15,12 +15,16 @@ const press = (name: string) => fireEvent.click(screen.getByRole("button", { nam
 const RULE = "Put every booking in your calendar";
 
 describe("welcome tour", () => {
-  it("explains every tab in order and ends on the reminder", () => {
+  it("explains every tab in order, and texting the assistant, and ends on the reminder", () => {
     const { onTab, onFinish } = open();
     expect(heading("Welcome to Bookaah, Mia")).toBeTruthy();
     press("Show me");
     expect(heading("Home")).toBeTruthy();
     expect(onTab).toHaveBeenLastCalledWith("/app");
+
+    press("Next");
+    expect(heading("Just text your assistant")).toBeTruthy();
+    expect(onTab).toHaveBeenLastCalledWith(null);
 
     press("Next");
     expect(heading("Messages")).toBeTruthy();
@@ -73,6 +77,7 @@ describe("welcome tour", () => {
   it("closes straight away when skipped after the calendar rule", () => {
     const { onFinish } = open();
     press("Show me");
+    press("Next");
     press("Next");
     press("Next");
     press("I’ll add every booking");

@@ -27,7 +27,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     tab: "/app",
     title: "Home",
-    body: "Switch your assistant on or off, see today’s bookings, keep an eye on your credits, and text lots of clients at once.",
+    body: "Switch your assistant on when you’re not working, and notifications off if you don’t want them. See today’s bookings, keep an eye on your credits, and text lots of clients at once.",
+  },
+  {
+    tab: null,
+    title: "Just text your assistant",
+    body: "Text your Bookaah number from your own mobile, like texting a real assistant: “Move my 12pm to 3pm”, “I’m off Friday”, “Tell my Melbourne clients I’m there Thursday”. She does it and texts you back. Group texts wait for your YES and PIN.",
   },
   {
     tab: "/app/messages",

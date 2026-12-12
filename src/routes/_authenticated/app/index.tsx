@@ -7,9 +7,19 @@ import { BookingCard } from "@/components/app/booking-card";
 import { HomeScreenReminder, NotificationsNudge } from "@/components/app/install-guide";
 import { BookingSheet } from "@/components/app/booking-sheet";
 import { SafetyPanel } from "@/components/app/safety-panel";
-import { BottomSheet, Btn, Field, inputCls, PageTitle, Panel } from "@/components/app/ui";
+import {
+  BottomSheet,
+  Btn,
+  Field,
+  inputCls,
+  PageTitle,
+  Panel,
+  ToggleRow,
+} from "@/components/app/ui";
+import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  asJson,
   colourOf,
   useAccount,
   useBookings,
@@ -29,6 +39,7 @@ import {
   offChoices,
   switchTimeLabel,
 } from "@/lib/assistant";
+import { notificationsPaused, withNotifications } from "@/lib/app-types";
 import { bookingNeeds } from "@/lib/booking-rules";
 import { creditWarning } from "@/lib/credits";
 import { dayKey } from "@/lib/format";
@@ -141,6 +152,7 @@ function AssistantPanel({ profile, now }: { profile: Profile | undefined; now: D
           </Btn>
         ) : null}
       </div>
+      <NotificationsSwitch profile={profile} assistantOn={on} />
       <p className="text-[13px] leading-snug text-(--bk-muted)">
         Turning your assistant on or off never changes bookings or messages you’ve handled yourself.
       </p>
@@ -177,6 +189,49 @@ function AssistantPanel({ profile, now }: { profile: Profile | undefined; now: D
         <Btn onClick={usePicked}>Save</Btn>
       </BottomSheet>
     </Panel>
+  );
+}
+
+/**
+ * Notifications on or off for every phone (owner's request, 12 Dec 2026), beside the assistant's
+ * switch so she can turn both off when she stops working. Off means no pushes and no number on
+ * the app icon; bookings the assistant makes are still texted to her mobile.
+ */
+export function NotificationsSwitch({
+  profile,
+  assistantOn,
+}: {
+  profile: Profile;
+  assistantOn: boolean;
+}) {
+  const save = useSave();
+  const paused = notificationsPaused(profile.notifications);
+  const set = (on: boolean) =>
+    void save(
+      supabase
+        .from("profiles")
+        .update({
+          notifications: asJson(withNotifications(profile.notifications, { paused: !on })),
+        })
+        .eq("id", profile.id),
+      ["profile"],
+      on ? "Notifications on" : "Notifications off",
+    );
+  return (
+    <div className="rounded-2xl border border-(--bk-hairline) px-3">
+      <ToggleRow
+        label="Notifications"
+        hint={
+          paused
+            ? "Off: no notifications and no number on the Bookaah icon. Bookings your assistant makes still come to your mobile as a text."
+            : assistantOn
+              ? "Not working? Turn these off too. Bookings your assistant makes still come to your mobile as a text."
+              : "New client texts and alerts pop up on your phone, with a number on the Bookaah icon."
+        }
+      >
+        <Switch aria-label="Notifications" checked={!paused} onCheckedChange={(v) => set(v)} />
+      </ToggleRow>
+    </div>
   );
 }
 

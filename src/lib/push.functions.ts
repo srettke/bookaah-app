@@ -59,5 +59,7 @@ export const sendTestPush = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<PushResult> => {
     const db = await admin();
-    return pushToUser(db, context.userId, testNotification(await badgeFor(db, context.userId)));
+    return pushToUser(db, context.userId, testNotification(await badgeFor(db, context.userId)), {
+      evenIfPaused: true,
+    });
   });

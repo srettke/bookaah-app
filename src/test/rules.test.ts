@@ -371,3 +371,20 @@ describe("ratings from every provider", () => {
     expect(ratingSummary({ green: 1, orange: 0, red: 1, grey: 0 }).label).toBeNull();
   });
 });
+
+describe("notifications switched off altogether", () => {
+  it("reads and keeps the switch beside each kind of alert", async () => {
+    const { notificationsPaused, withNotifications, parseNotifications } =
+      await import("@/lib/app-types");
+    expect(notificationsPaused({})).toBe(false);
+    expect(notificationsPaused(null)).toBe(false);
+    const off = withNotifications({ new_text: false }, { paused: true });
+    expect(notificationsPaused(off)).toBe(true);
+    expect(parseNotifications(off).new_text).toBe(false);
+    // Changing one kind keeps the switch.
+    const changed = withNotifications(off, { credits: false });
+    expect(notificationsPaused(changed)).toBe(true);
+    expect(parseNotifications(changed).credits).toBe(false);
+    expect(notificationsPaused(withNotifications(changed, { paused: false }))).toBe(false);
+  });
+});

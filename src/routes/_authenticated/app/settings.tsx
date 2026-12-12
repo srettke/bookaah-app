@@ -26,7 +26,9 @@ import {
   MAX_CUSTOM_TEMPLATES,
   NOTIFICATION_FIELDS,
   parseCustomTemplates,
+  notificationsPaused,
   parseNotifications,
+  withNotifications,
   parseTemplates,
   TEMPLATE_FIELDS,
   type CustomTemplate,
@@ -216,8 +218,33 @@ function Flag({
 function Alerts({ profile }: { profile: Profile }) {
   const save = useSave();
   const values = parseNotifications(profile.notifications);
+  const paused = notificationsPaused(profile.notifications);
   return (
     <div className="flex flex-col">
+      <ToggleRow
+        label="Notifications"
+        hint={
+          paused
+            ? "Off for now: no notifications and no number on the Bookaah icon. Bookings your assistant makes still come to your mobile as a text."
+            : "Switch off to stop all notifications, e.g. while you’re not working. Bookings your assistant makes still come to your mobile as a text."
+        }
+      >
+        <Switch
+          aria-label="Notifications"
+          checked={!paused}
+          onCheckedChange={(v) =>
+            void save(
+              supabase
+                .from("profiles")
+                .update({
+                  notifications: asJson(withNotifications(profile.notifications, { paused: !v })),
+                })
+                .eq("id", profile.id),
+              ["profile"],
+            )
+          }
+        />
+      </ToggleRow>
       <span className="text-[16px] font-extrabold text-(--bk-plum)">Tell me about</span>
       {NOTIFICATION_FIELDS.map((f) => (
         <ToggleRow key={f.key} label={f.label}>
@@ -228,7 +255,9 @@ function Alerts({ profile }: { profile: Profile }) {
               void save(
                 supabase
                   .from("profiles")
-                  .update({ notifications: asJson({ ...values, [f.key]: v }) })
+                  .update({
+                    notifications: asJson(withNotifications(profile.notifications, { [f.key]: v })),
+                  })
                   .eq("id", profile.id),
                 ["profile"],
               )

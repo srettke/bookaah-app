@@ -135,6 +135,27 @@ export const NOTIFICATION_FIELDS = [
 ] as const;
 export type NotificationKey = (typeof NOTIFICATION_FIELDS)[number]["key"];
 /** Every notification is on until switched off. */
+/**
+ * Notifications switched off altogether (owner's request, 12 Dec 2026), e.g. while her assistant
+ * works and she isn't: no pushes and no number on the app icon. Texts to her mobile still go.
+ * Kept as `paused` in the same `notifications` JSON.
+ */
+export function notificationsPaused(v: unknown): boolean {
+  return !!v && typeof v === "object" && (v as Record<string, unknown>)["paused"] === true;
+}
+
+/** The `notifications` JSON with some settings changed, keeping everything else in it. */
+export function withNotifications(
+  v: unknown,
+  patch: Partial<Record<NotificationKey | "paused", boolean>>,
+): Record<string, boolean> {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const kept = Object.fromEntries(
+    Object.entries(o).filter((e): e is [string, boolean] => typeof e[1] === "boolean"),
+  );
+  return { ...kept, ...parseNotifications(v), ...patch };
+}
+
 export function parseNotifications(v: unknown): Record<NotificationKey, boolean> {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
   const out = {} as Record<NotificationKey, boolean>;

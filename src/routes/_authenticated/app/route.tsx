@@ -28,6 +28,7 @@ import {
   markHomeScreenLater,
   shouldOpenInstallGuide,
 } from "@/lib/install";
+import { notificationsPaused } from "@/lib/app-types";
 import { pushSupport, SERVICE_WORKER_URL, showBadge } from "@/lib/push-support";
 import type { TourTab } from "@/lib/tour";
 import { sendWelcome } from "@/lib/welcome.functions";
@@ -80,10 +81,13 @@ function AppShell() {
   const { data: unread } = useUnreadTexts();
   const unreadTexts = unread ? [...unread.values()].reduce((a, b) => a + b, 0) : 0;
 
-  // The red number on the app icon follows what's waiting in the app.
+  // The red number on the app icon follows what's waiting in the app, unless she has
+  // notifications switched off.
+  const paused = notificationsPaused(profile?.notifications);
   useEffect(() => {
-    if (typeof badge === "number") showBadge(badge);
-  }, [badge]);
+    if (paused) showBadge(0);
+    else if (typeof badge === "number") showBadge(badge);
+  }, [badge, paused]);
 
   // The AI talks about times in her local time, so her time zone is kept from this phone.
   const profileId = profile?.id;
