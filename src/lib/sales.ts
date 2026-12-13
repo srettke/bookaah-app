@@ -13,8 +13,8 @@ import { normaliseAuMobile } from "./phone";
 export const SALES_NUMBER = "+61420166231";
 /** Who can open the Sales area: the owner, by the mobile he signs in with. */
 export const SALES_ADMIN_MOBILES = ["+61417969021"];
-/** First messages go out one a minute (60 an hour), so carriers don't treat them as spam. */
-export const SALES_PER_MINUTE = 1;
+/** First messages all go out in the next minute's run (owner's decision, 13 Dec 2026), up to this many. */
+export const SALES_PER_MINUTE = 200;
 /** The AI waits this long after a reply, so a few quick texts get one answer. */
 export const SALES_REPLY_WAIT_MS = 45_000;
 

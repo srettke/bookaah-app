@@ -94,7 +94,7 @@ export const importSalesLeads = createServerFn({ method: "POST" })
     return { added: added?.length ?? 0 };
   });
 
-/** Queues the first message for leads that haven't been texted; they go out one a minute. */
+/** Queues the first message for leads that haven't been texted; they all go out in the next minute. */
 export const queueFirstMessages = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>

@@ -155,7 +155,7 @@ function SalesArea({ number }: { number: string }) {
         queued += (await queue({ data: { leadIds: ids.slice(i, i + 500), template, trial } }))
           .queued;
       }
-      toast.success(`${queued} queued. They go out one a minute.`);
+      toast.success(`${queued} queued. They go out within a minute.`);
       setFilter("texted");
       await refresh();
     } catch (e) {
@@ -291,7 +291,7 @@ function SalesArea({ number }: { number: string }) {
         {waiting > 0 ? (
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
             <p className="text-[15px] font-bold text-(--bk-plum)">
-              Sending one a minute: {waiting} waiting.
+              Sending now: {waiting} waiting.
             </p>
             <Btn
               size="sm"
