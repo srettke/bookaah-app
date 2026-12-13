@@ -138,7 +138,7 @@ function Setup() {
   }
 
   return (
-    <main className="min-h-dvh bg-(--bk-tint) px-5 py-6 font-nunito text-(--bk-ink)">
+    <main className="min-h-dvh bg-(--bk-tint) px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] font-nunito text-(--bk-ink)">
       <div className="mx-auto flex w-full max-w-xl flex-col gap-5">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
           <img src={bookaahLogo} alt="Bookaah" className="h-9 w-40 object-contain object-left" />

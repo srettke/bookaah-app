@@ -41,7 +41,7 @@ function AuthPage() {
   }, [navigate]);
 
   return (
-    <main className="min-h-dvh bg-(--bk-tint) px-5 py-8 font-nunito text-(--bk-ink)">
+    <main className="min-h-dvh bg-(--bk-tint) px-5 pt-[calc(2rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))] font-nunito text-(--bk-ink)">
       <div className="mx-auto flex w-full max-w-md flex-col gap-6">
         <Link to="/" aria-label="Bookaah home" className="self-center">
           <img src={bookaahLogo} alt="Bookaah" className="h-10 w-44 object-contain" />

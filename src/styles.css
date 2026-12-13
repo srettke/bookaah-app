@@ -158,42 +158,42 @@
 
 /* Bookaah brand palette */
 :root {
-  --bk-plum: oklch(0.3220 0.1495 314.65);
+  --bk-plum: oklch(0.322 0.1495 314.65);
   --bk-pink: oklch(0.5763 0.2396 351.07);
-  --bk-white: oklch(1.0000 0 0);
+  --bk-white: oklch(1 0 0);
   --bk-text: oklch(0.3768 0.0494 311.05);
-  --bk-card-border: oklch(0.9280 0.0239 325.77);
-  --bk-pink-soft: oklch(0.9490 0.0285 343.57);
+  --bk-card-border: oklch(0.928 0.0239 325.77);
+  --bk-pink-soft: oklch(0.949 0.0285 343.57);
   --bk-lilac: oklch(0.9582 0.0157 319.45);
   --bk-muted: oklch(0.5157 0.0277 304.09);
   --bk-hairline: oklch(0.9492 0.0158 319.45);
   --bk-green: oklch(0.6271 0.1699 149.21);
-  --bk-tint: oklch(0.9770 0.0099 335.47);
+  --bk-tint: oklch(0.977 0.0099 335.47);
   --bk-on-plum: oklch(0.9322 0.0283 318.69);
   --bk-pink-deep: oklch(0.4975 0.2063 351.76);
   --bk-ink: oklch(0.2236 0.0908 313.93);
   --bk-rose: oklch(0.7752 0.1362 9.34);
   --bk-pink-bright: oklch(0.7152 0.2166 349.09);
-  --bk-border: oklch(0.9316 0.0220 318.96);
+  --bk-border: oklch(0.9316 0.022 318.96);
   --bk-on-ink: oklch(0.8971 0.0411 318.38);
   --bk-red: oklch(0.5771 0.2152 27.33);
   --bk-green-deep: oklch(0.3925 0.0896 152.54);
   --bk-red-deep: oklch(0.5054 0.1905 27.52);
   --bk-muted-soft: oklch(0.6682 0.0299 309.05);
-  --bk-device: oklch(0.1900 0.0218 311.50);
+  --bk-device: oklch(0.19 0.0218 311.5);
   --bk-red-soft: oklch(0.9705 0.0129 17.38);
   --bk-red-border: oklch(0.8845 0.0593 18.33);
   --bk-field: oklch(0.9836 0.0078 319.45);
   --bk-grey-soft: oklch(0.9616 0.0062 317.75);
-  --bk-green-soft: oklch(0.9690 0.0148 158.25);
-  --bk-border-strong: oklch(0.8919 0.0280 316.72);
+  --bk-green-soft: oklch(0.969 0.0148 158.25);
+  --bk-border-strong: oklch(0.8919 0.028 316.72);
   --bk-orange: oklch(0.6658 0.1574 58.32);
   --bk-green-border: oklch(0.8844 0.0581 155.85);
-  --bk-orange-deep: oklch(0.4732 0.1247 46.20);
+  --bk-orange-deep: oklch(0.4732 0.1247 46.2);
   --bk-grey: oklch(0.6218 0.0265 304.25);
-  --bk-blue: oklch(0.5900 0.1500 245.00);
-  --bk-blue-soft: oklch(0.9700 0.0180 240.00);
-  --bk-blue-border: oklch(0.8000 0.0850 240.00);
+  --bk-blue: oklch(0.59 0.15 245);
+  --bk-blue-soft: oklch(0.97 0.018 240);
+  --bk-blue-border: oklch(0.8 0.085 240);
 }
 
 html {
@@ -218,4 +218,11 @@ html {
 }
 .bookaah details[open] .plus {
   transform: rotate(45deg);
+}
+
+/* The page reaches the screen's edges (viewport-fit=cover, for the Home Screen app), so the
+   website keeps clear of a phone's notch when turned sideways. */
+.bookaah {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }

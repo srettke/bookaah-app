@@ -175,7 +175,7 @@ export function BottomSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="mx-auto max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl border-(--bk-border) bg-(--bk-white) p-5 font-nunito"
+        className="mx-auto max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl border-(--bk-border) bg-(--bk-white) p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] font-nunito"
       >
         <SheetHeader className="p-0 text-left">
           <SheetTitle className="text-[24px] font-black text-(--bk-plum)">{title}</SheetTitle>

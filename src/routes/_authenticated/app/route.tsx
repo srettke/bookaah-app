@@ -38,10 +38,16 @@ import { sendWelcome } from "@/lib/welcome.functions";
 import { phoneTimeZone } from "@/lib/zoned-time";
 import { cn } from "@/lib/utils";
 
+// Setup is finished once, so after the first check for a user it isn't asked again on every
+// screen change.
+let setupDoneFor: string | null = null;
+
 export const Route = createFileRoute("/_authenticated/app")({
-  beforeLoad: async () => {
+  beforeLoad: async ({ context }) => {
+    if (setupDoneFor === context.userId) return;
     const { data } = await supabase.from("profiles").select("setup_done_at").maybeSingle();
     if (!data?.setup_done_at) throw redirect({ to: "/setup" });
+    setupDoneFor = context.userId;
   },
   head: () => ({ meta: [{ title: "Bookaah" }] }),
   component: AppShell,
@@ -177,7 +183,7 @@ function AppShell() {
     <InstallContext.Provider value={install}>
       <TourContext.Provider value={startTour}>
         <div className="min-h-dvh bg-(--bk-tint) font-nunito text-(--bk-ink)">
-          <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-28">
+          <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(7rem+env(safe-area-inset-bottom))]">
             {inPhoneBrowser ? <HomeScreenBanner done={homeDone} onShow={openGuide} /> : null}
             <Outlet />
           </main>

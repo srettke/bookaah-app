@@ -159,6 +159,12 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   without the texts or conversations mixing with any provider's.
 - Phone numbers are stored as `+614XXXXXXXX`; money as integer cents. Why: one format for matching
   numbers across providers and no rounding errors.
+- Speed and the iPhone's edges (owner's report, 13 Dec 2026): the `_authenticated` guard reads the
+  session on the phone (`getSession`), and `/app` checks setup once per user, because both run before
+  every screen change and a round trip to Sydney each time made tabs slow. Queries are fresh for 20
+  seconds by default (`src/router.tsx`) and routes preload on touch. The viewport is
+  `viewport-fit=cover`, so anything pinned to the top or bottom of the app adds
+  `env(safe-area-inset-*)`. Why: without it the iPhone's home bar sat over the tab bar.
 - The installable app is `public/manifest.webmanifest` plus `public/sw.js`, a service worker that
   only shows push notifications, sets the number on the app icon and opens the tapped screen. It
   caches nothing. Why: offline was not asked for, and notifications need a service worker.
