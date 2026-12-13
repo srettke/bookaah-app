@@ -304,7 +304,13 @@ export const salesReport = createServerFn({ method: "POST" })
         .from("accounts")
         .select("user_id, signup_paid_at, bookaah_number, number_status, credits")
         .limit(5000),
-      db.from("sales_leads").select("user_id, code").not("user_id", "is", null).limit(5000),
+      // Leads made automatically for texts to registered people don't count as "from our texts".
+      db
+        .from("sales_leads")
+        .select("user_id, code")
+        .not("user_id", "is", null)
+        .not("source", "in", '("Registered on Bookaah","Bookaah customer")')
+        .limit(5000),
     ]);
     return (profiles ?? []).map((p) => {
       const a = accounts?.find((x) => x.user_id === p.id);
