@@ -1,9 +1,8 @@
 /**
  * Texts to people who registered on Bookaah but haven't paid for their number (owner's request,
- * 13 Dec 2026): 2 hours, 24 hours and 3 days after they registered, from the sales number, never
- * overnight in her time zone. (Since 13 Dec 2026 the nudges go on time, day or night, owner's
- * decision; quietHours is still used by the customer texts.) She's registered, so they carry no STOP line (owner's decision,
- * 13 Dec 2026), but a STOP reply is still honoured. Pure, so the timing and wording are tested; sending is
+ * 13 Dec 2026): 2 hours, 24 hours and 3 days after they registered, from the sales number, on time
+ * day or night (owner's decision; quietHours is used by the customer texts). She's registered, so
+ * they carry no STOP line (owner's decision), but a STOP reply is still honoured. Pure, so the timing and wording are tested; sending is
  * signup-nudges.server.ts.
  */
 import { videoLink } from "./sales";
