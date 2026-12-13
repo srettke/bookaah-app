@@ -97,7 +97,7 @@ export function confirmNoticeText(
       return `${who} has confirmed ${when}.`;
     // An incall with no Arrival template: she has to tell them how to find her (owner's request).
     case "no_directions":
-      return `${who} has confirmed ${when} but hasn't been sent directions yet. Text them how to find you, or add an Arrival template in Bookaah (Settings › Templates) so it goes automatically.`;
+      return `${who} has confirmed ${when} but hasn't been sent directions yet. Text them how to find you, or add an Arrival template in Bookaah (Settings › Message templates) so it goes automatically.`;
     case "cant":
       return `${who} replied about ${when} and may not be coming.${said} Check Messages in Bookaah.`;
     case "unconfirmed":

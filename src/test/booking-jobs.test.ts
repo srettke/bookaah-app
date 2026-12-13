@@ -74,7 +74,7 @@ describe("booking texts on the clock", () => {
 
   it("tells her a confirmed incall has no directions yet", () => {
     expect(confirmNoticeText("no_directions", "Tom", "1pm today")).toBe(
-      "Tom has confirmed 1pm today but hasn't been sent directions yet. Text them how to find you, or add an Arrival template in Bookaah (Settings › Templates) so it goes automatically.",
+      "Tom has confirmed 1pm today but hasn't been sent directions yet. Text them how to find you, or add an Arrival template in Bookaah (Settings › Message templates) so it goes automatically.",
     );
   });
 });
