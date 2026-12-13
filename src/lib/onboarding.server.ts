@@ -10,8 +10,6 @@ import { parseHours, parseTemplates } from "./app-types";
 import { numberReadyText, onboardDue, PAID_TEXT, type OnboardFacts } from "./onboarding";
 import { referralPaidText } from "./referrals";
 import { sendSalesText } from "./sales.server";
-import { quietHours } from "./signup-nudges";
-import { providerTimeZone } from "./zoned-time";
 
 type Admin = SupabaseClient<Database>;
 
@@ -134,12 +132,12 @@ async function onboardOne(admin: Admin, a: AccountRow, now: Date) {
   const { data: p } = await admin
     .from("profiles")
     .select(
-      "primary_mobile, ai_on, welcome_sent_at, last_seen_at, time_zone, home_state, templates, payid, assistant_pin_hash, weekly_hours",
+      "primary_mobile, ai_on, welcome_sent_at, last_seen_at, templates, payid, assistant_pin_hash, weekly_hours",
     )
     .eq("id", userId)
     .maybeSingle();
   if (!p?.primary_mobile) return;
-  if (quietHours(now, providerTimeZone(p.time_zone, p.home_state))) return;
+  // They go on time, day or night (owner's decision, 13 Dec 2026).
 
   const numberAt = p.welcome_sent_at ? new Date(p.welcome_sent_at) : null;
   const weekEnd = numberAt ? new Date(numberAt.getTime() + 7 * DAY).toISOString() : null;

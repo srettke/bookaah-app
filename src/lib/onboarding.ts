@@ -4,7 +4,7 @@
  * Bookaah to her Home Screen, her first booking, tips on day 3 for what she hasn't done yet, her
  * first week's results, an invite-a-friend link, "we miss you" after her credits run out, and a
  * nudge after 3 days without opening Bookaah. They come from the sales number, paid by Bookaah,
- * never overnight in her time zone, at most one a day (her first booking aside). She's a
+ * at any hour (owner's decision), at most one a day (her first booking aside). She's a
  * registered customer, so they carry no STOP line (owner's decision), but anyone who has replied
  * STOP to that number is never texted. Pure, so every rule and word is tested; sending is
  * onboarding.server.ts.

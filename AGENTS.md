@@ -187,7 +187,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   nudge after 3 days without opening Bookaah (`profiles.last_seen_at`). Rules and words are pure in
   `src/lib/onboarding.ts` (tests: `onboarding.test.ts`); each is claimed once in
   `accounts.onboard_sent` (`claim_onboard`). From the sales number, paid by Bookaah, in her Sales
-  conversation, never 9pm–9am her time, at most one a day (the first booking aside), and no STOP line,
+  conversation, at any hour (owner's decision), at most one a day (the first booking aside), and no STOP line,
   as she's registered (owner's decision; the unpaid nudges likewise), though a STOP reply is honoured.
 - Numbers that didn't come through (owner's request, 13 Dec 2026): Sales shows "Paid, waiting for a
   number" (`customersWaiting`) with an Issue number button per customer (`issueNumberFor`), which
