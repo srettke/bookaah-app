@@ -11,5 +11,8 @@
   "keep_vars": true,
   // Every minute: the AI answers the client texts that are due (src/nitro/every-minute.ts).
   "triggers": { "crons": ["* * * * *"] },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Emails to the owner about sign-ups and payments (src/lib/owner-email.server.ts), through
+  // Cloudflare Email Service. This binding can only send to info@bookaah.com.
+  "send_email": [{ "name": "OWNER_EMAIL", "destination_address": "info@bookaah.com" }],
 }

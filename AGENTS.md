@@ -157,6 +157,14 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   upset or unsure, closes politely when they're not interested, and never texts after STOP. Pure parts
   in `src/lib/sales.ts` (tests: `sales.test.ts`). Why: the owner can work a long consented list
   without the texts or conversations mixing with any provider's.
+- Emails to the owner (owner's request, 13 Dec 2026): info@bookaah.com gets one email when someone
+  new puts their mobile in (the Send SMS hook, `isNewSignup`: number not yet confirmed and
+  `app_metadata.signup_emailed` not set, which `markSignupEmailed` then sets) and one when a sign-up
+  is paid (`emailOwnerPaid`, after `apply_payment` answers `signup`). Wording is pure in
+  `src/lib/owner-email.ts` (tests: `owner-email.test.ts`); sending is the Worker's `OWNER_EMAIL`
+  binding (Cloudflare Email Service, `wrangler.jsonc`), from notifications@bookaah.com. Needs
+  bookaah.com onboarded in Email Sending and, on Workers Free, info@bookaah.com as a verified
+  destination address. A failed email is logged and never holds up the code or the payment.
 - Phone numbers are stored as `+614XXXXXXXX`; money as integer cents. Why: one format for matching
   numbers across providers and no rounding errors.
 - Speed and the iPhone's edges (owner's report, 13 Dec 2026): the `_authenticated` guard reads the

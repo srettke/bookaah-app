@@ -11,6 +11,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { HER_FIELDS, alertHer } from "./booking-jobs.server";
 import { welcomeFor } from "./me.server";
 import { orderNumberFor } from "./number.server";
+import { emailOwnerPaid } from "./owner-email.server";
 import {
   autoChargeParams,
   autoTopupDue,
@@ -195,7 +196,8 @@ async function applyPaid(admin: Admin, paymentId: string, userId: string, intent
     console.error("Payment not applied", error.message);
     return;
   }
-  if (kind === "signup" && !ISSUE_NUMBERS) {
+  if (kind !== "signup") return;
+  if (!ISSUE_NUMBERS) {
     // Test prices: no number is bought; the first week's credits start now instead.
     await admin
       .from("accounts")
@@ -205,9 +207,7 @@ async function applyPaid(admin: Admin, paymentId: string, userId: string, intent
       })
       .eq("user_id", userId)
       .is("bookaah_number", null);
-    return;
-  }
-  if (kind === "signup") {
+  } else {
     const result = await orderNumberFor(userId);
     if (result.status === "active") {
       try {
@@ -217,6 +217,8 @@ async function applyPaid(admin: Admin, paymentId: string, userId: string, intent
       }
     }
   }
+  // apply_payment answers "signup" only the first time, so the owner hears once per payment.
+  await emailOwnerPaid(admin, paymentId, userId);
 }
 
 export type SettleResult = { status: "paid" | "waiting" | "failed"; kind: PaymentKind | null };

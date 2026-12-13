@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { MOBILE_MESSAGE_API, mobileMessageAuth } from "@/lib/mobile-message.server";
 import { sendOutcome } from "@/lib/sending";
+import { isNewSignup, signupEmail } from "@/lib/owner-email";
+import { emailOwner, markSignupEmailed } from "@/lib/owner-email.server";
 import { hookSignatureOk, otpSender, otpText, readSmsHook } from "@/lib/sms-hook";
 
 function failed(status: number, message: string) {
@@ -87,6 +89,21 @@ export const Route = createFileRoute("/api/public/supabase/send-sms")({
         if (!outcome.ok) {
           console.error(`Sign-in code not sent (${outcome.code})`);
           return failed(502, "The code couldn't be texted.");
+        }
+
+        // Someone new has put their mobile in: the owner gets one email about them. Capped at 2
+        // seconds, so Supabase never waits long for the code.
+        const fresh = isNewSignup(payload);
+        if (fresh) {
+          const tell = async () => {
+            if (!(await emailOwner(signupEmail(sms.phone, new Date())))) return;
+            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+            await markSignupEmailed(supabaseAdmin, fresh.userId);
+          };
+          await Promise.race([
+            tell().catch((e) => console.error("Sign-up email failed", e)),
+            new Promise((done) => setTimeout(done, 2000)),
+          ]);
         }
         return Response.json({});
       },
