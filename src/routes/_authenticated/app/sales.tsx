@@ -35,6 +35,7 @@ import {
   salesThread,
   sendSalesReply,
   setSalesAi,
+  testOwnerEmail,
   unqueueFirstMessages,
   type SalesLead,
 } from "@/lib/sales.functions";
@@ -81,6 +82,7 @@ function SalesArea({ number }: { number: string }) {
   const importLeads = useServerFn(importSalesLeads);
   const queue = useServerFn(queueFirstMessages);
   const unqueue = useServerFn(unqueueFirstMessages);
+  const testEmail = useServerFn(testOwnerEmail);
   const { data: leads } = useQuery({
     queryKey: ["sales-leads"],
     queryFn: () => list(),
@@ -173,6 +175,24 @@ function SalesArea({ number }: { number: string }) {
         Only you can see this. Texts come from {formatPhone(number)} and are paid from your Mobile
         Message balance. Only add people who agreed to hear from you.
       </p>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            const { sent } = await testEmail();
+            if (sent) toast.success("Test email sent to info@bookaah.com.");
+            else toast.error("The test email didn’t send.");
+          } catch {
+            toast.error("The test email didn’t send.");
+          }
+          setBusy(false);
+        }}
+        className="h-11 self-start rounded-full border border-(--bk-border-strong) bg-(--bk-white) px-4 text-[15px] font-extrabold text-(--bk-plum)"
+      >
+        Send a test sign-up email
+      </button>
 
       <div className="flex flex-wrap gap-2">
         {FILTERS.map((f) => (

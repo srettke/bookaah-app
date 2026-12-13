@@ -188,3 +188,16 @@ export const deleteSalesLead = createServerFn({ method: "POST" })
     const { error } = await db.from("sales_leads").delete().eq("id", data.leadId);
     return { ok: !error };
   });
+
+/** Sends a test email to info@bookaah.com, to check the sign-up and payment emails can go. */
+export const testOwnerEmail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ sent: boolean }> => {
+    await ownerOnly(context.userId);
+    const { emailOwner } = await import("./owner-email.server");
+    const sent = await emailOwner({
+      subject: "Test: Bookaah sign-up emails are working",
+      text: "This is a test from the Sales area. From now on you'll get an email here when someone new puts their mobile into Bookaah, and another when they pay the sign-up.",
+    });
+    return { sent };
+  });
