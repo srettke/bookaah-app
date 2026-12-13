@@ -26,6 +26,11 @@ const APP_LINK = "bookaah.com/app";
 /** Straight after she pays the sign-up, before her number may be ready (owner's request). */
 export const PAID_TEXT = `Bookaah: payment received, thank you! Your number is on its way. Here's how to get it and start taking bookings: ${START_LINK}`;
 
+/** When her number comes through (owner's request, 13 Dec 2026). */
+export function numberReadyText(number: string): string {
+  return `Bookaah: good news, your Bookaah number is ready: ${formatPhone(number)}. Put it on your ads and switch your assistant on. Step by step: ${START_LINK}`;
+}
+
 export type OnboardFacts = {
   now: Date;
   /** When her number was ready (her welcome text went). */

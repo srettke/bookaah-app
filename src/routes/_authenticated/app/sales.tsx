@@ -37,6 +37,8 @@ import {
   salesThread,
   sendSalesReply,
   setSalesAi,
+  customersWaiting,
+  issueNumberFor,
   testOwnerEmail,
   textMeTrialMessages,
   unqueueFirstMessages,
@@ -181,6 +183,7 @@ function SalesArea({ number }: { number: string }) {
         Only you can see this. Texts come from {formatPhone(number)} and are paid from your Mobile
         Message balance. Only add people who agreed to hear from you.
       </p>
+      <WaitingForNumber />
       <button
         type="button"
         disabled={busy}
@@ -533,5 +536,54 @@ function LeadSheet({
         Take off the list
       </Btn>
     </BottomSheet>
+  );
+}
+
+/** Paid sign-ups without a number yet, each with a button to order it (owner's request). */
+function WaitingForNumber() {
+  const list = useServerFn(customersWaiting);
+  const issue = useServerFn(issueNumberFor);
+  const qc = useQueryClient();
+  const { data } = useQuery({ queryKey: ["sales-waiting"], queryFn: () => list() });
+  const [busy, setBusy] = useState<string | null>(null);
+  if (!data?.length) return null;
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl border border-(--bk-border-strong) bg-(--bk-white) p-3">
+      <p className="text-[16px] font-extrabold text-(--bk-plum)">Paid, waiting for a number</p>
+      {data.map((c) => (
+        <div key={c.userId} className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-bold text-(--bk-text)">
+              {c.name || "No name"} · {formatPhone(c.mobile)}
+            </p>
+            <p className="text-[13px] text-(--bk-muted)">
+              {c.status === "failed" ? `Failed: ${c.error ?? "unknown"}` : c.status}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={async () => {
+              setBusy(c.userId);
+              try {
+                const r = await issue({ data: { userId: c.userId } });
+                if (r.status === "active" && r.number) {
+                  toast.success(`Number issued: ${formatPhone(r.number)}. She's been texted.`);
+                } else {
+                  toast.error(`Not issued yet (${r.status}). Check the reason and try again.`);
+                }
+              } catch {
+                toast.error("Couldn’t order the number.");
+              }
+              setBusy(null);
+              void qc.invalidateQueries({ queryKey: ["sales-waiting"] });
+            }}
+            className="h-10 shrink-0 rounded-full bg-(--bk-pink) px-4 text-[14px] font-extrabold text-(--bk-white)"
+          >
+            {busy === c.userId ? "Ordering…" : "Issue number"}
+          </button>
+        </div>
+      ))}
+    </div>
   );
 }

@@ -7,7 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database, Json } from "@/integrations/supabase/types";
 import { parseHours, parseTemplates } from "./app-types";
-import { onboardDue, PAID_TEXT, type OnboardFacts } from "./onboarding";
+import { numberReadyText, onboardDue, PAID_TEXT, type OnboardFacts } from "./onboarding";
 import { referralPaidText } from "./referrals";
 import { sendSalesText } from "./sales.server";
 import { quietHours } from "./signup-nudges";
@@ -59,6 +59,18 @@ export async function textPaidWelcome(admin: Admin, userId: string): Promise<voi
   // "paid" doesn't count towards the one-a-day spacing.
   if (sent["paid"] || !(await claim(admin, userId, "paid", false))) return;
   await sendSalesText(admin, lead, PAID_TEXT, "ai");
+}
+
+/** Tells her, from the sales number, that her Bookaah number is ready. Once. */
+export async function textNumberReady(admin: Admin, userId: string): Promise<void> {
+  const [{ data: account }, { data: profile }] = await Promise.all([
+    admin.from("accounts").select("bookaah_number").eq("user_id", userId).maybeSingle(),
+    admin.from("profiles").select("primary_mobile").eq("id", userId).maybeSingle(),
+  ]);
+  if (!account?.bookaah_number || !profile?.primary_mobile) return;
+  const lead = await leadFor(admin, userId, profile.primary_mobile);
+  if (!lead || !(await claim(admin, userId, "number_ready", false))) return;
+  await sendSalesText(admin, lead, numberReadyText(account.bookaah_number), "ai");
 }
 
 /** Tells someone that a friend they invited has paid, and their free messages are in. */

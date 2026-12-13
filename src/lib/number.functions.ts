@@ -33,6 +33,8 @@ export const activateNumber = createServerFn({ method: "POST" })
       try {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         await welcomeFor(supabaseAdmin, context.userId);
+        const { textNumberReady } = await import("./onboarding.server");
+        await textNumberReady(supabaseAdmin, context.userId);
       } catch (e) {
         console.error("Welcome text not sent", e instanceof Error ? e.message : e);
       }

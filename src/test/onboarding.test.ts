@@ -10,6 +10,7 @@ import {
   inviteText,
   missText,
   missingTips,
+  numberReadyText,
   onboardDue,
   PAID_TEXT,
   tipsText,
@@ -144,11 +145,20 @@ describe("texts to new customers", () => {
       missText(7),
       AWAY_TEXT,
       referralPaidText(),
+      numberReadyText("+61466643405"),
     ]) {
       expect(text).toMatch(/^Bookaah: /);
       expect(text).not.toMatch(/STOP|Sam/);
       expect(creditsFor(text)).toBeLessThanOrEqual(2);
     }
+  });
+});
+
+describe("number ready", () => {
+  it("tells her the number in the usual format", () => {
+    expect(numberReadyText("+61420166231")).toBe(
+      "Bookaah: good news, your Bookaah number is ready: 0420 166 231. Put it on your ads and switch your assistant on. Step by step: bookaah.com/start",
+    );
   });
 });
 

@@ -12,7 +12,7 @@ import { HER_FIELDS, alertHer } from "./booking-jobs.server";
 import { welcomeFor } from "./me.server";
 import { orderNumberFor } from "./number.server";
 import { emailOwnerPaid } from "./owner-email.server";
-import { textPaidWelcome, textReferrer } from "./onboarding.server";
+import { textNumberReady, textPaidWelcome, textReferrer } from "./onboarding.server";
 import {
   autoChargeParams,
   autoTopupDue,
@@ -218,16 +218,24 @@ async function applyPaid(admin: Admin, paymentId: string, userId: string, intent
   }
   if (ISSUE_NUMBERS) {
     const result = await orderNumberFor(userId);
-    if (result.status === "active") {
-      try {
-        await welcomeFor(admin, userId);
-      } catch (e) {
-        console.error("Welcome text not sent", e instanceof Error ? e.message : e);
-      }
-    }
+    if (result.status === "active") await numberIssued(admin, userId);
   }
   // apply_payment answers "signup" only the first time, so the owner hears once per payment.
   await emailOwnerPaid(admin, paymentId, userId);
+}
+
+/** Her number came through: her assistant says hello from it, and Bookaah tells her it's ready. */
+export async function numberIssued(admin: Admin, userId: string): Promise<void> {
+  try {
+    await welcomeFor(admin, userId);
+  } catch (e) {
+    console.error("Welcome text not sent", e instanceof Error ? e.message : e);
+  }
+  try {
+    await textNumberReady(admin, userId);
+  } catch (e) {
+    console.error("Number ready text not sent", e instanceof Error ? e.message : e);
+  }
 }
 
 export type SettleResult = { status: "paid" | "waiting" | "failed"; kind: PaymentKind | null };

@@ -209,6 +209,73 @@ export const deleteSalesLead = createServerFn({ method: "POST" })
     return { ok: !error };
   });
 
+export type WaitingCustomer = {
+  userId: string;
+  name: string;
+  mobile: string;
+  paidAt: string;
+  status: string;
+  error: string | null;
+};
+
+/** Paid sign-ups still without a Bookaah number, with why (the owner's view). */
+export const customersWaiting = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<WaitingCustomer[]> => {
+    const db = await ownerOnly(context.userId);
+    const { data: accounts } = await db
+      .from("accounts")
+      .select("user_id, signup_paid_at, number_status, number_error")
+      .not("signup_paid_at", "is", null)
+      .is("bookaah_number", null)
+      .order("signup_paid_at");
+    if (!accounts?.length) return [];
+    const { data: profiles } = await db
+      .from("profiles")
+      .select("id, working_name, primary_mobile")
+      .in(
+        "id",
+        accounts.map((a) => a.user_id),
+      );
+    return accounts.map((a) => {
+      const p = profiles?.find((x) => x.id === a.user_id);
+      return {
+        userId: a.user_id,
+        name: p?.working_name ?? "",
+        mobile: p?.primary_mobile ?? "",
+        paidAt: a.signup_paid_at ?? "",
+        status: a.number_status,
+        error: a.number_error,
+      };
+    });
+  });
+
+/**
+ * The owner orders a paid customer's number by hand (one tap, for one customer): the same order
+ * as after payment (claimed first, so never twice), then the welcome text from her number and the
+ * "your number is ready" text from the sales number.
+ */
+export const issueNumberFor = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ userId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }): Promise<{ status: string; number: string | null }> => {
+    const db = await ownerOnly(context.userId);
+    const { data: account } = await db
+      .from("accounts")
+      .select("signup_paid_at, bookaah_number")
+      .eq("user_id", data.userId)
+      .maybeSingle();
+    if (!account?.signup_paid_at) return { status: "unpaid", number: null };
+    if (account.bookaah_number) return { status: "active", number: account.bookaah_number };
+    const { orderNumberFor } = await import("./number.server");
+    const result = await orderNumberFor(data.userId);
+    if (result.status === "active") {
+      const { numberIssued } = await import("./payments.server");
+      await numberIssued(db, data.userId);
+    }
+    return result;
+  });
+
 /** Sends a test email to info@bookaah.com, to check the sign-up and payment emails can go. */
 export const testOwnerEmail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
