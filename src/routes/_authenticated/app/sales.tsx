@@ -322,11 +322,13 @@ function SalesArea({ number }: { number: string }) {
       {trial.some((t) => t.people > 0) ? (
         <Panel className="flex flex-col gap-3">
           <h2 className="text-[19px] font-black text-(--bk-plum)">Trial results</h2>
-          <div className="grid grid-cols-[minmax(0,1fr)_repeat(4,auto)] gap-x-3 gap-y-2 text-[14px]">
+          <div className="grid grid-cols-[minmax(0,1fr)_repeat(6,auto)] gap-x-2.5 gap-y-2 text-[13px]">
             <span className="font-extrabold text-(--bk-muted)">Message</span>
-            <span className="font-extrabold text-(--bk-muted)">Texted</span>
+            <span className="font-extrabold text-(--bk-muted)">Sent</span>
+            <span className="font-extrabold text-(--bk-muted)">Tapped</span>
             <span className="font-extrabold text-(--bk-muted)">Replied</span>
-            <span className="font-extrabold text-(--bk-muted)">Signed up</span>
+            <span className="font-extrabold text-(--bk-muted)">Joined</span>
+            <span className="font-extrabold text-(--bk-muted)">Paid</span>
             <span className="font-extrabold text-(--bk-muted)">STOP</span>
             {trial.map((t) => (
               <Fragment key={t.key}>
@@ -334,10 +336,10 @@ function SalesArea({ number }: { number: string }) {
                 <span className="text-right">
                   {t.texted}/{t.people}
                 </span>
+                <span className="text-right">{t.clicked}</span>
                 <span className="text-right">{t.replied}</span>
-                <span className="text-right font-extrabold text-(--bk-green-deep)">
-                  {t.signedUp}
-                </span>
+                <span className="text-right">{t.signedUp}</span>
+                <span className="text-right font-extrabold text-(--bk-green-deep)">{t.paid}</span>
                 <span className="text-right">{t.optedOut}</span>
               </Fragment>
             ))}

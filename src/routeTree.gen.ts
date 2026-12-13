@@ -17,6 +17,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAppRouteRouteImport } from './routes/_authenticated/app/route'
 import { Route as AuthenticatedSetupRouteImport } from './routes/_authenticated/setup'
+import { Route as JCodeRouteImport } from './routes/j.$code'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app/index'
 import { Route as AuthenticatedAppBulkRouteImport } from './routes/_authenticated/app/bulk'
 import { Route as AuthenticatedAppCalendarRouteImport } from './routes/_authenticated/app/calendar'
@@ -71,6 +72,11 @@ const AuthenticatedSetupRoute = AuthenticatedSetupRouteImport.update({
   id: '/setup',
   path: '/setup',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const JCodeRoute = JCodeRouteImport.update({
+  id: '/j/$code',
+  path: '/j/$code',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
   id: '/',
@@ -166,6 +172,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/app': typeof AuthenticatedAppRouteRouteWithChildren
   '/setup': typeof AuthenticatedSetupRoute
+  '/j/$code': typeof JCodeRoute
   '/app/bulk': typeof AuthenticatedAppBulkRoute
   '/app/calendar': typeof AuthenticatedAppCalendarRoute
   '/app/clients': typeof AuthenticatedAppClientsRoute
@@ -189,6 +196,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/setup': typeof AuthenticatedSetupRoute
+  '/j/$code': typeof JCodeRoute
   '/app/bulk': typeof AuthenticatedAppBulkRoute
   '/app/calendar': typeof AuthenticatedAppCalendarRoute
   '/app/clients': typeof AuthenticatedAppClientsRoute
@@ -215,6 +223,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteRouteWithChildren
   '/_authenticated/setup': typeof AuthenticatedSetupRoute
+  '/j/$code': typeof JCodeRoute
   '/_authenticated/app/bulk': typeof AuthenticatedAppBulkRoute
   '/_authenticated/app/calendar': typeof AuthenticatedAppCalendarRoute
   '/_authenticated/app/clients': typeof AuthenticatedAppClientsRoute
@@ -241,6 +250,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/app'
     | '/setup'
+    | '/j/$code'
     | '/app/bulk'
     | '/app/calendar'
     | '/app/clients'
@@ -264,6 +274,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/setup'
+    | '/j/$code'
     | '/app/bulk'
     | '/app/calendar'
     | '/app/clients'
@@ -289,6 +300,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/_authenticated/app'
     | '/_authenticated/setup'
+    | '/j/$code'
     | '/_authenticated/app/bulk'
     | '/_authenticated/app/calendar'
     | '/_authenticated/app/clients'
@@ -313,6 +325,7 @@ export interface RootRouteChildren {
   GuaranteeTermsRoute: typeof GuaranteeTermsRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
+  JCodeRoute: typeof JCodeRoute
   ApiPublicMobileMessageInboundRoute: typeof ApiPublicMobileMessageInboundRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
   ApiPublicSupabaseSendSmsRoute: typeof ApiPublicSupabaseSendSmsRoute
@@ -376,6 +389,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/setup'
       preLoaderRoute: typeof AuthenticatedSetupRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/j/$code': {
+      id: '/j/$code'
+      path: '/j/$code'
+      fullPath: '/j/$code'
+      preLoaderRoute: typeof JCodeRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/app/': {
       id: '/_authenticated/app/'
@@ -538,6 +558,7 @@ const rootRouteChildren: RootRouteChildren = {
   GuaranteeTermsRoute: GuaranteeTermsRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
+  JCodeRoute: JCodeRoute,
   ApiPublicMobileMessageInboundRoute: ApiPublicMobileMessageInboundRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
   ApiPublicSupabaseSendSmsRoute: ApiPublicSupabaseSendSmsRoute,

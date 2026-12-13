@@ -304,6 +304,8 @@ export type TrialResult = {
   label: string;
   people: number;
   texted: number;
+  clicked: number;
+  paid: number;
   replied: number;
   signedUp: number;
   optedOut: number;
@@ -311,7 +313,12 @@ export type TrialResult = {
 
 /** How each trial message is doing: who it went to, who replied, signed up or opted out. */
 export function trialResults(
-  leads: readonly { variant: string | null; status: string }[],
+  leads: readonly {
+    variant: string | null;
+    status: string;
+    clicked_at?: string | null;
+    paid_at?: string | null;
+  }[],
 ): TrialResult[] {
   return TRIAL_MESSAGES.map((m) => {
     const group = leads.filter((l) => l.variant === m.key);
@@ -320,9 +327,59 @@ export function trialResults(
       label: m.label,
       people: group.length,
       texted: group.filter((l) => !["new", "queued", "failed"].includes(l.status)).length,
+      clicked: group.filter((l) => l.clicked_at).length,
+      paid: group.filter((l) => l.paid_at).length,
       replied: group.filter((l) => REPLIED.includes(l.status)).length,
       signedUp: group.filter((l) => l.status === "signed_up").length,
       optedOut: group.filter((l) => l.status === "opted_out").length,
     };
   });
+}
+
+/** Her personal link, which tells Bookaah who signed up from which text. */
+export function personalLink(code: string): string {
+  return `bookaah.com/j/${code}`;
+}
+
+/** Puts her personal link in place of the first plain "bookaah.com" in a text. */
+export function withPersonalLink(text: string, code: string | null | undefined): string {
+  if (!code) return text;
+  return text.replace(/bookaah\.com(?![/\w])/i, personalLink(code));
+}
+
+/** The longest a lead code gets in practice (4 digits and a letter), for length checks. */
+export const LONGEST_CODE = "0000z";
+
+/** Sent once, 3 days after the first message, to leads who never replied. */
+export const FOLLOW_UP_MESSAGE =
+  "Just checking you saw our text. Bookaah's AI assistant replies to client texts and books them in while you're busy, for just 10c a message, no commissions. See how it works: bookaah.com $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out";
+
+export const FOLLOW_UP_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
+
+/** Leads due their one follow-up: still not replied, first text 3 days ago or more. */
+export function followUpDue(
+  lead: { status: string; sent_at: string | null; followed_up_at: string | null },
+  now: Date,
+): boolean {
+  if (lead.status !== "sent" || lead.followed_up_at || !lead.sent_at) return false;
+  return now.getTime() - new Date(lead.sent_at).getTime() >= FOLLOW_UP_AFTER_MS;
+}
+
+/** The cookie a personal link leaves on her phone, read when she signs in. 30 days. */
+export const LEAD_COOKIE = "bk_lead";
+export const LEAD_COOKIE_MAX_AGE = 30 * 24 * 60 * 60;
+
+/** A lead code as it appears in a link: 4 digits and up to 2 letters. */
+export function readLeadCode(raw: string | null | undefined): string | null {
+  const code = (raw ?? "").trim().toLowerCase();
+  return /^\d{4}[a-z]{0,2}$/.test(code) ? code : null;
+}
+
+/** The lead code in a Cookie header or document.cookie, if there is one. */
+export function leadCodeFromCookies(cookies: string): string | null {
+  for (const part of cookies.split(";")) {
+    const [k, ...v] = part.trim().split("=");
+    if (k === LEAD_COOKIE) return readLeadCode(decodeURIComponent(v.join("=")));
+  }
+  return null;
 }

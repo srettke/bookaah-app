@@ -112,6 +112,8 @@ export type Database = {
           number_status: string;
           period_ends_at: string | null;
           signup_paid_at: string | null;
+          nudged_at: string | null;
+          nudges_sent: number;
           stripe_customer_id: string | null;
           stripe_payment_method: string | null;
           user_id: string;
@@ -131,6 +133,8 @@ export type Database = {
           number_status?: string;
           period_ends_at?: string | null;
           signup_paid_at?: string | null;
+          nudged_at?: string | null;
+          nudges_sent?: number;
           stripe_customer_id?: string | null;
           stripe_payment_method?: string | null;
           user_id: string;
@@ -149,6 +153,8 @@ export type Database = {
           number_status?: string;
           period_ends_at?: string | null;
           signup_paid_at?: string | null;
+          nudged_at?: string | null;
+          nudges_sent?: number;
           stripe_customer_id?: string | null;
           stripe_payment_method?: string | null;
           user_id?: string;
@@ -804,6 +810,11 @@ export type Database = {
           status: string;
           unread: boolean;
           variant: string | null;
+          clicked_at: string | null;
+          code: string | null;
+          followed_up_at: string | null;
+          paid_at: string | null;
+          user_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -822,6 +833,11 @@ export type Database = {
           status?: string;
           unread?: boolean;
           variant?: string | null;
+          clicked_at?: string | null;
+          code?: string | null;
+          followed_up_at?: string | null;
+          paid_at?: string | null;
+          user_id?: string | null;
         };
         Update: {
           ai_claimed_at?: string | null;
@@ -839,6 +855,11 @@ export type Database = {
           status?: string;
           unread?: boolean;
           variant?: string | null;
+          clicked_at?: string | null;
+          code?: string | null;
+          followed_up_at?: string | null;
+          paid_at?: string | null;
+          user_id?: string | null;
         };
         Relationships: [];
       };
@@ -1106,6 +1127,8 @@ export type Database = {
       claim_number_order: { Args: { p_user: string }; Returns: string };
       claim_sales_reply: { Args: { p_lead: string }; Returns: boolean };
       claim_sales_send: { Args: never; Returns: string };
+      new_lead_code: { Args: { p_phone: string }; Returns: string };
+      refresh_sales_signups: { Args: never; Returns: undefined };
       claim_text_send: {
         Args: { p_credits: number; p_message: string; p_user: string };
         Returns: string;

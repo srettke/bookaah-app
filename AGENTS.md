@@ -43,7 +43,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0028_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0030_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
@@ -157,6 +157,18 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   upset or unsure, closes politely when they're not interested, and never texts after STOP. Pure parts
   in `src/lib/sales.ts` (tests: `sales.test.ts`). Why: the owner can work a long consented list
   without the texts or conversations mixing with any provider's.
+- Sales follow-ups and personal links (owner's request, 13 Dec 2026, migration 0029): each lead has a
+  `code`, the last 4 digits of her mobile (a letter added if taken; `new_lead_code`, set by a trigger),
+  and her first message carries `bookaah.com/j/<code>` (`withPersonalLink`, at queue time). The
+  `/j/$code` route (`src/routes/j.$code.ts`) records `clicked_at`, leaves the `bk_lead` cookie for 30
+  days and opens the home page; once she's signed in, `claimLeadCode` links the lead to her account,
+  whatever number she used. `refresh_sales_signups` (every minute) links leads by mobile, marks them
+  signed up and copies `paid_at`. Leads still `sent` 3 days on get one `FOLLOW_UP_MESSAGE`
+  (`followed_up_at`). People who registered but haven't paid get nudges at 2 hours, 24 hours and
+  3 days (`src/lib/signup-nudges.ts`, claimed on `accounts.nudges_sent`), from the sales number, in a
+  Sales conversation, never 9pm–9am in her time zone, never after STOP. Every sales text keeps to 2
+  SMS parts (306 characters) with the longest code; tests check it. Sales first messages go all at
+  once (`SALES_PER_MINUTE`), and the sales assistant never names anyone at Bookaah.
 - Emails to the owner (owner's request, 13 Dec 2026): info@bookaah.com gets one email when someone
   new puts their mobile in (the Send SMS hook, `isNewSignup`: number not yet confirmed and
   `app_metadata.signup_emailed` not set, which `markSignupEmailed` then sets) and one when a sign-up

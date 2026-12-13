@@ -1,7 +1,7 @@
 /**
  * The Sales area's server side: who may use it, texting from the sales number, saving replies,
- * and the every-minute work (first messages one a minute, the sales AI's answers, spotting
- * leads who signed up). Texts go straight through Mobile Message from SALES_NUMBER and are paid
+ * and the every-minute work (queued first messages, the sales AI's answers, linking leads who
+ * signed up, the 3-day follow-up, and nudges to people who registered but haven't paid). Texts go straight through Mobile Message from SALES_NUMBER and are paid
  * from the Mobile Message balance, not from any provider's credits.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -16,6 +16,10 @@ import {
   SALES_ADMIN_MOBILES,
   SALES_NUMBER,
   SALES_PER_MINUTE,
+  FOLLOW_UP_AFTER_MS,
+  FOLLOW_UP_MESSAGE,
+  followUpDue,
+  withPersonalLink,
   SALES_REPLY_WAIT_MS,
   SALES_TOOL,
   salesChat,
@@ -236,27 +240,42 @@ async function answerDue(admin: Admin, now: Date) {
   }
 }
 
-/** Marks leads whose mobile has signed up to Bookaah. */
-async function spotSignUps(admin: Admin) {
-  const { data: open } = await admin
+/** Links leads to the accounts they signed up with, and marks them signed up and paid. */
+export async function refreshSignUps(admin: Admin) {
+  const { error } = await admin.rpc("refresh_sales_signups");
+  if (error) console.error("Sales sign-ups not refreshed", error.message);
+}
+
+/** One follow-up, 3 days after the first text, to leads who never replied. */
+async function sendFollowUps(admin: Admin, now: Date) {
+  const { data: due } = await admin
     .from("sales_leads")
-    .select("id, phone")
-    .not("status", "in", "(signed_up,opted_out)")
-    .limit(1000);
-  const phones = (open ?? []).map((l) => l.phone);
-  if (phones.length === 0) return;
-  const { data: joined } = await admin
-    .from("profiles")
-    .select("primary_mobile")
-    .in("primary_mobile", phones);
-  const set = new Set((joined ?? []).map((p) => p.primary_mobile));
-  const ids = (open ?? []).filter((l) => set.has(l.phone)).map((l) => l.id);
-  if (ids.length) await admin.from("sales_leads").update({ status: "signed_up" }).in("id", ids);
+    .select("id, phone, code, status, sent_at, followed_up_at")
+    .eq("status", "sent")
+    .is("followed_up_at", null)
+    .lte("sent_at", new Date(now.getTime() - FOLLOW_UP_AFTER_MS).toISOString())
+    .limit(100);
+  for (const lead of due ?? []) {
+    if (!followUpDue(lead, now)) continue;
+    // Claimed first, so two runs never send the same follow-up.
+    const { data: claimed } = await admin
+      .from("sales_leads")
+      .update({ followed_up_at: now.toISOString() })
+      .eq("id", lead.id)
+      .eq("status", "sent")
+      .is("followed_up_at", null)
+      .select("id");
+    if (!claimed?.length) continue;
+    await sendSalesText(admin, lead, withPersonalLink(FOLLOW_UP_MESSAGE, lead.code), "ai");
+  }
 }
 
 /** The Sales area's every-minute work. */
 export async function runSales(admin: Admin, now: Date): Promise<void> {
   await sendQueued(admin);
   await answerDue(admin, now);
-  if (now.getUTCMinutes() % 5 === 0) await spotSignUps(admin);
+  await refreshSignUps(admin);
+  await sendFollowUps(admin, now);
+  const { runSignupNudges } = await import("./signup-nudges.server");
+  await runSignupNudges(admin, now);
 }

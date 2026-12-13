@@ -4,7 +4,13 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Tables } from "@/integrations/supabase/types";
 import { normaliseAuMobile } from "./phone";
-import { firstMessageFor, SALES_NUMBER, TRIAL_MESSAGES, trialSplit } from "./sales";
+import {
+  firstMessageFor,
+  SALES_NUMBER,
+  TRIAL_MESSAGES,
+  trialSplit,
+  withPersonalLink,
+} from "./sales";
 import { isSalesAdmin, sendSalesText, textFromSalesNumber } from "./sales.server";
 
 async function admin() {
@@ -30,6 +36,9 @@ export type SalesLead = Pick<
   | "last_message_at"
   | "created_at"
   | "variant"
+  | "code"
+  | "clicked_at"
+  | "paid_at"
 >;
 
 /** Whether the Sales area shows for this person. */
@@ -47,7 +56,7 @@ export const salesLeads = createServerFn({ method: "POST" })
     const { data } = await db
       .from("sales_leads")
       .select(
-        "id, phone, name, source, status, ai_on, unread, last_message_at, created_at, variant",
+        "id, phone, name, source, status, ai_on, unread, last_message_at, created_at, variant, code, clicked_at, paid_at",
       )
       .order("last_message_at", { ascending: false, nullsFirst: false })
       .order("created_at", { ascending: false })
@@ -111,7 +120,7 @@ export const queueFirstMessages = createServerFn({ method: "POST" })
     const db = await ownerOnly(context.userId);
     const { data: leads } = await db
       .from("sales_leads")
-      .select("id, name")
+      .select("id, name, code")
       .in("id", data.leadIds)
       .in("status", ["new", "failed"])
       .order("created_at", { ascending: true });
@@ -125,7 +134,8 @@ export const queueFirstMessages = createServerFn({ method: "POST" })
         .from("sales_leads")
         .update({
           status: "queued",
-          first_message: firstMessageFor(text, lead.name),
+          // Her personal link (bookaah.com/j/<code>) in place of the plain address.
+          first_message: withPersonalLink(firstMessageFor(text, lead.name), lead.code),
           variant,
           queued_at: new Date(now + i).toISOString(),
         })
@@ -229,4 +239,26 @@ export const textMeTrialMessages = createServerFn({ method: "POST" })
       if (await textFromSalesNumber(to, m.text, crypto.randomUUID())) sent += 1;
     }
     return { sent, total: TRIAL_MESSAGES.length };
+  });
+
+/**
+ * Links the signed-in person to the lead whose personal link she opened (the code the /j/ page
+ * left on her phone), so a sign-up on a different number still counts for that text.
+ */
+export const claimLeadCode = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ code: z.string().regex(/^\d{4}[a-z]{0,2}$/) }).parse(d))
+  .handler(async ({ data, context }): Promise<{ linked: boolean }> => {
+    const db = await admin();
+    const { data: rows } = await db
+      .from("sales_leads")
+      .update({ user_id: context.userId })
+      .eq("code", data.code)
+      .is("user_id", null)
+      .select("id");
+    if (rows?.length) {
+      const { refreshSignUps } = await import("./sales.server");
+      await refreshSignUps(db);
+    }
+    return { linked: Boolean(rows?.length) };
   });
