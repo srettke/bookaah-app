@@ -46,6 +46,38 @@ export const STATUS_LABEL: Record<LeadStatus, string> = {
 export const DEFAULT_FIRST_MESSAGE =
   "Hi {name}, it's Sam from Bookaah – thanks for saying I could get in touch. Bookaah gives you a work number and an AI assistant that replies to clients and books them in while you're busy or asleep. If it doesn't make you $1,000 in your first week, we pay you $1,000. bookaah.com – any questions, just reply. Reply STOP to opt out.";
 
+/**
+ * First messages being trialled (owner's wording, 13 Dec 2026). Plain characters only, so each
+ * goes as 2 SMS parts (up to 306 characters); one long dash would make it 3 or more.
+ */
+export const TRIAL_MESSAGES: readonly { key: string; label: string; text: string }[] = [
+  {
+    key: "guarantee",
+    label: "A. The guarantee",
+    text: "Make $1,000 in bookings in your first week or we pay you $1,000 (T&Cs apply). Get your time back and get more bookings with no splits or commissions, for just 10c a message. Check out how it works: bookaah.com Aah, bookings made easy. That's Bookaah. Reply STOP to opt out",
+  },
+  {
+    key: "sleep",
+    label: "B. Waking up to bookings",
+    text: "Imagine waking up to bookings your AI assistant made while you slept. Bookaah texts clients back and books them in. No splits or commissions, just 10c a message. Check out how it works: bookaah.com $1,000 in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
+  },
+  {
+    key: "curiosity",
+    label: "C. Curiosity",
+    text: "What if every client text got a reply in under a minute, even while you're busy? Bookaah's AI assistant does it for just 10c a message, no commissions. Check out how it works: bookaah.com $1,000 in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
+  },
+  {
+    key: "time-wasters",
+    label: "D. Time wasters",
+    text: "Sick of replying to time wasters? Bookaah's AI assistant answers every client text and books the real ones into your calendar. No splits or commissions, just 10c a message. Check out how it works: bookaah.com $1,000 in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
+  },
+  {
+    key: "question",
+    label: "E. A question",
+    text: "Quick question: how many bookings do you miss when you can't get to your phone? Bookaah's AI assistant replies and books them in for you, for just 10c a message. Check out how it works: bookaah.com $1,000 in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
+  },
+];
+
 /** The first message for one person: {name} filled in (or dropped), and the opt-out kept. */
 export function firstMessageFor(template: string, name: string): string {
   const first = name.trim().split(/\s+/)[0] ?? "";

@@ -98,3 +98,18 @@ describe("the sales AI", () => {
     expect(statusAfter("signed_up", a("close"))).toBe("signed_up");
   });
 });
+
+describe("trial first messages", () => {
+  it("are plain text, 2 SMS parts at most, name Bookaah and carry the link and opt-out", async () => {
+    const { TRIAL_MESSAGES } = await import("@/lib/sales");
+    expect(TRIAL_MESSAGES).toHaveLength(5);
+    for (const m of TRIAL_MESSAGES) {
+      expect(m.text.length).toBeLessThanOrEqual(306);
+      expect(/^[\x20-\x7E]+$/.test(m.text)).toBe(true);
+      expect(m.text).toContain("Bookaah");
+      expect(m.text).toContain("bookaah.com");
+      expect(m.text).toMatch(/Reply STOP to opt out$/);
+      expect(m.text).not.toMatch(/Sam from/);
+    }
+  });
+});

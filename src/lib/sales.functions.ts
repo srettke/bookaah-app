@@ -4,8 +4,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Tables } from "@/integrations/supabase/types";
 import { normaliseAuMobile } from "./phone";
-import { firstMessageFor, SALES_NUMBER } from "./sales";
-import { isSalesAdmin, sendSalesText } from "./sales.server";
+import { firstMessageFor, SALES_NUMBER, TRIAL_MESSAGES } from "./sales";
+import { isSalesAdmin, sendSalesText, textFromSalesNumber } from "./sales.server";
 
 async function admin() {
   return (await import("@/integrations/supabase/client.server")).supabaseAdmin;
@@ -200,4 +200,23 @@ export const testOwnerEmail = createServerFn({ method: "POST" })
       text: "This is a test from the Sales area. From now on you'll get an email here when someone new puts their mobile into Bookaah, and another when they pay the sign-up.",
     });
     return { sent };
+  });
+
+/** Texts the owner's own mobile each trial message, from the sales number, to see them on a phone. */
+export const textMeTrialMessages = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ sent: number; total: number }> => {
+    const db = await ownerOnly(context.userId);
+    const { data } = await db
+      .from("profiles")
+      .select("primary_mobile")
+      .eq("id", context.userId)
+      .maybeSingle();
+    const to = data?.primary_mobile;
+    if (!to) return { sent: 0, total: TRIAL_MESSAGES.length };
+    let sent = 0;
+    for (const m of TRIAL_MESSAGES) {
+      if (await textFromSalesNumber(to, m.text, crypto.randomUUID())) sent += 1;
+    }
+    return { sent, total: TRIAL_MESSAGES.length };
   });

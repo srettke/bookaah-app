@@ -36,6 +36,41 @@ export async function isSalesAdmin(admin: Admin, userId: string): Promise<boolea
   return Boolean(data?.primary_mobile && SALES_ADMIN_MOBILES.includes(data.primary_mobile));
 }
 
+/** Texts any Australian mobile from the sales number. True when Mobile Message took it. */
+export async function textFromSalesNumber(
+  phone: string,
+  body: string,
+  id: string,
+): Promise<boolean> {
+  const auth = mobileMessageAuth();
+  const from = supplierNumber(SALES_NUMBER);
+  const to = supplierNumber(phone);
+  if (!auth || !from || !to) return false;
+  let status = 599;
+  let json: unknown = null;
+  try {
+    const res = await fetch(`${MOBILE_MESSAGE_API}/v1/messages`, {
+      method: "POST",
+      headers: { Authorization: auth, "Content-Type": "application/json", "Idempotency-Key": id },
+      body: JSON.stringify({
+        enable_unicode: true,
+        messages: [{ to, message: body, sender: from, custom_ref: id }],
+      }),
+    });
+    status = res.status;
+    const text = await res.text();
+    try {
+      json = JSON.parse(text);
+    } catch {
+      json = null;
+    }
+    if (!res.ok) console.error(`Sales text failed [${status}]: ${text.slice(0, 300)}`);
+  } catch (e) {
+    console.error("Sales text: request failed", e instanceof Error ? e.message : e);
+  }
+  return sendOutcome(status, json).ok;
+}
+
 /** Texts one lead from the sales number and keeps the text in their thread. */
 export async function sendSalesText(
   admin: Admin,
@@ -43,36 +78,8 @@ export async function sendSalesText(
   body: string,
   author: "sam" | "ai",
 ): Promise<boolean> {
-  const auth = mobileMessageAuth();
-  const from = supplierNumber(SALES_NUMBER);
-  const to = supplierNumber(lead.phone);
   const id = crypto.randomUUID();
-  let ok = false;
-  if (auth && from && to) {
-    let status = 599;
-    let json: unknown = null;
-    try {
-      const res = await fetch(`${MOBILE_MESSAGE_API}/v1/messages`, {
-        method: "POST",
-        headers: { Authorization: auth, "Content-Type": "application/json", "Idempotency-Key": id },
-        body: JSON.stringify({
-          enable_unicode: true,
-          messages: [{ to, message: body, sender: from, custom_ref: id }],
-        }),
-      });
-      status = res.status;
-      const text = await res.text();
-      try {
-        json = JSON.parse(text);
-      } catch {
-        json = null;
-      }
-      if (!res.ok) console.error(`Sales text failed [${status}]: ${text.slice(0, 300)}`);
-    } catch (e) {
-      console.error("Sales text: request failed", e instanceof Error ? e.message : e);
-    }
-    ok = sendOutcome(status, json).ok;
-  }
+  const ok = await textFromSalesNumber(lead.phone, body, id);
   await admin.from("sales_messages").insert({
     id,
     lead_id: lead.id,

@@ -36,6 +36,7 @@ import {
   sendSalesReply,
   setSalesAi,
   testOwnerEmail,
+  textMeTrialMessages,
   unqueueFirstMessages,
   type SalesLead,
 } from "@/lib/sales.functions";
@@ -83,6 +84,7 @@ function SalesArea({ number }: { number: string }) {
   const queue = useServerFn(queueFirstMessages);
   const unqueue = useServerFn(unqueueFirstMessages);
   const testEmail = useServerFn(testOwnerEmail);
+  const textTrials = useServerFn(textMeTrialMessages);
   const { data: leads } = useQuery({
     queryKey: ["sales-leads"],
     queryFn: () => list(),
@@ -192,6 +194,24 @@ function SalesArea({ number }: { number: string }) {
         className="h-11 self-start rounded-full border border-(--bk-border-strong) bg-(--bk-white) px-4 text-[15px] font-extrabold text-(--bk-plum)"
       >
         Send a test sign-up email
+      </button>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            const { sent, total } = await textTrials();
+            if (sent === total) toast.success(`All ${total} trial messages texted to your mobile.`);
+            else toast.error(`${sent} of ${total} trial messages went. Please try again.`);
+          } catch {
+            toast.error("The trial messages didn’t send.");
+          }
+          setBusy(false);
+        }}
+        className="h-11 self-start rounded-full border border-(--bk-border-strong) bg-(--bk-white) px-4 text-[15px] font-extrabold text-(--bk-plum)"
+      >
+        Text me the 5 trial messages
       </button>
 
       <div className="flex flex-wrap gap-2">
