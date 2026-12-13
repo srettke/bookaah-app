@@ -162,8 +162,8 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   `app_metadata.signup_emailed` not set, which `markSignupEmailed` then sets) and one when a sign-up
   is paid (`emailOwnerPaid`, after `apply_payment` answers `signup`). Wording is pure in
   `src/lib/owner-email.ts` (tests: `owner-email.test.ts`); sending is the Worker's `OWNER_EMAIL`
-  binding (Cloudflare Email Service, `wrangler.jsonc`), from notifications@bookaah.com. Needs
-  bookaah.com onboarded in Email Sending and, on Workers Free, info@bookaah.com as a verified
+  binding (Cloudflare Email Service, `wrangler.jsonc`), from notifications@mail.bookaah.com. Needs
+  the mail.bookaah.com subdomain onboarded in Email Sending (never the root: its DMARC is Microsoft 365's) and, on Workers Free, info@bookaah.com as a verified
   destination address. A failed email is logged and never holds up the code or the payment.
 - Phone numbers are stored as `+614XXXXXXXX`; money as integer cents. Why: one format for matching
   numbers across providers and no rounding errors.

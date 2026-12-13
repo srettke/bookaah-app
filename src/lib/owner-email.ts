@@ -6,7 +6,9 @@ import { money } from "./format";
 import { formatPhone } from "./phone";
 
 export const OWNER_EMAIL_TO = "info@bookaah.com";
-export const OWNER_EMAIL_FROM = "notifications@bookaah.com";
+// Sent from the mail.bookaah.com subdomain, so onboarding it in Email Sending never touches the
+// root domain's Microsoft 365 records (its DMARC in particular).
+export const OWNER_EMAIL_FROM = "notifications@mail.bookaah.com";
 
 export type OwnerEmail = { subject: string; text: string };
 
