@@ -13,8 +13,11 @@ import {
 
 describe("first message", () => {
   it("fills in the first name, or drops it, and always keeps the opt-out", () => {
-    expect(firstMessageFor(DEFAULT_FIRST_MESSAGE, "Mia Rose")).toMatch(/^Hi Mia, it's Sam/);
-    expect(firstMessageFor(DEFAULT_FIRST_MESSAGE, "")).toMatch(/^Hi, it's Sam|^Hi it's Sam/);
+    expect(firstMessageFor("Hi {name}, it's Bookaah. bookaah.com", "Mia Rose")).toMatch(
+      /^Hi Mia, it's/,
+    );
+    expect(firstMessageFor("Hi {name}, it's Bookaah. bookaah.com", "")).toMatch(/^Hi it's/);
+    expect(DEFAULT_FIRST_MESSAGE).not.toMatch(/Sam/);
     expect(firstMessageFor("Hi {name}, check out bookaah.com", "Sarah")).toBe(
       "Hi Sarah, check out bookaah.com Reply STOP to opt out.",
     );
@@ -134,5 +137,15 @@ describe("trial split and results", () => {
   it("all say $1,000 extra in bookings", async () => {
     const { TRIAL_MESSAGES } = await import("@/lib/sales");
     for (const m of TRIAL_MESSAGES) expect(m.text).toContain("$1,000 extra in bookings");
+  });
+});
+
+describe("the sales assistant never names Sam", () => {
+  it("leaves Sam out of what it's told and what it says", async () => {
+    const { salesPrompt, readSalesAnswer } = await import("@/lib/sales");
+    expect(salesPrompt("Mia")).not.toMatch(/\bSam\b/);
+    expect(salesPrompt("Mia")).not.toMatch(/10 minutes/);
+    expect(salesPrompt("Mia")).toContain("I'll get someone to get back to you shortly.");
+    expect(readSalesAnswer({}).reply).not.toMatch(/Sam/);
   });
 });

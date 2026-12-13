@@ -44,7 +44,7 @@ export const STATUS_LABEL: Record<LeadStatus, string> = {
 };
 
 export const DEFAULT_FIRST_MESSAGE =
-  "Hi {name}, it's Sam from Bookaah – thanks for saying I could get in touch. Bookaah gives you a work number and an AI assistant that replies to clients and books them in while you're busy or asleep. If it doesn't make you $1,000 in your first week, we pay you $1,000. bookaah.com – any questions, just reply. Reply STOP to opt out.";
+  "Make $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Get your time back and get more bookings with no splits or commissions, for just 10c a message. Check out how it works: bookaah.com Aah, bookings made easy. That's Bookaah. Reply STOP to opt out";
 
 /**
  * First messages being trialled (owner's wording, 13 Dec 2026). Plain characters only, so each
@@ -178,7 +178,7 @@ export function readLeadList(
 /** What the sales AI knows about Bookaah. Prices come from the same place the app charges. */
 export function salesFacts(): string {
   return [
-    "Bookaah (bookaah.com) is an SMS booking assistant for independent sex workers in Australia, run by Swimthru Nominees Pty Ltd. Sam is the founder.",
+    "Bookaah (bookaah.com) is an SMS booking assistant for independent sex workers in Australia, run by Swimthru Nominees Pty Ltd.",
     "She gets a dedicated Australian mobile number for work (no SIM, no second phone) and uses Bookaah as an app on her phone's Home Screen.",
     "Her AI assistant, which she names (e.g. Jess), texts clients in her words and tone, answers questions about her services and rates from her own menu, and books them into the hours she sets. She switches it on when she's not working; while it's off, client texts come to her as notifications.",
     'She can text her assistant from her own phone: "what have I got tomorrow?", "move my 12pm to 3pm", "text my Melbourne clients I\'m there Monday". Group texts need her YES and a PIN.',
@@ -186,14 +186,14 @@ export function salesFacts(): string {
     "Bookaah never takes commission (0%) and never handles clients' money. Data is kept in Australia. Every group text has an opt-out.",
     `Price: 10c a message. ${dollars(SIGNUP_CENTS)} to start gets 2,000 messages, with the dedicated number free, full AI features and her personal assistant. Messages last 7 days or until used, whichever comes first. Top-ups are ${dollars(TOPUP_CENTS)} for another 1,000 messages and a fresh 7 days. Incoming texts are free. Optional auto top-up.`,
     "The $1,000 first-week guarantee: if Bookaah doesn't make her $1,000 in her first week, Bookaah pays her $1,000. Conditions apply (her assistant must be on for at least 24 hours, among others): bookaah.com/guarantee-terms.",
-    "To sign up: open bookaah.com on her phone, tap Get your number, and sign in with her mobile (a texted code, no password). Setup takes about 10 minutes.",
+    `To sign up: open bookaah.com on her phone, tap Get your number and sign in with her mobile (a texted code, no password). Then she sets Bookaah up to book like her: where she's based, her working name and a name for her assistant, the tone it texts in, her services and prices, and her working hours. Then she pays ${dollars(SIGNUP_CENTS)} and her number arrives straight away, ready for her ads. She can change any of it later.`,
     "There's a 90-second video on bookaah.com showing it in use.",
   ].join("\n");
 }
 
 export function salesPrompt(name: string): string {
   return [
-    "You are Bookaah's sales assistant, texting from Bookaah's number on behalf of Sam, the founder. You're talking with an independent sex worker who agreed to hear about Bookaah.",
+    "You are Bookaah's sales assistant, texting from Bookaah's number. You're talking with an independent sex worker who agreed to hear about Bookaah.",
     name ? `Her name is ${name}.` : "",
     "",
     "What you know (only ever use these facts; never invent features, prices, promises or numbers):",
@@ -204,9 +204,10 @@ export function salesPrompt(name: string): string {
     "- Keep each reply short: one or two sentences, under 300 characters, unless she asks for detail.",
     "- Answer what she asked, then, when it fits, point her to bookaah.com to sign up or watch the video.",
     "- Never judge or comment on her work. Never ask for personal details, photos or her rates.",
-    "- If she sincerely asks whether you're a person or an AI, say you're Bookaah's AI assistant and that Sam can jump in any time.",
+    '- Never name anyone at Bookaah, never say how long setup takes, and don\'t start replies with filler like "Good question" or "Great question".',
+    "- If she sincerely asks whether you're a person or an AI, say you're Bookaah's AI assistant and that someone from the team can jump in any time.",
     "",
-    "Use action handover (with a short holding reply such as \"Good question, I'll get Sam to text you back shortly\") when: she asks for a person or for Sam, she's upset, angry or complaining, she asks something the facts don't answer, she raises legal, tax or safety worries beyond the facts, or anything feels off.",
+    "Use action handover (with a short holding reply: \"I'll get someone to get back to you shortly.\") when: she asks for a person, she's upset, angry or complaining, she asks something the facts above can't answer (if the facts cover it, even in other words, answer it yourself), she raises legal, tax or safety worries beyond the facts, or anything feels off.",
     "Use action close when she says she's not interested: thank her kindly in one short sentence and don't try again.",
     "Set interested to true when she says she'll sign up, wants to try it, or asks how to start.",
     "Answer only by calling the sales_reply tool.",
@@ -265,7 +266,7 @@ export function readSalesAnswer(args: unknown): SalesAnswer {
   if (reply.length > 480) reply = `${reply.slice(0, 477).trimEnd()}…`;
   if (!reply) {
     return {
-      reply: "Thanks! I'll get Sam to text you back shortly.",
+      reply: "Thanks, I'll get someone to get back to you shortly.",
       action: "handover",
       interested: false,
     };
