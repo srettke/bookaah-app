@@ -23,14 +23,20 @@ export const billingStatus = createServerFn({ method: "POST" })
     test: paymentsTestMode(),
   }));
 
-/** A Stripe Checkout page for her $200 sign-up or a $100 top-up. */
+/** A Stripe Checkout page for her sign-up or a top-up of one of the packs. */
 export const startCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
-    z.object({ kind: z.enum(["signup", "topup"]), origin: z.string().max(200) }).parse(d),
+    z
+      .object({
+        kind: z.enum(["signup", "topup"]),
+        origin: z.string().max(200),
+        pack: z.enum(["p1000", "p400", "p100"]).optional(),
+      })
+      .parse(d),
   )
   .handler(async ({ data, context }): Promise<CheckoutResult> =>
-    startCheckoutFor(await admin(), context.userId, data.kind, data.origin),
+    startCheckoutFor(await admin(), context.userId, data.kind, data.origin, data.pack),
   );
 
 /** When she's back from Stripe: settles the page if it's paid (the webhook may not have yet). */

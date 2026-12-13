@@ -14,11 +14,13 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as GuaranteeTermsRouteImport } from './routes/guarantee-terms'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as StartRouteImport } from './routes/start'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WatchRouteImport } from './routes/watch'
 import { Route as AuthenticatedAppRouteRouteImport } from './routes/_authenticated/app/route'
 import { Route as AuthenticatedSetupRouteImport } from './routes/_authenticated/setup'
 import { Route as JCodeRouteImport } from './routes/j.$code'
+import { Route as RCodeRouteImport } from './routes/r.$code'
 import { Route as VCodeRouteImport } from './routes/v.$code'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app/index'
 import { Route as AuthenticatedAppBulkRouteImport } from './routes/_authenticated/app/bulk'
@@ -60,6 +62,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StartRoute = StartRouteImport.update({
+  id: '/start',
+  path: '/start',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -83,6 +90,11 @@ const AuthenticatedSetupRoute = AuthenticatedSetupRouteImport.update({
 const JCodeRoute = JCodeRouteImport.update({
   id: '/j/$code',
   path: '/j/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RCodeRoute = RCodeRouteImport.update({
+  id: '/r/$code',
+  path: '/r/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VCodeRoute = VCodeRouteImport.update({
@@ -181,11 +193,13 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/guarantee-terms': typeof GuaranteeTermsRoute
   '/privacy': typeof PrivacyRoute
+  '/start': typeof StartRoute
   '/terms': typeof TermsRoute
   '/watch': typeof WatchRoute
   '/app': typeof AuthenticatedAppRouteRouteWithChildren
   '/setup': typeof AuthenticatedSetupRoute
   '/j/$code': typeof JCodeRoute
+  '/r/$code': typeof RCodeRoute
   '/v/$code': typeof VCodeRoute
   '/app/bulk': typeof AuthenticatedAppBulkRoute
   '/app/calendar': typeof AuthenticatedAppCalendarRoute
@@ -208,10 +222,12 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/guarantee-terms': typeof GuaranteeTermsRoute
   '/privacy': typeof PrivacyRoute
+  '/start': typeof StartRoute
   '/terms': typeof TermsRoute
   '/watch': typeof WatchRoute
   '/setup': typeof AuthenticatedSetupRoute
   '/j/$code': typeof JCodeRoute
+  '/r/$code': typeof RCodeRoute
   '/v/$code': typeof VCodeRoute
   '/app/bulk': typeof AuthenticatedAppBulkRoute
   '/app/calendar': typeof AuthenticatedAppCalendarRoute
@@ -236,11 +252,13 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/guarantee-terms': typeof GuaranteeTermsRoute
   '/privacy': typeof PrivacyRoute
+  '/start': typeof StartRoute
   '/terms': typeof TermsRoute
   '/watch': typeof WatchRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteRouteWithChildren
   '/_authenticated/setup': typeof AuthenticatedSetupRoute
   '/j/$code': typeof JCodeRoute
+  '/r/$code': typeof RCodeRoute
   '/v/$code': typeof VCodeRoute
   '/_authenticated/app/bulk': typeof AuthenticatedAppBulkRoute
   '/_authenticated/app/calendar': typeof AuthenticatedAppCalendarRoute
@@ -265,11 +283,13 @@ export interface FileRouteTypes {
     | '/auth'
     | '/guarantee-terms'
     | '/privacy'
+    | '/start'
     | '/terms'
     | '/watch'
     | '/app'
     | '/setup'
     | '/j/$code'
+    | '/r/$code'
     | '/v/$code'
     | '/app/bulk'
     | '/app/calendar'
@@ -292,10 +312,12 @@ export interface FileRouteTypes {
     | '/auth'
     | '/guarantee-terms'
     | '/privacy'
+    | '/start'
     | '/terms'
     | '/watch'
     | '/setup'
     | '/j/$code'
+    | '/r/$code'
     | '/v/$code'
     | '/app/bulk'
     | '/app/calendar'
@@ -319,11 +341,13 @@ export interface FileRouteTypes {
     | '/auth'
     | '/guarantee-terms'
     | '/privacy'
+    | '/start'
     | '/terms'
     | '/watch'
     | '/_authenticated/app'
     | '/_authenticated/setup'
     | '/j/$code'
+    | '/r/$code'
     | '/v/$code'
     | '/_authenticated/app/bulk'
     | '/_authenticated/app/calendar'
@@ -348,9 +372,11 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   GuaranteeTermsRoute: typeof GuaranteeTermsRoute
   PrivacyRoute: typeof PrivacyRoute
+  StartRoute: typeof StartRoute
   TermsRoute: typeof TermsRoute
   WatchRoute: typeof WatchRoute
   JCodeRoute: typeof JCodeRoute
+  RCodeRoute: typeof RCodeRoute
   VCodeRoute: typeof VCodeRoute
   ApiPublicMobileMessageInboundRoute: typeof ApiPublicMobileMessageInboundRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
@@ -395,6 +421,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/start': {
+      id: '/start'
+      path: '/start'
+      fullPath: '/start'
+      preLoaderRoute: typeof StartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -428,6 +461,13 @@ declare module '@tanstack/react-router' {
       path: '/j/$code'
       fullPath: '/j/$code'
       preLoaderRoute: typeof JCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/r/$code': {
+      id: '/r/$code'
+      path: '/r/$code'
+      fullPath: '/r/$code'
+      preLoaderRoute: typeof RCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/v/$code': {
@@ -597,9 +637,11 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   GuaranteeTermsRoute: GuaranteeTermsRoute,
   PrivacyRoute: PrivacyRoute,
+  StartRoute: StartRoute,
   TermsRoute: TermsRoute,
   WatchRoute: WatchRoute,
   JCodeRoute: JCodeRoute,
+  RCodeRoute: RCodeRoute,
   VCodeRoute: VCodeRoute,
   ApiPublicMobileMessageInboundRoute: ApiPublicMobileMessageInboundRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,

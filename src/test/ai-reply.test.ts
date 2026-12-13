@@ -410,7 +410,7 @@ describe("the text to her own mobile", () => {
       aiStopped: true,
     });
     expect(text).toBe(
-      "0435 581 869 just booked for Tue 15 Dec 3pm, 30 min Standard + BBBJ, incall, $450. Your AI assistant is now off for this client and the appointment is in your calendar. Send them directions to get to you.",
+      "0435 581 869 just booked for Tue 15 Dec 3pm, 30 min Standard + BBBJ, incall, $450. In your calendar. Your AI now only handles this booking. Send directions.",
     );
   });
 
@@ -423,7 +423,7 @@ describe("the text to her own mobile", () => {
       aiStopped: true,
     });
     expect(text).toBe(
-      "Tom just booked for Tue 15 Dec 3pm, 30 min Standard, incall, $450. Your AI is off for them and it's in your calendar. Send them directions to get to you.",
+      "Tom just booked for Tue 15 Dec 3pm, 30 min Standard, incall, $450. In your calendar. Your AI now only handles this booking, the rest is yours. Send directions.",
     );
     expect(creditsFor(text)).toBe(1);
   });
@@ -432,7 +432,7 @@ describe("the text to her own mobile", () => {
     expect(
       bookingAlertText({ ...base, kind: "outcall", extras: [], status: "booked", aiStopped: true }),
     ).toBe(
-      "0435 581 869 just booked for Tue 15 Dec 3pm, 30 min Standard, outcall, $450. Your AI assistant is now off for this client and it's in your calendar.",
+      "0435 581 869 just booked for Tue 15 Dec 3pm, 30 min Standard, outcall, $450. In your calendar. Your AI now only handles changes to this booking.",
     );
   });
 
@@ -445,6 +445,32 @@ describe("the text to her own mobile", () => {
   it("asks for her OK when the booking is held", () => {
     expect(bookingAlertText({ ...base, extras: [], status: "pending", aiStopped: false })).toBe(
       "0435 581 869 asked to book Tue 15 Dec 3pm, 30 min Standard, incall, $450. Reply ACCEPT, DECLINE or DEPOSIT, or open Bookaah.",
+    );
+  });
+
+  it("says why a booking is waiting: the client's colour or her hours", () => {
+    expect(
+      bookingAlertText({
+        ...base,
+        extras: [],
+        status: "pending",
+        aiStopped: false,
+        heldBecause: "red",
+      }),
+    ).toBe(
+      "0435 581 869 asked to book Tue 15 Dec 3pm, 30 min Standard, incall, $450. They're rated red. Reply ACCEPT, DECLINE or DEPOSIT, or open Bookaah.",
+    );
+    expect(
+      bookingAlertText({
+        ...base,
+        who: "Tom",
+        extras: [],
+        status: "pending",
+        aiStopped: false,
+        heldBecause: "hours",
+      }),
+    ).toBe(
+      "Tom asked to book Tue 15 Dec 3pm, 30 min Standard, incall, $450. It's outside your hours. Reply ACCEPT, DECLINE or DEPOSIT, or open Bookaah.",
     );
   });
 

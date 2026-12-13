@@ -513,6 +513,8 @@ export function chosenExtras(
 
 /** Who is told what, once a reply goes. Each matches a notification setting. */
 export type AiAlert = "new_booking" | "approval" | "ai_question" | "hand_over";
+/** Why a booking is held for her OK. */
+export type HeldBecause = "orange" | "red" | "hours" | "asked";
 
 export type ReplyPlan =
   | { kind: "spam" }
@@ -525,6 +527,8 @@ export type ReplyPlan =
       alert: AiAlert | null;
       /** Hand the conversation back to her: the AI stops replying to this client. */
       stopAi: boolean;
+      /** Why a booking waits for her OK, so her text can say (owner's request). */
+      heldBecause?: HeldBecause;
       /** Their existing booking moved to a new time. */
       move?: { bookingId: string; fromStart: string; starts_at: string; ends_at: string };
       /** Their existing booking cancelled. */
@@ -639,6 +643,12 @@ export function planReply(
     booking: { ...check.booking, status: "pending" },
     alert: "approval",
     stopAi: false,
+    heldBecause:
+      ctx.client.colour === "orange" || ctx.client.colour === "red"
+        ? ctx.client.colour
+        : !check.free
+          ? "hours"
+          : "asked",
   };
 }
 
@@ -788,6 +798,7 @@ export function bookingAlertText(o: {
   priceCents: number;
   status: "booked" | "pending";
   aiStopped: boolean;
+  heldBecause?: HeldBecause | undefined;
 }): string {
   const when = `${dayLabel(dayKeyIn(o.start, o.zone))} ${clockIn(o.start, o.zone)}`;
   const what = (extras: string) =>
@@ -797,23 +808,35 @@ export function bookingAlertText(o: {
     ? ` + ${o.extras.length} extra${o.extras.length > 1 ? "s" : ""}`
     : "";
   if (o.status === "pending") {
+    // Why it's waiting (owner's request): a client rated orange or red, or outside her hours.
+    const why =
+      o.heldBecause === "orange" || o.heldBecause === "red"
+        ? ` They're rated ${o.heldBecause}, so it's waiting for your OK.`
+        : o.heldBecause === "hours"
+          ? " It's outside your hours, so it's waiting for your OK."
+          : "";
     const tail = " Reply ACCEPT, DECLINE or DEPOSIT, or open Bookaah.";
     return oneText([
-      `${o.who} asked to book ${what(allExtras)}${tail}`,
-      `${o.who} asked to book ${what(fewExtras)}${tail}`,
+      `${o.who} asked to book ${what(allExtras)}${why}${tail}`,
+      `${o.who} asked to book ${what(fewExtras)}${why}${tail}`,
+      `${o.who} asked to book ${what(fewExtras)}${why.replace(", so it's waiting for your OK", "")}${tail}`,
+      `${o.who} asked to book ${what(allExtras)}${why}${tail}`,
     ]);
   }
   // For an incall she still has to tell the client how to get to her (owner's request).
-  const directions = o.kind === "incall" ? " Send them directions to get to you." : "";
-  const ends = (
-    o.aiStopped
-      ? [
-          " Your AI assistant is now off for this client and the appointment is in your calendar.",
-          " Your AI assistant is now off for this client and it's in your calendar.",
-          " Your AI is off for them and it's in your calendar.",
-        ]
-      : [" The appointment is in your calendar.", " It's in your calendar."]
-  ).map((end) => `${end}${directions}`);
+  const incall = o.kind === "incall";
+  const ends: string[] = o.aiStopped
+    ? [
+        // After a booking it only handles that booking's changes; the rest is hers (owner's request).
+        ` It's in your calendar. Your assistant will now only handle changes to this booking, so anything else from them is yours to answer in Bookaah.${incall ? " Send them directions to get to you." : ""}`,
+        ` It's in your calendar. Your assistant now only handles changes to this booking; anything else from them is yours.${incall ? " Send them directions to get to you." : ""}`,
+        ` In your calendar. Your AI now only handles changes to this booking.${incall ? " Send them directions to get to you." : ""}`,
+        ` In your calendar. Your AI now only handles this booking, the rest is yours.${incall ? " Send directions." : ""}`,
+        ` In your calendar. Your AI now only handles this booking.${incall ? " Send directions." : ""}`,
+      ]
+    : [" The appointment is in your calendar.", " It's in your calendar."].map(
+        (end) => `${end}${incall ? " Send them directions to get to you." : ""}`,
+      );
   // The extras' names are worth more than the longer wording, so they go last.
   return oneText([
     ...ends.map((end) => `${o.who} just booked for ${what(allExtras)}${end}`),

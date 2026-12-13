@@ -15,10 +15,8 @@ export function creditsFor(text: string): number {
 }
 
 /** Warnings at 100 credits left, 2 days left and 1 day left. */
-export function creditWarning(credits: number, daysLeft: number): string | null {
+export function creditWarning(credits: number): string | null {
   if (credits <= 0) return "You’re out of credits.";
-  if (daysLeft <= 0) return "Your week has ended.";
   if (credits <= 100) return `${credits} credits left.`;
-  if (daysLeft <= 2) return `${daysLeft} ${daysLeft === 1 ? "day" : "days"} left this week.`;
   return null;
 }

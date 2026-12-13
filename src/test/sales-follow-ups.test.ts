@@ -91,7 +91,7 @@ describe("nudges for registered but unpaid", () => {
     expect(quietHours(new Date("2026-12-13T12:00:00Z"), "Australia/Perth")).toBe(false);
     expect(quietHours(new Date("2026-12-13T03:00:00Z"), "Not/AZone")).toBe(false);
   });
-  it("say Bookaah, link to the app, offer STOP and never name Sam", () => {
+  it("say Bookaah, link to the app and never name Sam; no STOP line, as she's registered", () => {
     for (const text of [
       nudgeText(0, false),
       nudgeText(0, true),
@@ -100,7 +100,7 @@ describe("nudges for registered but unpaid", () => {
     ]) {
       expect(text).toMatch(/^Bookaah: /);
       expect(text).toContain("bookaah.com/app");
-      expect(text).toMatch(/Reply STOP to opt out$/);
+      expect(text).not.toMatch(/STOP/);
       expect(text).not.toMatch(/Sam/);
       expect(text.length).toBeLessThanOrEqual(306);
     }

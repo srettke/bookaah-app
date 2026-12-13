@@ -9,15 +9,20 @@ import {
   dollars,
   paymentLine,
   returnOrigin,
+  PACKS,
+  PACKS_LINE,
+  packOf,
+  perMessage,
+  PER_MESSAGE,
   SIGNUP_CENTS,
-  TOPUP_CENTS,
+  SIGNUP_PACK,
   stripeSignature,
   stripeSignatureOk,
 } from "@/lib/payments";
 
 describe("Checkout pages", () => {
   it("asks for the sign-up and top-up prices, in AUD, saving the card", () => {
-    const signup = checkoutParams("signup", "cus_1", "pay-1", "https://bookaah.com");
+    const signup = checkoutParams("signup", SIGNUP_PACK, "cus_1", "pay-1", "https://bookaah.com");
     expect(signup["line_items[0][price_data][unit_amount]"]).toBe(SIGNUP_CENTS);
     expect(signup["line_items[0][price_data][currency]"]).toBe("aud");
     expect(signup["payment_intent_data[setup_future_usage]"]).toBe("off_session");
@@ -25,9 +30,11 @@ describe("Checkout pages", () => {
     expect(signup["managed_payments[enabled]"]).toBe("false");
     expect(signup["success_url"]).toBe("https://bookaah.com/app?paid={CHECKOUT_SESSION_ID}");
     expect(signup["cancel_url"]).toBe("https://bookaah.com/app?paid=cancelled");
-    expect(
-      checkoutParams("topup", "cus_1", "pay-2", "")["line_items[0][price_data][unit_amount]"],
-    ).toBe(TOPUP_CENTS);
+    const small = checkoutParams("topup", packOf("p100"), "cus_1", "pay-2", "");
+    expect(small["line_items[0][price_data][unit_amount]"]).toBe(3000);
+    expect(small["line_items[0][price_data][product_data][name]"]).toBe(
+      "Bookaah top-up: 100 messages",
+    );
   });
 
   it("only sends her back to Bookaah's own addresses", () => {
@@ -46,8 +53,8 @@ describe("Checkout pages", () => {
   });
 
   it("charges the saved card a top-up for an auto top-up", () => {
-    expect(autoChargeParams("cus_1", "pm_1", "pay-3")).toMatchObject({
-      amount: TOPUP_CENTS,
+    expect(autoChargeParams(packOf("p400"), "cus_1", "pm_1", "pay-3")).toMatchObject({
+      amount: 10000,
       currency: "aud",
       off_session: true,
       confirm: true,
@@ -56,21 +63,33 @@ describe("Checkout pages", () => {
   });
 });
 
+describe("packs (owner's decision, 13 Dec 2026)", () => {
+  it("sells $200 for 1,000, $100 for 400 and $30 for 100", () => {
+    expect(PACKS.map((p) => [p.cents, p.credits, perMessage(p)])).toEqual([
+      [20000, 1000, "20c"],
+      [10000, 400, "25c"],
+      [3000, 100, "30c"],
+    ]);
+    expect(SIGNUP_CENTS).toBe(20000);
+    expect(PER_MESSAGE).toBe("20c");
+    expect(PACKS_LINE).toBe("$200 for 1,000, $100 for 400 or $30 for 100");
+    expect(packOf("nonsense").id).toBe("p400");
+  });
+});
+
 describe("auto top-up", () => {
   const now = new Date("2026-12-12T12:00:00Z");
   const base = {
     credits: 500,
-    period_ends_at: "2026-12-15T12:00:00Z",
     bookaah_number: "+61420166231",
     stripe_customer_id: "cus_1",
     stripe_payment_method: "pm_1",
     auto_topup_failed_at: null,
   };
 
-  it("runs at 100 credits or in the last hour of the week, only when switched on with a card", () => {
+  it("runs at 100 credits, only when switched on with a card", () => {
     expect(autoTopupDue(base, true, now)).toBe(false);
     expect(autoTopupDue({ ...base, credits: 100 }, true, now)).toBe(true);
-    expect(autoTopupDue({ ...base, period_ends_at: "2026-12-12T12:30:00Z" }, true, now)).toBe(true);
     expect(autoTopupDue({ ...base, credits: 50 }, false, now)).toBe(false);
     expect(autoTopupDue({ ...base, credits: 50, stripe_payment_method: null }, true, now)).toBe(
       false,

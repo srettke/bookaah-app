@@ -1,13 +1,11 @@
 import { GUARANTEE_LINE, GuaranteeSeal } from "@/components/site/GuaranteeSeal";
 import {
-  count,
   dollars,
-  PACK_CREDITS,
   PAYMENT_TRIAL,
   PER_MESSAGE,
   SIGNUP_CENTS,
   SIGNUP_CREDITS,
-  TOPUP_CENTS,
+  PACKS_LINE,
 } from "@/lib/payments";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -228,13 +226,10 @@ function Setup() {
                   Plus a free dedicated Australian number, full AI features and your own personal
                   assistant.
                 </p>
-                <p>
-                  Your messages last 7 days or until they’re used, whichever comes first. Top up any
-                  time: {dollars(TOPUP_CENTS)} for another {count(PACK_CREDITS)} and a fresh 7 days.
-                </p>
+                <p>Your messages never expire. Top up any time: {PACKS_LINE}.</p>
                 <p className="text-[14px] text-(--bk-muted)">
-                  Unused messages expire. Reminders for booked clients still send at zero and come
-                  off your next top-up. Prices in AUD, including GST.
+                  Reminders for booked clients still send at zero and come off your next top-up.
+                  Prices in AUD, including GST.
                 </p>
               </div>
               {payNow ? (

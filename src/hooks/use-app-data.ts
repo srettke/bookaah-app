@@ -13,9 +13,9 @@ import {
   count,
   dollars,
   ISSUE_NUMBERS,
-  PACK_CREDITS,
   SIGNUP_CENTS,
   SIGNUP_CREDITS,
+  type PackId,
 } from "@/lib/payments";
 import { deliverText } from "@/lib/sending.functions";
 import { canText, sendFailText } from "@/lib/sending";
@@ -522,10 +522,10 @@ export function usePayments() {
 /** Opens Stripe's payment page for the sign-up or a top-up. */
 export function useStartCheckout() {
   const start = useServerFn(startCheckout);
-  return async (kind: "signup" | "topup"): Promise<void> => {
+  return async (kind: "signup" | "topup", pack?: PackId): Promise<void> => {
     let result: Awaited<ReturnType<typeof start>> = { error: "failed" };
     try {
-      result = await start({ data: { kind, origin: window.location.origin } });
+      result = await start({ data: { kind, origin: window.location.origin, pack } });
     } catch (error) {
       console.error(error);
     }
@@ -579,10 +579,10 @@ export function usePaymentReturn() {
           toast.success("Payment received. Getting your number…");
           await activate();
         } else {
-          toast.success(`Payment received: ${count(SIGNUP_CREDITS)} credits and 7 days.`);
+          toast.success(`Payment received: ${count(SIGNUP_CREDITS)} messages.`);
         }
       } else if (result.status === "paid") {
-        toast.success(`Topped up: ${count(PACK_CREDITS)} credits and 7 days.`);
+        toast.success("Topped up. Your new messages are ready to use.");
       } else if (result.status === "waiting") {
         toast("Your payment is still going through. It’ll show here shortly.");
       } else {

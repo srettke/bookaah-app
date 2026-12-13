@@ -5,31 +5,59 @@
  * they're tested; the calls themselves are in payments.server.ts.
  */
 
-import { FIRST_WEEK_CREDITS } from "./number-order";
-
 export type PaymentKind = "signup" | "topup" | "auto";
 
 /**
- * Test prices (owner's request, 12 Dec 2026): $20 to start and $10 a top-up, and no number is
- * ordered after a sign-up, so testing real payments doesn't buy numbers from Mobile Message ($110
- * each). The sign-up still gets its messages and 7 days. Set to false for the real prices.
+ * Test prices (owner's request, 12 Dec 2026): a tenth of the real prices ($20 to start), and no
+ * number is ordered after a sign-up, so testing real payments doesn't buy numbers from Mobile
+ * Message ($110 each). The sign-up still gets its messages. Set to false for the real prices.
  */
 export const PAYMENT_TRIAL = false;
 
 /**
- * Sign-up: 20c a message (owner's decision, 13 Dec 2026; it was 10c), so $200 is 1,000 messages for
- * 7 days, with the dedicated number free. A top-up is $100 for 500 messages and a fresh 7 days.
- * Everything on screen and in texts takes the price from here.
+ * Packs (owner's decision, 13 Dec 2026): the bigger the pack, the cheaper each message. Every
+ * pack can be bought at any time; the sign-up is the 1,000 pack with the dedicated number free.
+ * Credits never expire (they did after 7 days until 13 Dec 2026). Everything on screen and in
+ * texts takes its prices from here.
  */
-export const SIGNUP_CENTS = PAYMENT_TRIAL ? 2000 : 20000;
-export const SIGNUP_CREDITS = FIRST_WEEK_CREDITS;
-export const PACK_CENTS = PAYMENT_TRIAL ? 1000 : 10000;
-export const TOPUP_CENTS = PACK_CENTS;
-export const PACK_CREDITS = 500;
-/** The price of one message, as written everywhere. */
-export const PER_MESSAGE = "20c";
+export type PackId = "p1000" | "p400" | "p100";
+export type Pack = { id: PackId; cents: number; credits: number };
+const scale = (cents: number) => (PAYMENT_TRIAL ? cents / 10 : cents);
+export const PACKS: readonly Pack[] = [
+  { id: "p1000", cents: scale(20000), credits: 1000 },
+  { id: "p400", cents: scale(10000), credits: 400 },
+  { id: "p100", cents: scale(3000), credits: 100 },
+];
+export const SIGNUP_PACK: Pack = PACKS[0]!;
+/** What auto top-up buys unless she picks another pack. */
+export const DEFAULT_AUTO_PACK: PackId = "p400";
+
+export function packOf(id: string | null | undefined): Pack {
+  return PACKS.find((p) => p.id === id) ?? PACKS.find((p) => p.id === DEFAULT_AUTO_PACK)!;
+}
+export function isPackId(id: unknown): id is PackId {
+  return PACKS.some((p) => p.id === id);
+}
+
+export const SIGNUP_CENTS = SIGNUP_PACK.cents;
+export const SIGNUP_CREDITS = SIGNUP_PACK.credits;
+/** "20c" */
+export function perMessage(pack: Pack): string {
+  const c = pack.cents / pack.credits;
+  return Number.isInteger(c) ? `${c}c` : `${c.toFixed(1)}c`;
+}
+/** The best price of one message, as written everywhere ("from 20c a message"). */
+export const PER_MESSAGE = perMessage(SIGNUP_PACK);
 /** "1,000" */
 export const count = (n: number) => n.toLocaleString("en-AU");
+/** "$100 for 400 messages" */
+export function packLine(pack: Pack): string {
+  return `${dollars(pack.cents)} for ${count(pack.credits)} messages`;
+}
+/** "$200 for 1,000, $100 for 400 or $30 for 100" */
+export const PACKS_LINE = PACKS.map((p) => `${dollars(p.cents)} for ${count(p.credits)}`)
+  .join(", ")
+  .replace(/, ([^,]*)$/, " or $1");
 /** Whether a paid sign-up orders her number. */
 export const ISSUE_NUMBERS = !PAYMENT_TRIAL;
 
@@ -39,26 +67,22 @@ export function dollars(cents: number): string {
 }
 /** Auto top-up runs at this many credits left, as the low-credit warning does. */
 export const AUTO_TOPUP_AT_CREDITS = 100;
-/** ...or this close to the end of the 7 days. */
-export const AUTO_TOPUP_BEFORE_END_MS = 60 * 60 * 1000;
 /** After a declined auto top-up, it waits this long before trying the card again. */
 export const AUTO_TOPUP_RETRY_MS = 24 * 60 * 60 * 1000;
 
-export function priceOf(kind: PaymentKind): number {
-  return kind === "signup" ? SIGNUP_CENTS : TOPUP_CENTS;
-}
-
-export function productName(kind: PaymentKind): string {
+export function productName(kind: PaymentKind, pack: Pack): string {
   return kind === "signup"
-    ? `Bookaah start: ${count(SIGNUP_CREDITS)} messages, a free dedicated number and your AI assistant`
-    : `Bookaah top-up: ${count(PACK_CREDITS)} credits and 7 days`;
+    ? `Bookaah start: ${count(pack.credits)} messages, a free dedicated number and your AI assistant`
+    : `Bookaah ${kind === "auto" ? "auto top-up" : "top-up"}: ${count(pack.credits)} messages`;
 }
 
-/** What every payment screen says (scope 12: credit expiry and zero-balance reminders). */
+/** What every payment screen says (scope 12: credits and zero-balance reminders). */
 export const PAYMENT_TERMS =
-  "Messages last 7 days from your latest purchase or until they're used, whichever comes first, and unused messages expire. Reminders for booked clients still send at zero and come off your next top-up. Prices in AUD, including GST.";
+  "Your messages never expire. Reminders for booked clients still send at zero and come off your next top-up. Prices in AUD, including GST.";
 
-export const AUTO_TOPUP_RULE = `Charges your saved card ${dollars(TOPUP_CENTS)} when you're down to 100 credits or your 7 days are about to end. Switch it off any time.`;
+export function autoTopupRule(pack: Pack): string {
+  return `Charges your saved card ${dollars(pack.cents)} for ${count(pack.credits)} messages when you're down to ${AUTO_TOPUP_AT_CREDITS} credits. Switch it off any time.`;
+}
 
 /** Where Stripe sends her back to. Only Bookaah's own addresses; anything else gets bookaah.com. */
 export function returnOrigin(origin: string | undefined): string {
@@ -81,6 +105,7 @@ export function formBody(params: Record<string, string | number | boolean | unde
 /** The Checkout page for a sign-up or a top-up. The card is saved for later top-ups. */
 export function checkoutParams(
   kind: "signup" | "topup",
+  pack: Pack,
   customer: string,
   paymentId: string,
   origin: string,
@@ -92,8 +117,8 @@ export function checkoutParams(
     client_reference_id: paymentId,
     "line_items[0][quantity]": 1,
     "line_items[0][price_data][currency]": "aud",
-    "line_items[0][price_data][unit_amount]": priceOf(kind),
-    "line_items[0][price_data][product_data][name]": productName(kind),
+    "line_items[0][price_data][unit_amount]": pack.cents,
+    "line_items[0][price_data][product_data][name]": productName(kind, pack),
     "payment_intent_data[setup_future_usage]": "off_session",
     "payment_intent_data[metadata][payment_id]": paymentId,
     "payment_intent_data[metadata][kind]": kind,
@@ -110,18 +135,19 @@ export function checkoutParams(
 
 /** A charge to the saved card, made while she's away (auto top-up). */
 export function autoChargeParams(
+  pack: Pack,
   customer: string,
   paymentMethod: string,
   paymentId: string,
 ): Record<string, string | number | boolean> {
   return {
-    amount: TOPUP_CENTS,
+    amount: pack.cents,
     currency: "aud",
     customer,
     payment_method: paymentMethod,
     off_session: true,
     confirm: true,
-    description: productName("auto"),
+    description: productName("auto", pack),
     "metadata[payment_id]": paymentId,
     "metadata[kind]": "auto",
   };
@@ -141,7 +167,6 @@ export function cardLabel(brand: string | null | undefined, last4: string | null
 export function autoTopupDue(
   a: {
     credits: number;
-    period_ends_at: string | null;
     bookaah_number: string | null;
     stripe_customer_id: string | null;
     stripe_payment_method: string | null;
@@ -156,9 +181,7 @@ export function autoTopupDue(
     const failed = new Date(a.auto_topup_failed_at).getTime();
     if (now.getTime() - failed < AUTO_TOPUP_RETRY_MS) return false;
   }
-  if (a.credits <= AUTO_TOPUP_AT_CREDITS) return true;
-  if (!a.period_ends_at) return false;
-  return new Date(a.period_ends_at).getTime() - now.getTime() <= AUTO_TOPUP_BEFORE_END_MS;
+  return a.credits <= AUTO_TOPUP_AT_CREDITS;
 }
 
 const enc = new TextEncoder();
@@ -204,13 +227,17 @@ export async function stripeSignatureOk(
 }
 
 /** The words on a payment in her history. */
-export function paymentLine(p: { kind: string; amount_cents: number; status: string }): string {
+export function paymentLine(p: {
+  kind: string;
+  amount_cents: number;
+  status: string;
+  credits?: number | null;
+}): string {
+  const n = p.credits ? `${count(p.credits)} messages` : "";
   const what =
     p.kind === "signup"
-      ? `Start: ${count(SIGNUP_CREDITS)} messages`
-      : p.kind === "auto"
-        ? "Auto top-up"
-        : "Top-up";
+      ? `Start: ${n || `${count(SIGNUP_CREDITS)} messages`}`
+      : `${p.kind === "auto" ? "Auto top-up" : "Top-up"}${n ? `: ${n}` : ""}`;
   const status =
     p.status === "paid" ? "" : p.status === "failed" ? " · didn’t go through" : " · waiting";
   return `${what} · ${dollars(p.amount_cents)}${status}`;

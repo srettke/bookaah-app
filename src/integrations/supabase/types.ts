@@ -100,6 +100,11 @@ export type Database = {
       };
       accounts: {
         Row: {
+          onboard_sent: Json;
+          out_of_credits_at: string | null;
+          referral_code: string | null;
+          referred_by: string | null;
+          referral_credited_at: string | null;
           auto_topup_failed_at: string | null;
           bookaah_number: string | null;
           card_label: string;
@@ -121,6 +126,11 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          onboard_sent?: Json;
+          out_of_credits_at?: string | null;
+          referral_code?: string | null;
+          referred_by?: string | null;
+          referral_credited_at?: string | null;
           auto_topup_failed_at?: string | null;
           bookaah_number?: string | null;
           card_label?: string;
@@ -141,6 +151,11 @@ export type Database = {
           warned?: NonNullable<Json>;
         };
         Update: {
+          onboard_sent?: Json;
+          out_of_credits_at?: string | null;
+          referral_code?: string | null;
+          referred_by?: string | null;
+          referral_credited_at?: string | null;
           auto_topup_failed_at?: string | null;
           bookaah_number?: string | null;
           card_label?: string;
@@ -172,6 +187,7 @@ export type Database = {
       };
       bookings: {
         Row: {
+          made_by: string;
           address: string;
           alert_at: string | null;
           alert_reason: string | null;
@@ -206,6 +222,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          made_by?: string;
           address?: string;
           alert_at?: string | null;
           alert_reason?: string | null;
@@ -239,6 +256,7 @@ export type Database = {
           deposit_paid_at?: string | null;
         };
         Update: {
+          made_by?: string;
           address?: string;
           alert_at?: string | null;
           alert_reason?: string | null;
@@ -581,6 +599,7 @@ export type Database = {
       };
       payments: {
         Row: {
+          credits: number | null;
           amount_cents: number;
           applied_at: string | null;
           created_at: string;
@@ -595,6 +614,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          credits?: number | null;
           amount_cents: number;
           applied_at?: string | null;
           created_at?: string;
@@ -608,6 +628,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          credits?: number | null;
           amount_cents?: number;
           applied_at?: string | null;
           created_at?: string;
@@ -632,6 +653,8 @@ export type Database = {
       };
       profiles: {
         Row: {
+          auto_topup_pack: string;
+          last_seen_at: string | null;
           ai_stops_after_booking: boolean;
           assistant_name: string;
           auto_topup: boolean;
@@ -673,6 +696,8 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          auto_topup_pack?: string;
+          last_seen_at?: string | null;
           ai_stops_after_booking?: boolean;
           assistant_name?: string;
           auto_topup?: boolean;
@@ -713,6 +738,8 @@ export type Database = {
           deposit_rules?: NonNullable<Json>;
         };
         Update: {
+          auto_topup_pack?: string;
+          last_seen_at?: string | null;
           ai_stops_after_booking?: boolean;
           assistant_name?: string;
           auto_topup?: boolean;
@@ -1129,6 +1156,11 @@ export type Database = {
     };
     Functions: {
       badge_count: { Args: { p_user?: string }; Returns: number };
+      claim_onboard: {
+        Args: { p_user: string; p_key: string; p_count_last: boolean };
+        Returns: boolean;
+      };
+      referral_code_for: { Args: { p_user: string }; Returns: string };
       apply_payment: { Args: { p_intent: string; p_payment: string }; Returns: string };
       claim_number_order: { Args: { p_user: string }; Returns: string };
       claim_sales_reply: { Args: { p_lead: string }; Returns: boolean };

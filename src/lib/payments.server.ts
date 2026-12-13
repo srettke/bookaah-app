@@ -12,6 +12,7 @@ import { HER_FIELDS, alertHer } from "./booking-jobs.server";
 import { welcomeFor } from "./me.server";
 import { orderNumberFor } from "./number.server";
 import { emailOwnerPaid } from "./owner-email.server";
+import { textPaidWelcome, textReferrer } from "./onboarding.server";
 import {
   autoChargeParams,
   autoTopupDue,
@@ -19,8 +20,9 @@ import {
   checkoutParams,
   formBody,
   ISSUE_NUMBERS,
-  priceOf,
-  SIGNUP_CREDITS,
+  packOf,
+  SIGNUP_PACK,
+  type PackId,
   type PaymentKind,
 } from "./payments";
 
@@ -123,6 +125,7 @@ export async function startCheckoutFor(
   userId: string,
   kind: "signup" | "topup",
   origin: string,
+  packId?: PackId,
 ): Promise<CheckoutResult> {
   if (!paymentsOn()) return { error: "off" };
   const { data: account } = await admin
@@ -136,11 +139,12 @@ export async function startCheckoutFor(
   if (kind === "topup" && !account.bookaah_number && (ISSUE_NUMBERS || !account.signup_paid_at))
     return { error: "no_number" };
 
+  const pack = kind === "signup" ? SIGNUP_PACK : packOf(packId);
   const customer = await customerFor(admin, userId);
   if (!customer) return { error: "failed" };
   const { data: payment, error } = await admin
     .from("payments")
-    .insert({ user_id: userId, kind, amount_cents: priceOf(kind) })
+    .insert({ user_id: userId, kind, amount_cents: pack.cents, credits: pack.credits })
     .select("id")
     .single();
   if (error || !payment) {
@@ -150,7 +154,7 @@ export async function startCheckoutFor(
   const session = await stripe(
     "POST",
     "/checkout/sessions",
-    checkoutParams(kind, customer, payment.id, origin),
+    checkoutParams(kind, pack, customer, payment.id, origin),
     `checkout-${payment.id}`,
   );
   const url = str(session.body["url"]);
@@ -186,7 +190,10 @@ async function saveCard(admin: Admin, userId: string, intent: Record<string, unk
     .eq("user_id", userId);
 }
 
-/** Applies a paid payment once; after a sign-up, gets her number. */
+/**
+ * Applies a paid payment once (its credits go on straight away, sign-up included); after a
+ * sign-up, texts her where to start and gets her number.
+ */
 async function applyPaid(admin: Admin, paymentId: string, userId: string, intentId: string) {
   const { data: kind, error } = await admin.rpc("apply_payment", {
     p_payment: paymentId,
@@ -197,17 +204,19 @@ async function applyPaid(admin: Admin, paymentId: string, userId: string, intent
     return;
   }
   if (kind !== "signup") return;
-  if (!ISSUE_NUMBERS) {
-    // Test prices: no number is bought; the first week's credits start now instead.
-    await admin
-      .from("accounts")
-      .update({
-        credits: SIGNUP_CREDITS,
-        period_ends_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-      })
-      .eq("user_id", userId)
-      .is("bookaah_number", null);
-  } else {
+  // Straight after paying, before the number (which can take a while): how to get started.
+  try {
+    await textPaidWelcome(admin, userId);
+  } catch (e) {
+    console.error("Paid text not sent", e instanceof Error ? e.message : e);
+  }
+  // Whoever invited her gets their free messages (apply_payment added them) and is told.
+  try {
+    await textReferrer(admin, userId);
+  } catch (e) {
+    console.error("Referral text not sent", e instanceof Error ? e.message : e);
+  }
+  if (ISSUE_NUMBERS) {
     const result = await orderNumberFor(userId);
     if (result.status === "active") {
       try {
@@ -267,34 +276,34 @@ export async function settleCheckout(
 /** Tops up, from the saved card, every account with auto top-up on that's due. */
 export async function runAutoTopups(admin: Admin, now: Date): Promise<void> {
   if (!paymentsOn()) return;
-  const soon = new Date(now.getTime() + 60 * 60 * 1000).toISOString();
   const { data: accounts } = await admin
     .from("accounts")
     .select(
-      "user_id, credits, period_ends_at, bookaah_number, stripe_customer_id, stripe_payment_method, auto_topup_failed_at",
+      "user_id, credits, bookaah_number, stripe_customer_id, stripe_payment_method, auto_topup_failed_at",
     )
     .not("stripe_payment_method", "is", null)
     .eq("number_status", "active")
-    .or(`credits.lte.100,period_ends_at.lte.${soon}`)
+    .lte("credits", 100)
     .limit(50);
   for (const a of accounts ?? []) {
     const { data: her } = await admin
       .from("profiles")
-      .select(`${HER_FIELDS}, auto_topup`)
+      .select(`${HER_FIELDS}, auto_topup, auto_topup_pack`)
       .eq("id", a.user_id)
       .maybeSingle();
     if (!her || !autoTopupDue(a, her.auto_topup, now)) continue;
+    const pack = packOf(her.auto_topup_pack);
     // Claimed first: only one auto top-up can be waiting per account.
     const { data: payment, error } = await admin
       .from("payments")
-      .insert({ user_id: a.user_id, kind: "auto", amount_cents: priceOf("auto") })
+      .insert({ user_id: a.user_id, kind: "auto", amount_cents: pack.cents, credits: pack.credits })
       .select("id")
       .single();
     if (error || !payment) continue;
     const charge = await stripe(
       "POST",
       "/payment_intents",
-      autoChargeParams(a.stripe_customer_id ?? "", a.stripe_payment_method ?? "", payment.id),
+      autoChargeParams(pack, a.stripe_customer_id ?? "", a.stripe_payment_method ?? "", payment.id),
       `auto-${payment.id}`,
     );
     const intentId = str(charge.body["id"]);

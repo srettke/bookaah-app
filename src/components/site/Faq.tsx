@@ -1,3 +1,5 @@
+import { PACKS_LINE } from "@/lib/payments";
+
 export function Faq() {
   return (
     <section id="faq" style={{ padding: "72px 24px", background: "var(--bk-tint)" }}>
@@ -205,8 +207,9 @@ export function Faq() {
                 color: "var(--bk-text)",
               }}
             >
-              We'll warn you at 100 messages left and when your week is nearly up. Top up $100 any
-              time. Reminders for confirmed bookings still go out, and come off your next top-up.
+              We'll warn you at 100 messages left. Top up any time: {PACKS_LINE}, and your messages
+              never expire. Reminders for confirmed bookings still go out, and come off your next
+              top-up.
             </p>
           </details>
           <details

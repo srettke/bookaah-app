@@ -5,6 +5,8 @@ import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { LEAD_COOKIE, leadCodeFromCookies } from "@/lib/sales";
 import { claimLeadCode } from "@/lib/sales.functions";
+import { REF_COOKIE, referralCodeFromCookies } from "@/lib/referrals";
+import { claimReferral } from "@/lib/referrals.functions";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -34,5 +36,30 @@ function SignedIn() {
         document.cookie = `${LEAD_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax; Secure`;
       });
   }, [claim]);
+  // Someone's invite link (bookaah.com/r/<code>): her account is linked to them, once.
+  const claimRef = useServerFn(claimReferral);
+  useEffect(() => {
+    const code = referralCodeFromCookies(document.cookie);
+    if (!code) return;
+    claimRef({ data: { code } })
+      .catch(() => undefined)
+      .finally(() => {
+        document.cookie = `${REF_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax; Secure`;
+      });
+  }, [claimRef]);
+  // When she last opened Bookaah, for the "you haven't opened Bookaah" text (at most hourly).
+  useEffect(() => {
+    void (async () => {
+      const { data } = await supabase.auth.getSession();
+      const id = data.session?.user.id;
+      if (!id) return;
+      const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+      await supabase
+        .from("profiles")
+        .update({ last_seen_at: new Date().toISOString() })
+        .eq("id", id)
+        .or(`last_seen_at.is.null,last_seen_at.lt.${hourAgo}`);
+    })().catch(() => undefined);
+  }, []);
   return <Outlet />;
 }

@@ -14,13 +14,12 @@ export const STUCK_TEXTS_ON: boolean = true;
 /** Alerts (not confirmed, rate them, credits) go as a text when no push reaches her (1 credit). */
 export const ALERT_SMS_ON: boolean = true;
 
-export type SendBlock = "no_number" | "no_credits" | "week_over" | "opted_out" | "blocked";
+export type SendBlock = "no_number" | "no_credits" | "opted_out" | "blocked";
 
 type SendAccount = {
   bookaah_number: string | null;
   number_status: string;
   credits: number;
-  period_ends_at: string | null;
 };
 type SendClient = { opted_out: boolean; blocked: boolean };
 
@@ -31,7 +30,7 @@ export function canText(
   return SENDING_ON && Boolean(account?.bookaah_number) && account?.number_status === "active";
 }
 
-/** Why a text can't go out, or null when it can. Outgoing stops when credits or the week run out. */
+/** Why a text can't go out, or null when it can. Outgoing stops when credits run out (they never expire). */
 export function sendBlock(
   account: SendAccount | null | undefined,
   client: SendClient,
@@ -43,8 +42,6 @@ export function sendBlock(
   if (client.blocked) return "blocked";
   // Opting out stops bulk messages only; booking texts still go.
   if (bulk && client.opted_out) return "opted_out";
-  if (!account.period_ends_at || new Date(account.period_ends_at).getTime() <= now.getTime())
-    return "week_over";
   if (account.credits < cost) return "no_credits";
   return null;
 }

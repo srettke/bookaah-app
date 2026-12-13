@@ -80,7 +80,6 @@ export interface OwnerContext {
   services: AiService[];
   bufferMinutes: number;
   credits: number;
-  periodEnds: Date | null;
   pinSet: boolean;
   /** Her templates with words in them, by name, for texts to clients. */
   templates: { name: string; text: string }[];
@@ -234,7 +233,7 @@ export function ownerPrompt(ctx: OwnerContext): string {
         ]
       : []),
     "",
-    `Credits: ${ctx.credits} left${ctx.periodEnds ? `, and her week ends ${at(ctx, ctx.periodEnds).label}` : ""}.`,
+    `Credits: ${ctx.credits} left (they never expire).`,
   ].join("\n");
 }
 

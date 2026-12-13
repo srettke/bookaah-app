@@ -84,7 +84,7 @@ export function reminderAskText(template: string, when: string): string {
 
 /** Texts to her about a client's booking. */
 export function confirmNoticeText(
-  kind: "confirmed" | "cant" | "unconfirmed" | "rate",
+  kind: "confirmed" | "no_directions" | "cant" | "unconfirmed" | "rate",
   who: string,
   when: string,
   theirWords = "",
@@ -95,6 +95,9 @@ export function confirmNoticeText(
   switch (kind) {
     case "confirmed":
       return `${who} has confirmed ${when}.`;
+    // An incall with no Arrival template: she has to tell them how to find her (owner's request).
+    case "no_directions":
+      return `${who} has confirmed ${when} but hasn't been sent directions yet. Text them how to find you, or add an Arrival template in Bookaah (Settings › Templates) so it goes automatically.`;
     case "cant":
       return `${who} replied about ${when} and may not be coming.${said} Check Messages in Bookaah.`;
     case "unconfirmed":
@@ -104,21 +107,16 @@ export function confirmNoticeText(
   }
 }
 
-export type CreditWarning = "100" | "2d" | "1d" | "out" | "ended";
+export type CreditWarning = "100" | "out";
 
-/** Which credit warning is due (scope 12): at 100 credits left, 2 days left and 1 day left. */
-export function creditWarningDue(
-  credits: number,
-  periodEnds: Date | null,
-  now: Date,
-  sent: readonly string[],
-): CreditWarning | null {
-  const daysLeft = periodEnds ? (periodEnds.getTime() - now.getTime()) / (24 * 60 * MIN) : null;
+/**
+ * Which credit warning is due (scope 12): at 100 credits left and when they run out. Credits
+ * don't expire (owner's decision, 13 Dec 2026), so there are no end-of-week warnings. Each goes
+ * once until she tops up.
+ */
+export function creditWarningDue(credits: number, sent: readonly string[]): CreditWarning | null {
   const order: [CreditWarning, boolean][] = [
-    ["ended", daysLeft !== null && daysLeft <= 0],
     ["out", credits <= 0],
-    ["1d", daysLeft !== null && daysLeft > 0 && daysLeft <= 1],
-    ["2d", daysLeft !== null && daysLeft > 1 && daysLeft <= 2],
     ["100", credits > 0 && credits <= 100],
   ];
   return order.find(([key, due]) => due && !sent.includes(key))?.[0] ?? null;
@@ -128,13 +126,7 @@ export function creditWarningText(kind: CreditWarning, credits: number): string 
   switch (kind) {
     case "100":
       return `Bookaah: you've got ${credits} credits left. Top up in Bookaah to keep your texts and assistant going.`;
-    case "2d":
-      return "Bookaah: your week ends in 2 days. Top up in Bookaah to keep your texts and assistant going.";
-    case "1d":
-      return "Bookaah: your week ends tomorrow. Top up in Bookaah to keep your texts and assistant going.";
     case "out":
       return "Bookaah: you're out of credits, so texts and your assistant have stopped. Top up in Bookaah.";
-    case "ended":
-      return "Bookaah: your week has ended, so texts and your assistant have stopped. Top up in Bookaah.";
   }
 }

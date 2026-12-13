@@ -1,7 +1,8 @@
 /**
  * Texts to people who registered on Bookaah but haven't paid for their number (owner's request,
  * 13 Dec 2026): 2 hours, 24 hours and 3 days after they registered, from the sales number, never
- * overnight in her time zone. Pure, so the timing and wording are tested; sending is
+ * overnight in her time zone. She's registered, so they carry no STOP line (owner's decision,
+ * 13 Dec 2026), but a STOP reply is still honoured. Pure, so the timing and wording are tested; sending is
  * signup-nudges.server.ts.
  */
 import { videoLink } from "./sales";
@@ -49,11 +50,11 @@ export function nudgeText(index: number, setupDone: boolean, code?: string | nul
   if (index === 0) {
     const video = `See it in action in under 90 seconds: ${videoLink(code)}`;
     return setupDone
-      ? `Bookaah: your assistant is set up and ready to go. ${video} Then get your number and start taking bookings: ${LINK} Reply STOP to opt out`
-      : `Bookaah: you're nearly there. ${video} Then finish setting up your assistant and get your number: ${LINK} Reply STOP to opt out`;
+      ? `Bookaah: your assistant is set up and ready to go. ${video} Then get your number and start taking bookings: ${LINK}`
+      : `Bookaah: you're nearly there. ${video} Then finish setting up your assistant and get your number: ${LINK}`;
   }
   if (index === 1) {
-    return `Bookaah: your assistant is still waiting for you. Pick up where you left off and get your number: ${LINK} Reply STOP to opt out`;
+    return `Bookaah: your assistant is still waiting for you. Pick up where you left off and get your number: ${LINK}`;
   }
-  return `Bookaah: last reminder. $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Get your number: ${LINK} Reply STOP to opt out`;
+  return `Bookaah: last reminder. $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Get your number: ${LINK}`;
 }

@@ -71,7 +71,7 @@ Every click is in the go-live guide (Word and PDF, 11 December 2026). The order 
 Every push to `main` builds and deploys again on its own.
 
 Until payments are switched on, [`supabase/new-week.sql`](supabase/new-week.sql) starts a new
-week (1,000 credits for 7 days) when one ends.
+week of credits by hand. Credits no longer expire (13 Dec 2026), so it's rarely needed.
 
 Sign-in is by mobile: Supabase texts a 6-digit code through its **Send SMS hook**
 (Authentication › Auth Hooks, HTTPS,

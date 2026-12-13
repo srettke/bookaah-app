@@ -24,7 +24,7 @@ export async function deliverTextFor(
   const [{ data: account }, { data: client }] = await Promise.all([
     supabaseAdmin
       .from("accounts")
-      .select("bookaah_number, number_status, credits, period_ends_at")
+      .select("bookaah_number, number_status, credits")
       .eq("user_id", userId)
       .maybeSingle(),
     supabaseAdmin

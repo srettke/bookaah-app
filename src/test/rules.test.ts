@@ -4,7 +4,7 @@ import { bookingNeeds, reminderDue, safetyState } from "@/lib/booking-rules";
 import { bulkAudience, bulkMessage, bulkRoom } from "@/lib/bulk";
 import { canChangeRating, isRegular, networkColour } from "@/lib/traffic-light";
 import { normaliseAuMobile } from "@/lib/phone";
-import { firstWeekEnds, FIRST_WEEK_CREDITS, orderOutcome } from "@/lib/number-order";
+import { orderOutcome, STARTING_CREDITS } from "@/lib/number-order";
 import { sendBlock, sendOutcome, supplierNumber } from "@/lib/sending";
 import { isCodeText, isStopReply, readInbound, signatureOk } from "@/lib/replies";
 import { bookingLine } from "@/lib/format";
@@ -171,20 +171,16 @@ describe("bulk messages", () => {
 });
 
 describe("credit warnings", () => {
-  it("warns at 100 credits left, 2 days left and 1 day left", () => {
-    expect(creditWarning(101, 3)).toBeNull();
-    expect(creditWarning(100, 3)).toBe("100 credits left.");
-    expect(creditWarning(500, 2)).toBe("2 days left this week.");
-    expect(creditWarning(500, 1)).toBe("1 day left this week.");
+  it("warns at 100 credits left and when they're gone (credits never expire)", () => {
+    expect(creditWarning(101)).toBeNull();
+    expect(creditWarning(100)).toBe("100 credits left.");
+    expect(creditWarning(0)).toBe("You’re out of credits.");
   });
 });
 
 describe("ordering a number", () => {
-  it("a new number starts with 1,000 credits for 7 days", () => {
-    expect(FIRST_WEEK_CREDITS).toBe(1000);
-    expect(firstWeekEnds(new Date("2026-12-10T00:00:00Z")).toISOString()).toBe(
-      "2026-12-17T00:00:00.000Z",
-    );
+  it("a number without payments switched on starts with 1,000 credits", () => {
+    expect(STARTING_CREDITS).toBe(1000);
   });
   it("stores the bought number as +614XXXXXXXX", () => {
     expect(orderOutcome(201, { number: "61485900199", renew_date: "2027-12-10" })).toEqual({
@@ -214,20 +210,17 @@ describe("sending a text", () => {
     bookaah_number: "+61400000001",
     number_status: "active",
     credits: 5,
-    period_ends_at: "2026-12-12T10:00:00Z",
   };
   const client = { opted_out: false, blocked: false };
 
-  it("sends when there is a number, credits and time left in the week", () => {
+  it("sends when there is a number and credits", () => {
     expect(sendBlock(account, client, 1, now)).toBeNull();
   });
   it("stops outgoing texts when credits run out", () => {
     expect(sendBlock({ ...account, credits: 1 }, client, 2, now)).toBe("no_credits");
   });
-  it("stops outgoing texts when the week has ended", () => {
-    expect(sendBlock({ ...account, period_ends_at: "2026-12-10T09:59:00Z" }, client, 1, now)).toBe(
-      "week_over",
-    );
+  it("keeps sending however long ago she bought her credits", () => {
+    expect(sendBlock(account, client, 1, new Date("2030-01-01T00:00:00Z"))).toBeNull();
   });
   it("never texts without a working number", () => {
     expect(sendBlock({ ...account, bookaah_number: null }, client, 1, now)).toBe("no_number");

@@ -6,15 +6,7 @@
  */
 import type { ChatMessage } from "./ai-reply";
 import { readContactsFile } from "./client-import";
-import {
-  count,
-  dollars,
-  PACK_CREDITS,
-  PER_MESSAGE,
-  SIGNUP_CENTS,
-  SIGNUP_CREDITS,
-  TOPUP_CENTS,
-} from "./payments";
+import { count, dollars, PER_MESSAGE, SIGNUP_CENTS, SIGNUP_CREDITS, PACKS_LINE } from "./payments";
 import { normaliseAuMobile } from "./phone";
 
 /** The number sales texts come from and replies go to (the owner's old Bookaah number). */
@@ -192,10 +184,11 @@ export function salesFacts(): string {
     'She can text her assistant from her own phone: "what have I got tomorrow?", "move my 12pm to 3pm", "text my Melbourne clients I\'m there Monday". Group texts need her YES and a PIN.',
     "Client safety: a shared colour history of client numbers across Bookaah providers (green, orange, red), deposits by her own PayID for any booking she chooses, confirmation texts and reminders before bookings, and optional I'm Safe check-ins with a panic button for outcalls.",
     "Bookaah never takes commission (0%) and never handles clients' money. Data is kept in Australia. Every group text has an opt-out.",
-    `Price: ${PER_MESSAGE} a message. ${dollars(SIGNUP_CENTS)} to start gets ${count(SIGNUP_CREDITS)} messages, with the dedicated number free, full AI features and her personal assistant. Messages last 7 days or until used, whichever comes first. Top-ups are ${dollars(TOPUP_CENTS)} for another ${count(PACK_CREDITS)} messages and a fresh 7 days. Incoming texts are free. Optional auto top-up.`,
+    `Price: from ${PER_MESSAGE} a message. ${dollars(SIGNUP_CENTS)} to start gets ${count(SIGNUP_CREDITS)} messages, with the dedicated number free, full AI features and her personal assistant. Messages never expire. Top-ups any time: ${PACKS_LINE} (the bigger the pack, the cheaper each message). Incoming texts are free. Optional auto top-up.`,
     "The $1,000 first-week guarantee: if Bookaah doesn't make her $1,000 in her first week, Bookaah pays her $1,000. Conditions apply (her assistant must be on for at least 24 hours, among others): bookaah.com/guarantee-terms.",
     "How signing up works (say it this way, and don't quote the price here unless she asks what it costs): sign in at bookaah.com with your mobile, set your menu, hours and assistant, buy your credits, and you're ready to earn more without sitting on your phone for hours texting. Her number arrives as soon as she buys her credits, ready for her ads.",
     "There's a 90-second video on bookaah.com showing it in use.",
+    "If she's already a Bookaah customer and asks how to do something, the step-by-step guide is bookaah.com/start. Hand over anything about a payment, her number or her account.",
   ].join("\n");
 }
 

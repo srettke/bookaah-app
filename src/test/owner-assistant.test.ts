@@ -140,7 +140,6 @@ function context(patch: Partial<OwnerContext> = {}): OwnerContext {
     ],
     bufferMinutes: 15,
     credits: 900,
-    periodEnds: new Date("2026-12-19T05:24:00Z"),
     pinSet: true,
     templates: [{ name: "Directions", text: "I'm at 12 King St, text me when you're outside x" }],
     places: ["Melbourne"],

@@ -49,7 +49,7 @@ export function FinalCta() {
           Get your number
         </Link>
         <p style={{ margin: "0", fontSize: "16px", fontWeight: "700" }}>
-          {PER_MESSAGE} a message · 0% commission · $1,000 first-week guarantee
+          From {PER_MESSAGE} a message · never expires · 0% commission · $1,000 first-week guarantee
         </p>
       </div>
     </section>

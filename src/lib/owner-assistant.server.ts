@@ -55,7 +55,6 @@ type Account = {
   bookaah_number: string | null;
   number_status: string;
   credits: number;
-  period_ends_at: string | null;
 } | null;
 type Row = { direction: string; sender: string; body: string; created_at: string };
 
@@ -361,7 +360,6 @@ async function ownerContext(
     services: me.ctx.services,
     bufferMinutes: me.profile.buffer_minutes,
     credits: account?.credits ?? 0,
-    periodEnds: account?.period_ends_at ? new Date(account.period_ends_at) : null,
     pinSet: me.profile.assistant_pin_hash !== "",
     templates: allTemplates(me.profile.templates).map((t) => ({ name: t.name, text: t.text })),
     places: placesOf(periodsQ.data ?? [], clients),
@@ -595,6 +593,7 @@ async function carryOut(
         .insert({
           user_id: userId,
           client_id: clientId,
+          made_by: "assistant",
           starts_at: change.starts_at,
           ends_at: change.ends_at,
           minutes: change.minutes,

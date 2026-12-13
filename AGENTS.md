@@ -43,7 +43,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0031_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0032_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
@@ -131,11 +131,14 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   `(user_id, phone)`, so nothing she has changes and nothing is texted. Why: phones don't let a web
   app read texts, so the import has to come from a file or a picture she chooses.
 - Payments (owner's request, 12 Dec 2026) are Stripe, called with plain fetch from
-  `src/lib/payments.server.ts` (server only): a Checkout page for the $200 sign-up (1,000 credits for
-  7 days, number free) or a $100 top-up (500 credits, fresh 7 days); 20c a message since 13 Dec 2026
-  (`PER_MESSAGE`, owner's decision; it was 10c, and earlier buyers keep what they bought) (`startCheckout`), which saves her card; auto top-up charges that
-  card from the every-minute job (`runAutoTopups`, before the credit warnings) when she's at 100
-  credits or in the last hour of her week (`autoTopupDue`), waiting a day after a decline. Prices,
+  `src/lib/payments.server.ts` (server only): a Checkout page for the $200 sign-up (1,000 credits,
+  number free) or a top-up of any pack (`startCheckout`), which saves her card. Packs (owner's
+  decision, 13 Dec 2026) are `PACKS`: $200 for 1,000 (20c), $100 for 400 (25c), $30 for 100 (30c);
+  each payment row keeps its `credits`, added the moment it's paid, sign-up included. Credits never
+  expire (they did after 7 days until 13 Dec 2026; `period_ends_at` is unused). Auto top-up charges
+  that card for her chosen pack (`profiles.auto_topup_pack`) from the every-minute job
+  (`runAutoTopups`, before the credit warnings) at 100 credits (`autoTopupDue`), waiting a day after
+  a decline. Credit warnings are at 100 credits and out, each once until a top-up. Prices,
   what Stripe is asked for and the webhook signature check are pure, in `src/lib/payments.ts`
   (tests: `payments.test.ts`). A payment is applied once by `apply_payment` (0025), from the webhook
   (`src/routes/api/public/stripe.webhook.ts`, signed with `STRIPE_WEBHOOK_SECRET`, at the workers.dev
@@ -144,9 +147,9 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   numbers. Why: card money must never be taken or credited twice, and a page she closes early
   must still count once it's paid.
   Live prices since 12 Dec 2026 (`PAYMENT_TRIAL = false`). For testing, `PAYMENT_TRIAL = true` in
-  `src/lib/payments.ts` makes it $20 to start and $10 a top-up, and a paid sign-up gets its credits and 7 days without a
+  `src/lib/payments.ts` makes every pack a tenth of its price ($20 to start), and a paid sign-up gets its credits and 7 days without a
   number (`ISSUE_NUMBERS`), so testing doesn't buy $110 numbers. Every price on screen comes from
-  those constants. Set it to false for $200 / $100 and real numbers.
+  those constants. Set it to false for the real prices and real numbers.
 - The owner's Sales area (owner's request, 12 Dec 2026): `/app/sales`, shown only to the mobiles in
   `SALES_ADMIN_MOBILES`, and every server fn in `src/lib/sales.functions.ts` checks that first
   (`isSalesAdmin`). Leads (workers who agreed to hear about Bookaah; `source` keeps where they agreed)
@@ -174,6 +177,24 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   (`WatchPage`); `/v/$code` records `video_clicked_at` (and `clicked_at`), leaves the same cookie
   and opens `/watch`. Leads still `sent` 24 hours on get one `videoMessage` (`video_sent_at`), the
   2-hour unpaid nudge carries the video link, and the sales assistant puts it in its replies.
+- Texts to customers as they get going (owner's register, 13 Dec 2026, migration 0031): straight
+  after the sign-up is paid, a text linking `bookaah.com/start` (`StartPage`, the steps from getting
+  the number to topping up); then, from the 5-minute run of `runOnboarding`
+  (`src/lib/onboarding.server.ts`): a day after her number, reminders to put it on her ads, switch
+  her assistant on and add the Home Screen app (each only if not done); her assistant's first
+  booking; day-3 tips for what she hasn't done; day-7 results; day-8 invite link (if she's had a
+  booking); "we miss you" 1, 3 and 7 days after her credits run out (`out_of_credits_at`); and a
+  nudge after 3 days without opening Bookaah (`profiles.last_seen_at`). Rules and words are pure in
+  `src/lib/onboarding.ts` (tests: `onboarding.test.ts`); each is claimed once in
+  `accounts.onboard_sent` (`claim_onboard`). From the sales number, paid by Bookaah, in her Sales
+  conversation, never 9pm–9am her time, at most one a day (the first booking aside), and no STOP line,
+  as she's registered (owner's decision; the unpaid nudges likewise), though a STOP reply is honoured.
+- Invite a friend (owner's request, 13 Dec 2026): each account's `referral_code` (last 4 digits of
+  her mobile, `referral_code_for`) makes `bookaah.com/r/<code>` (`src/routes/r.$code.ts`, cookie
+  `bk_ref`), claimed after sign-in by `claimReferral` into `accounts.referred_by` (never herself,
+  only before she's paid). When the friend's sign-up is paid, `apply_payment` adds 250 credits to the
+  referrer once (`referral_credited_at`) and `textReferrer` tells her. Her link is in Settings ›
+  Billing. Pure parts: `src/lib/referrals.ts`.
 - Emails to the owner (owner's request, 13 Dec 2026): info@bookaah.com gets one email when someone
   new puts their mobile in (the Send SMS hook, `isNewSignup`: number not yet confirmed and
   `app_metadata.signup_emailed` not set, which `markSignupEmailed` then sets) and one when a sign-up
@@ -223,7 +244,9 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   (owner's decision, 11 Dec 2026): a push when she has notifications on, otherwise a text to her
   primary mobile for 1 credit; that text fallback isn't built yet. Bookings the AI makes or holds
   for her OK are always texted to her primary mobile as well (owner's request, 12 Dec 2026): who,
-  when, what and the price, that it's in her calendar and whether the AI has stopped
+  when, what and the price, that it's in her calendar, why one is waiting for her OK (rated orange or
+  red, or outside her hours: `heldBecause`), and, when the AI stops after booking, that it now only
+  handles that booking (13 Dec 2026)
   (`bookingAlertText` in `src/lib/ai-reply.ts`), and so is every hand-over, when the AI is stuck
   with a client and stops for them (`stuckText`, switch `STUCK_TEXTS_ON`). `textHer` (`src/lib/me.server.ts`) sends them from her Bookaah
   number through her Me conversation (`clients.is_me`, pinned in Messages at `/app/messages/me`,
@@ -246,8 +269,9 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   `src/lib/booking-jobs.server.ts` (each claimed by its `bookings.*_sent_at`/`*_at` column first):
   "just confirming our 1pm?" an hour before, a reminder at 30 minutes, a not-confirmed alert to her at
   15, and "did they show / rate them" after. A client's YES (`answerConfirmation`, read before any AI
-  reply) marks it confirmed, texts her and sends her Arrival template. Credit warnings at 100
-  credits, 2 days and 1 day (`runCreditWarnings`, `accounts.warned`). Alerts go by push when one
+  reply) marks it confirmed, texts her and sends her Arrival template; a confirmed incall with no
+  Arrival template texts her to send directions instead (owner's request, 13 Dec 2026). Credit
+  warnings at 100 credits and out (`runCreditWarnings`, `accounts.warned`). Alerts go by push when one
   reaches her, otherwise as a text (`alertHer`, switch `ALERT_SMS_ON`). Why: confirmations protect
   her from no-shows, and they're about bookings already made.
 - Deposits (owner's request, 12 Dec 2026): Settings › Deposits keeps her PayID and rules

@@ -1,21 +1,30 @@
-import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState } from "react";
 
-import { Btn, ToggleRow } from "@/components/app/ui";
+import { toast } from "sonner";
+
+import { Btn, Choice, ToggleRow } from "@/components/app/ui";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useBilling, usePayments, useSave, useStartCheckout } from "@/hooks/use-app-data";
 import type { Tables } from "@/integrations/supabase/types";
 import { formatPhone } from "@/lib/phone";
+import { REFERRAL_CREDITS, referralLink } from "@/lib/referrals";
+import { myReferralCode } from "@/lib/referrals.functions";
 import {
-  AUTO_TOPUP_RULE,
+  autoTopupRule,
   count,
   dollars,
-  PACK_CREDITS,
+  isPackId,
+  PACKS,
+  PACKS_LINE,
+  packOf,
   PAYMENT_TERMS,
   paymentLine,
+  perMessage,
   SIGNUP_CENTS,
   SIGNUP_CREDITS,
-  TOPUP_CENTS,
+  type PackId,
 } from "@/lib/payments";
 
 type Profile = Tables<"profiles">;
@@ -37,10 +46,11 @@ export function BillingSection({
   const on = Boolean(billing?.on);
   const mustPay = on && !account?.bookaah_number && !account?.signup_paid_at;
 
-  const pay = (kind: "signup" | "topup") => {
+  const pay = (kind: "signup" | "topup", pack?: PackId) => {
     setPaying(true);
-    void startCheckout(kind).finally(() => setPaying(false));
+    void startCheckout(kind, pack).finally(() => setPaying(false));
   };
+  const autoPack = packOf(profile.auto_topup_pack);
 
   return (
     <>
@@ -56,8 +66,7 @@ export function BillingSection({
       ) : null}
       <p className="text-[15px] leading-snug text-(--bk-text)">
         {dollars(SIGNUP_CENTS)} to start: {count(SIGNUP_CREDITS)} messages and your number free.
-        Then {dollars(TOPUP_CENTS)} for another {count(PACK_CREDITS)} messages and a fresh 7 days.{" "}
-        {PAYMENT_TERMS}
+        Then top up any time: {PACKS_LINE} messages. {PAYMENT_TERMS}
       </p>
       {account?.card_label ? (
         <p className="text-[15px] font-bold text-(--bk-plum)">Saved card: {account.card_label}</p>
@@ -66,8 +75,8 @@ export function BillingSection({
         label="Auto top-up"
         hint={
           account?.card_label
-            ? AUTO_TOPUP_RULE
-            : `${AUTO_TOPUP_RULE} Your card is saved the first time you pay.`
+            ? autoTopupRule(autoPack)
+            : `${autoTopupRule(autoPack)} Your card is saved the first time you pay.`
         }
       >
         <Switch
@@ -82,6 +91,26 @@ export function BillingSection({
           }
         />
       </ToggleRow>
+      {profile.auto_topup ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-[15px] font-bold text-(--bk-plum)">Auto top-up buys</p>
+          <Choice
+            value={autoPack.id}
+            onChange={(v) =>
+              isPackId(v) &&
+              void save(
+                supabase.from("profiles").update({ auto_topup_pack: v }).eq("id", profile.id),
+                ["profile"],
+                `Auto top-up: ${dollars(packOf(v).cents)}`,
+              )
+            }
+            options={PACKS.map((p) => ({
+              value: p.id,
+              label: `${dollars(p.cents)} · ${count(p.credits)}`,
+            }))}
+          />
+        </div>
+      ) : null}
       {account?.auto_topup_failed_at && profile.auto_topup ? (
         <p className="rounded-xl bg-(--bk-red-soft) px-3 py-2 text-[14px] leading-snug font-bold text-(--bk-red-deep)">
           Your last auto top-up didn’t go through. Tap Top up to pay, and your card is saved again.
@@ -92,13 +121,23 @@ export function BillingSection({
           {paying ? "Opening payment…" : `Pay ${dollars(SIGNUP_CENTS)} and get my number`}
         </Btn>
       ) : (
-        <Btn
-          disabled={paying || (!account?.bookaah_number && !account?.signup_paid_at)}
-          onClick={() => pay("topup")}
-        >
-          {paying ? "Opening payment…" : `Top up ${dollars(TOPUP_CENTS)}`}
-        </Btn>
+        <div className="flex flex-col gap-2">
+          <p className="text-[15px] font-bold text-(--bk-plum)">Top up</p>
+          {PACKS.map((p, i) => (
+            <Btn
+              key={p.id}
+              variant={i === 0 ? "primary" : "outline"}
+              disabled={paying || (!account?.bookaah_number && !account?.signup_paid_at)}
+              onClick={() => pay("topup", p.id)}
+            >
+              {paying
+                ? "Opening payment…"
+                : `${dollars(p.cents)} · ${count(p.credits)} messages · ${perMessage(p)} each`}
+            </Btn>
+          ))}
+        </div>
       )}
+      {account?.bookaah_number ? <InviteFriend /> : null}
       {payments && payments.length > 0 ? (
         <div className="flex flex-col gap-1">
           <p className="text-[15px] font-extrabold text-(--bk-plum)">Payments</p>
@@ -121,5 +160,42 @@ export function BillingSection({
         </div>
       ) : null}
     </>
+  );
+}
+
+/** Her invite link: a friend who joins from it gets her free messages (owner's request). */
+function InviteFriend() {
+  const getCode = useServerFn(myReferralCode);
+  const [code, setCode] = useState<string | null>(null);
+  useEffect(() => {
+    getCode()
+      .then((r) => setCode(r.code))
+      .catch(() => undefined);
+  }, [getCode]);
+  if (!code) return null;
+  const link = `https://${referralLink(code)}`;
+  const share = async () => {
+    const text = `I use Bookaah to book my clients by text. Have a look: ${link}`;
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else {
+        await navigator.clipboard.writeText(link);
+        toast("Link copied");
+      }
+    } catch {
+      // She closed the share sheet.
+    }
+  };
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl bg-(--bk-tint) p-3">
+      <p className="text-[15px] font-extrabold text-(--bk-plum)">Invite a friend</p>
+      <p className="text-[15px] leading-snug text-(--bk-text)">
+        Get {REFERRAL_CREDITS} free messages when someone joins from your link:{" "}
+        <span className="font-bold">{referralLink(code)}</span>
+      </p>
+      <Btn size="md" variant="soft" onClick={() => void share()}>
+        Share my link
+      </Btn>
+    </div>
   );
 }

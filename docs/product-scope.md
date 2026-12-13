@@ -395,10 +395,17 @@ Every booking has a status, shown in the calendar, on Home and in the conversati
 
 ## 12. Pricing and credits
 
-| Item       | Price | Includes                                                                                                                                      |
-| ---------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| At sign-up | $200  | 1,000 credits or 7 days, whichever ends first, with the dedicated number free (20c a message, owner's decision 13 Dec 2026; was 2,000 at 10c) |
-| Top-up     | $100  | 500 credits, and resets the 7-day period from the top-up date                                                                                 |
+| Item             | Price | Includes                                                      |
+| ---------------- | ----- | ------------------------------------------------------------- |
+| At sign-up       | $200  | 1,000 credits (20c a message), with the dedicated number free |
+| Top-up, any time | $200  | 1,000 credits (20c a message)                                 |
+| Top-up, any time | $100  | 400 credits (25c a message)                                   |
+| Top-up, any time | $30   | 100 credits (30c a message)                                   |
+
+Owner's decision, 13 Dec 2026: credits never expire (until then they lasted 7 days, at 10c and then
+20c a message; earlier buyers keep what they bought). A number with no top-up and no texts for 90
+days may be released, after a text at least 14 days before; credits stay on the account. An invited
+friend who pays the sign-up earns the person who invited her 250 free credits.
 
 All prices are in AUD and include GST.
 
@@ -411,17 +418,17 @@ All prices are in AUD and include GST.
 
 ### Warnings
 
-- In the app and by SMS to the primary mobile at **100 credits left**, **2 days left** and **1 day left**.
-- Optional **auto top-up**.
+- In the app and by SMS to the primary mobile at **100 credits left** and when they run out.
+- Optional **auto top-up** of the pack she chooses, at 100 credits.
 
-### When credits or the week run out
+### When credits run out
 
 - Incoming messages are still received and shown in the app.
 - The AI and outgoing messages stop, except reminders and confirmation texts for bookings already in the calendar.
 - Those reminders still send, and their credits are deducted from the next top-up (the balance can go below zero).
 - The user is prompted to top up.
 
-> **Consumer law:** expiry of unused credits after 7 days, and deduction of zero-balance reminders from the next top-up, must be stated clearly at sign-up and on every payment screen.
+> **Consumer law:** the deduction of zero-balance reminders from the next top-up must be stated clearly at sign-up and on every payment screen.
 
 ## 13. Voice-to-text
 

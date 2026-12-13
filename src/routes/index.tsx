@@ -9,7 +9,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Ditch the second phone. Bookaah gives you a dedicated work number and an AI assistant that texts like you, books like you and never sleeps. 20c a message, 0% commission.",
+          "Ditch the second phone. Bookaah gives you a dedicated work number and an AI assistant that texts like you, books like you and never sleeps. From 20c a message, 0% commission.",
       },
       { property: "og:title", content: "Bookaah — Aah, bookings taken care of." },
       {

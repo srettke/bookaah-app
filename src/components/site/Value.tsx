@@ -1,4 +1,4 @@
-import { count, PACK_CREDITS, PER_MESSAGE } from "@/lib/payments";
+import { count, dollars, PACKS, PER_MESSAGE } from "@/lib/payments";
 
 export function Value() {
   return (
@@ -42,8 +42,9 @@ export function Value() {
           <p
             style={{ margin: "0", fontSize: "19px", lineHeight: "1.55", color: "var(--bk-on-ink)" }}
           >
-            Just {PER_MESSAGE} a message. One booking taken while you're asleep or busy pays for a
-            whole pack of {count(PACK_CREDITS)}. Every booking after that is yours, in full.
+            From just {PER_MESSAGE} a message, and they never expire. One booking taken while you're
+            asleep or busy pays for a {dollars(PACKS[1]!.cents)} pack of {count(PACKS[1]!.credits)}.
+            Every booking after that is yours, in full.
           </p>
           <p style={{ margin: "8px 0 0", fontSize: "24px", lineHeight: "1.35", fontWeight: "800" }}>
             {"Time is the one thing you can't buy. "}
@@ -182,7 +183,7 @@ export function Value() {
                 >
                   <path d="M5 12.5l4.5 4.5L19 7.5" />
                 </svg>
-                {PER_MESSAGE} a message, 0% of your bookings
+                From {PER_MESSAGE} a message, 0% of your bookings
               </li>
               <li style={{ display: "flex", gap: "10px", alignItems: "center" }}>
                 <svg

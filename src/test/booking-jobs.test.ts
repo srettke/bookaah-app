@@ -64,11 +64,17 @@ describe("booking texts on the clock", () => {
     expect(confirmNoticeText("confirmed", "Tom", when)).toBe("Tom has confirmed 1pm today.");
   });
 
-  it("warns about credits once each per week", () => {
-    const ends = new Date(NOW.getTime() + 36 * 60 * MIN);
-    expect(creditWarningDue(500, ends, NOW, [])).toBe("2d");
-    expect(creditWarningDue(80, new Date(NOW.getTime() + 5 * 24 * 60 * MIN), NOW, [])).toBe("100");
-    expect(creditWarningDue(80, ends, NOW, ["2d", "100"])).toBeNull();
-    expect(creditWarningDue(0, ends, NOW, ["2d"])).toBe("out");
+  it("warns about credits at 100 and when they run out, once each until she tops up", () => {
+    expect(creditWarningDue(500, [])).toBeNull();
+    expect(creditWarningDue(80, [])).toBe("100");
+    expect(creditWarningDue(80, ["100"])).toBeNull();
+    expect(creditWarningDue(0, ["100"])).toBe("out");
+    expect(creditWarningDue(0, ["100", "out"])).toBeNull();
+  });
+
+  it("tells her a confirmed incall has no directions yet", () => {
+    expect(confirmNoticeText("no_directions", "Tom", "1pm today")).toBe(
+      "Tom has confirmed 1pm today but hasn't been sent directions yet. Text them how to find you, or add an Arrival template in Bookaah (Settings › Templates) so it goes automatically.",
+    );
   });
 });

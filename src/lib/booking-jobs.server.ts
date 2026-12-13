@@ -234,7 +234,7 @@ export async function answerConfirmation(
   const userId = me.profile.id;
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, starts_at, confirm_sent_at, reminder_sent_at")
+    .select("id, starts_at, kind, confirm_sent_at, reminder_sent_at")
     .eq("user_id", userId)
     .eq("client_id", clientId)
     .eq("status", "booked")
@@ -282,35 +282,34 @@ export async function answerConfirmation(
     .select("id")
     .maybeSingle();
   if (!done) return null;
-  if (notify.confirmed) await textHer(admin, her, confirmNoticeText("confirmed", who, when));
-  // Where to go: her Arrival template, sent once they've confirmed (owner's rule).
+  // Where to go: her Arrival template, sent once they've confirmed (owner's rule). An incall
+  // without one is texted to her whatever her settings, as the client doesn't know where to go.
   const arrival = parseTemplates(me.profile.templates).arrival.trim();
+  if (!arrival && booking.kind === "incall") {
+    await textHer(admin, her, confirmNoticeText("no_directions", who, when));
+  } else if (notify.confirmed) {
+    await textHer(admin, her, confirmNoticeText("confirmed", who, when));
+  }
   if (arrival) await textClient(admin, her, clientId, arrival, booking.id);
   return "sent";
 }
 
-/** Credit warnings at 100 credits left, 2 days left and 1 day left (scope 12). */
-export async function runCreditWarnings(admin: Admin, now: Date): Promise<void> {
-  const soon = new Date(now.getTime() + 2 * 24 * 60 * MIN).toISOString();
+/** Credit warnings at 100 credits left and when they run out (scope 12); a top-up resets them. */
+export async function runCreditWarnings(admin: Admin, _now: Date): Promise<void> {
   const { data: accounts } = await admin
     .from("accounts")
-    .select("user_id, credits, period_ends_at, warned")
+    .select("user_id, credits, warned")
     .eq("number_status", "active")
-    .or(`credits.lte.100,period_ends_at.lte.${soon}`)
+    .lte("credits", 100)
     .limit(100);
   for (const a of accounts ?? []) {
-    const warned = (a.warned ?? {}) as { period?: string | null; sent?: string[] };
-    const sent = warned.period === a.period_ends_at ? (warned.sent ?? []) : [];
-    const due = creditWarningDue(
-      a.credits,
-      a.period_ends_at ? new Date(a.period_ends_at) : null,
-      now,
-      sent,
-    );
+    const warned = (a.warned ?? {}) as { sent?: string[] };
+    const sent = warned.sent ?? [];
+    const due = creditWarningDue(a.credits, sent);
     if (!due) continue;
     await admin
       .from("accounts")
-      .update({ warned: { period: a.period_ends_at, sent: [...sent, due] } })
+      .update({ warned: { sent: [...sent, due] } })
       .eq("user_id", a.user_id);
     const { data: her } = await admin
       .from("profiles")

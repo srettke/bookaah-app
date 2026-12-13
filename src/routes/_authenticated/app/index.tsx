@@ -291,11 +291,7 @@ function HomeScreen() {
     );
   };
 
-  const daysLeft = account?.period_ends_at
-    ? Math.max(0, Math.ceil((new Date(account.period_ends_at).getTime() - Date.now()) / 86400000))
-    : 0;
-
-  const warning = account?.bookaah_number ? creditWarning(account.credits, daysLeft) : null;
+  const warning = account?.bookaah_number ? creditWarning(account.credits) : null;
 
   return (
     <>
@@ -321,7 +317,7 @@ function HomeScreen() {
           {account?.bookaah_number || held ? (
             <>
               <span className="text-[20px] font-black text-(--bk-plum)">
-                {account?.credits ?? 0} credits · {daysLeft} {daysLeft === 1 ? "day" : "days"} left
+                {account?.credits ?? 0} credits
               </span>
               <span className="text-[15px] text-(--bk-muted)">
                 {account?.bookaah_number

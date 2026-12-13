@@ -1,5 +1,5 @@
 import { MOBILE_MESSAGE_API, mobileMessageAuth } from "./mobile-message.server";
-import { firstWeekEnds, FIRST_WEEK_CREDITS, orderOutcome } from "./number-order";
+import { orderOutcome, STARTING_CREDITS } from "./number-order";
 
 export type NumberResult = {
   status: "active" | "ordering" | "failed" | "unpaid" | "held";
@@ -77,7 +77,13 @@ export async function orderNumberFor(userId: string): Promise<NumberResult> {
     return { status: "ordering", number: null };
   }
 
-  const now = new Date();
+  // A paid sign-up already has its credits (they came with the payment); without payments
+  // switched on, the number brings them.
+  const { data: paid } = await supabaseAdmin
+    .from("accounts")
+    .select("signup_paid_at")
+    .eq("user_id", userId)
+    .maybeSingle();
   const { error: saveError } = await supabaseAdmin
     .from("accounts")
     .update({
@@ -86,8 +92,7 @@ export async function orderNumberFor(userId: string): Promise<NumberResult> {
       number_error: null,
       number_order_key: null,
       number_renews_on: outcome.renewsOn,
-      credits: FIRST_WEEK_CREDITS,
-      period_ends_at: firstWeekEnds(now).toISOString(),
+      ...(paid?.signup_paid_at ? {} : { credits: STARTING_CREDITS }),
     })
     .eq("user_id", userId)
     .is("bookaah_number", null);

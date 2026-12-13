@@ -230,6 +230,15 @@ export async function runDueReplies(admin: Admin, now: Date = new Date()): Promi
   } catch (e) {
     console.error("Sales not run", e instanceof Error ? e.message : e);
   }
+  // Texts to customers as they get going, every 5 minutes.
+  if (now.getUTCMinutes() % 5 === 0) {
+    try {
+      const { runOnboarding } = await import("./onboarding.server");
+      await runOnboarding(admin, now);
+    } catch (e) {
+      console.error("Onboarding texts not run", e instanceof Error ? e.message : e);
+    }
+  }
   const { data, error } = await admin
     .from("clients")
     .select("id, user_id")
@@ -504,7 +513,7 @@ async function answer(
       .limit(30),
     admin
       .from("accounts")
-      .select("bookaah_number, number_status, credits, period_ends_at")
+      .select("bookaah_number, number_status, credits")
       .eq("user_id", userId)
       .maybeSingle(),
     provider(admin, userId, now),
@@ -626,6 +635,7 @@ async function carryOut(
         address: b.address,
         extras: b.extras as unknown as NonNullable<Json>,
         status: b.status,
+        made_by: "ai",
         deposit_cents: b.deposit_cents ?? null,
         deposit_requested_at: b.deposit_cents ? new Date().toISOString() : null,
         state: me.stateOn(dayKeyIn(new Date(b.starts_at), me.zone)),
@@ -742,6 +752,7 @@ async function carryOut(
         priceCents: b.price_cents,
         status: b.status,
         aiStopped: stopAi,
+        heldBecause: plan.heldBecause,
       }),
       { bookingId },
     );

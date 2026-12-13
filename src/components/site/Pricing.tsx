@@ -2,11 +2,10 @@ import { Link } from "@tanstack/react-router";
 import {
   count,
   dollars,
-  PACK_CREDITS,
+  PACKS_LINE,
   PER_MESSAGE,
   SIGNUP_CENTS,
   SIGNUP_CREDITS,
-  TOPUP_CENTS,
 } from "@/lib/payments";
 
 import { GUARANTEE_LINE, GuaranteeSeal } from "./GuaranteeSeal";
@@ -42,7 +41,7 @@ export function Pricing() {
               color: "var(--bk-plum)",
             }}
           >
-            One booking pays for the week.
+            One booking pays for your messages.
           </h2>
           <p style={{ margin: "0", fontSize: "19px", lineHeight: "1.5", color: "var(--bk-text)" }}>
             No commission. No percentages. No surprises.
@@ -85,6 +84,7 @@ export function Pricing() {
                 color: "var(--bk-plum)",
               }}
             >
+              <span style={{ fontSize: "22px", fontWeight: "800" }}>from</span>
               <span
                 style={{
                   fontSize: "72px",
@@ -99,7 +99,7 @@ export function Pricing() {
             </span>
             <span style={{ fontSize: "18px", fontWeight: "800", color: "var(--bk-text)" }}>
               {dollars(SIGNUP_CENTS)} to start: {count(SIGNUP_CREDITS)} messages and your number
-              free. Then {dollars(TOPUP_CENTS)} per {count(PACK_CREDITS)}.
+              free. Top up any time: {PACKS_LINE}. Your messages never expire.
             </span>
           </div>
           <ul
