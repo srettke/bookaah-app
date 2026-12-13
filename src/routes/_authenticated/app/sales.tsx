@@ -183,6 +183,12 @@ function SalesArea({ number }: { number: string }) {
         Only you can see this. Texts come from {formatPhone(number)} and are paid from your Mobile
         Message balance. Only add people who agreed to hear from you.
       </p>
+      <Link
+        to="/app/sales/report"
+        className="flex h-12 items-center justify-center rounded-full bg-(--bk-plum) px-4 text-[16px] font-extrabold text-(--bk-white)"
+      >
+        Sales report
+      </Link>
       <WaitingForNumber />
       <button
         type="button"

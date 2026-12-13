@@ -33,6 +33,7 @@ import { Route as AuthenticatedAppClientsImportRouteImport } from './routes/_aut
 import { Route as AuthenticatedAppMessagesIndexRouteImport } from './routes/_authenticated/app/messages/index'
 import { Route as AuthenticatedAppMessagesClientIdRouteImport } from './routes/_authenticated/app/messages/$clientId'
 import { Route as AuthenticatedAppMessagesMeRouteImport } from './routes/_authenticated/app/messages/me'
+import { Route as AuthenticatedAppSalesReportRouteImport } from './routes/_authenticated/app/sales_.report'
 import { Route as ApiPublicMobileMessageInboundRouteImport } from './routes/api/public/mobile-message.inbound'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe.webhook'
 import { Route as ApiPublicSupabaseSendSmsRouteImport } from './routes/api/public/supabase.send-sms'
@@ -164,6 +165,12 @@ const AuthenticatedAppMessagesMeRoute =
     path: '/messages/me',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppSalesReportRoute =
+  AuthenticatedAppSalesReportRouteImport.update({
+    id: '/sales_/report',
+    path: '/sales/report',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const ApiPublicMobileMessageInboundRoute =
   ApiPublicMobileMessageInboundRouteImport.update({
     id: '/api/public/mobile-message/inbound',
@@ -211,6 +218,7 @@ export interface FileRoutesByFullPath {
   '/app/clients/import': typeof AuthenticatedAppClientsImportRoute
   '/app/messages/$clientId': typeof AuthenticatedAppMessagesClientIdRoute
   '/app/messages/me': typeof AuthenticatedAppMessagesMeRoute
+  '/app/sales/report': typeof AuthenticatedAppSalesReportRoute
   '/api/public/mobile-message/inbound': typeof ApiPublicMobileMessageInboundRoute
   '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/supabase/send-sms': typeof ApiPublicSupabaseSendSmsRoute
@@ -239,6 +247,7 @@ export interface FileRoutesByTo {
   '/app/clients/import': typeof AuthenticatedAppClientsImportRoute
   '/app/messages/$clientId': typeof AuthenticatedAppMessagesClientIdRoute
   '/app/messages/me': typeof AuthenticatedAppMessagesMeRoute
+  '/app/sales/report': typeof AuthenticatedAppSalesReportRoute
   '/api/public/mobile-message/inbound': typeof ApiPublicMobileMessageInboundRoute
   '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/supabase/send-sms': typeof ApiPublicSupabaseSendSmsRoute
@@ -270,6 +279,7 @@ export interface FileRoutesById {
   '/_authenticated/app/clients_/import': typeof AuthenticatedAppClientsImportRoute
   '/_authenticated/app/messages/$clientId': typeof AuthenticatedAppMessagesClientIdRoute
   '/_authenticated/app/messages/me': typeof AuthenticatedAppMessagesMeRoute
+  '/_authenticated/app/sales_/report': typeof AuthenticatedAppSalesReportRoute
   '/api/public/mobile-message/inbound': typeof ApiPublicMobileMessageInboundRoute
   '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/supabase/send-sms': typeof ApiPublicSupabaseSendSmsRoute
@@ -301,6 +311,7 @@ export interface FileRouteTypes {
     | '/app/clients/import'
     | '/app/messages/$clientId'
     | '/app/messages/me'
+    | '/app/sales/report'
     | '/api/public/mobile-message/inbound'
     | '/api/public/stripe/webhook'
     | '/api/public/supabase/send-sms'
@@ -329,6 +340,7 @@ export interface FileRouteTypes {
     | '/app/clients/import'
     | '/app/messages/$clientId'
     | '/app/messages/me'
+    | '/app/sales/report'
     | '/api/public/mobile-message/inbound'
     | '/api/public/stripe/webhook'
     | '/api/public/supabase/send-sms'
@@ -359,6 +371,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/clients_/import'
     | '/_authenticated/app/messages/$clientId'
     | '/_authenticated/app/messages/me'
+    | '/_authenticated/app/sales_/report'
     | '/api/public/mobile-message/inbound'
     | '/api/public/stripe/webhook'
     | '/api/public/supabase/send-sms'
@@ -554,6 +567,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppMessagesMeRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/app/sales_/report': {
+      id: '/_authenticated/app/sales_/report'
+      path: '/sales/report'
+      fullPath: '/app/sales/report'
+      preLoaderRoute: typeof AuthenticatedAppSalesReportRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/api/public/mobile-message/inbound': {
       id: '/api/public/mobile-message/inbound'
       path: '/api/public/mobile-message/inbound'
@@ -596,6 +616,7 @@ interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppClientsImportRoute: typeof AuthenticatedAppClientsImportRoute
   AuthenticatedAppMessagesClientIdRoute: typeof AuthenticatedAppMessagesClientIdRoute
   AuthenticatedAppMessagesMeRoute: typeof AuthenticatedAppMessagesMeRoute
+  AuthenticatedAppSalesReportRoute: typeof AuthenticatedAppSalesReportRoute
   AuthenticatedAppMessagesIndexRoute: typeof AuthenticatedAppMessagesIndexRoute
 }
 
@@ -610,6 +631,7 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppClientsImportRoute: AuthenticatedAppClientsImportRoute,
   AuthenticatedAppMessagesClientIdRoute: AuthenticatedAppMessagesClientIdRoute,
   AuthenticatedAppMessagesMeRoute: AuthenticatedAppMessagesMeRoute,
+  AuthenticatedAppSalesReportRoute: AuthenticatedAppSalesReportRoute,
   AuthenticatedAppMessagesIndexRoute: AuthenticatedAppMessagesIndexRoute,
 }
 

@@ -276,6 +276,52 @@ export const issueNumberFor = createServerFn({ method: "POST" })
     return result;
   });
 
+export type SalesReportRow = {
+  mobile: string;
+  name: string;
+  registeredAt: string;
+  setupAt: string | null;
+  paidAt: string | null;
+  number: string | null;
+  numberStatus: string;
+  credits: number;
+  /** Her sales lead's code, if she came from our texts. */
+  leadCode: string | null;
+};
+
+/** Everyone who has registered: set up or not, paid or not, and the number issued (owner's request). */
+export const salesReport = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<SalesReportRow[]> => {
+    const db = await ownerOnly(context.userId);
+    const [{ data: profiles }, { data: accounts }, { data: leads }] = await Promise.all([
+      db
+        .from("profiles")
+        .select("id, primary_mobile, working_name, created_at, setup_done_at")
+        .order("created_at", { ascending: false })
+        .limit(5000),
+      db
+        .from("accounts")
+        .select("user_id, signup_paid_at, bookaah_number, number_status, credits")
+        .limit(5000),
+      db.from("sales_leads").select("user_id, code").not("user_id", "is", null).limit(5000),
+    ]);
+    return (profiles ?? []).map((p) => {
+      const a = accounts?.find((x) => x.user_id === p.id);
+      return {
+        mobile: p.primary_mobile ?? "",
+        name: p.working_name,
+        registeredAt: p.created_at,
+        setupAt: p.setup_done_at,
+        paidAt: a?.signup_paid_at ?? null,
+        number: a?.bookaah_number ?? null,
+        numberStatus: a?.number_status ?? "none",
+        credits: a?.credits ?? 0,
+        leadCode: leads?.find((l) => l.user_id === p.id)?.code ?? null,
+      };
+    });
+  });
+
 /** Sends a test email to info@bookaah.com, to check the sign-up and payment emails can go. */
 export const testOwnerEmail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
