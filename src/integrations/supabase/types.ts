@@ -803,6 +803,7 @@ export type Database = {
           source: string;
           status: string;
           unread: boolean;
+          variant: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -820,6 +821,7 @@ export type Database = {
           source?: string;
           status?: string;
           unread?: boolean;
+          variant?: string | null;
         };
         Update: {
           ai_claimed_at?: string | null;
@@ -836,6 +838,7 @@ export type Database = {
           source?: string;
           status?: string;
           unread?: boolean;
+          variant?: string | null;
         };
         Relationships: [];
       };

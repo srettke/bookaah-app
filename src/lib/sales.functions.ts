@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Tables } from "@/integrations/supabase/types";
 import { normaliseAuMobile } from "./phone";
-import { firstMessageFor, SALES_NUMBER, TRIAL_MESSAGES } from "./sales";
+import { firstMessageFor, SALES_NUMBER, TRIAL_MESSAGES, trialSplit } from "./sales";
 import { isSalesAdmin, sendSalesText, textFromSalesNumber } from "./sales.server";
 
 async function admin() {
@@ -29,6 +29,7 @@ export type SalesLead = Pick<
   | "unread"
   | "last_message_at"
   | "created_at"
+  | "variant"
 >;
 
 /** Whether the Sales area shows for this person. */
@@ -45,7 +46,9 @@ export const salesLeads = createServerFn({ method: "POST" })
     const db = await ownerOnly(context.userId);
     const { data } = await db
       .from("sales_leads")
-      .select("id, phone, name, source, status, ai_on, unread, last_message_at, created_at")
+      .select(
+        "id, phone, name, source, status, ai_on, unread, last_message_at, created_at, variant",
+      )
       .order("last_message_at", { ascending: false, nullsFirst: false })
       .order("created_at", { ascending: false })
       .limit(5000);
@@ -99,6 +102,8 @@ export const queueFirstMessages = createServerFn({ method: "POST" })
       .object({
         leadIds: z.array(z.string().uuid()).min(1).max(2000),
         template: z.string().min(20).max(640),
+        // A trial shares the people across TRIAL_MESSAGES instead of using the template.
+        trial: z.boolean().optional(),
       })
       .parse(d),
   )
@@ -108,18 +113,23 @@ export const queueFirstMessages = createServerFn({ method: "POST" })
       .from("sales_leads")
       .select("id, name")
       .in("id", data.leadIds)
-      .in("status", ["new", "failed"]);
+      .in("status", ["new", "failed"])
+      .order("created_at", { ascending: true });
+    const plan = data.trial
+      ? trialSplit(leads ?? []).map((t) => ({ lead: t.person, text: t.text, variant: t.key }))
+      : (leads ?? []).map((lead) => ({ lead, text: data.template, variant: null }));
     let queued = 0;
     const now = Date.now();
-    for (const [i, l] of (leads ?? []).entries()) {
+    for (const [i, { lead, text, variant }] of plan.entries()) {
       const { error } = await db
         .from("sales_leads")
         .update({
           status: "queued",
-          first_message: firstMessageFor(data.template, l.name),
+          first_message: firstMessageFor(text, lead.name),
+          variant,
           queued_at: new Date(now + i).toISOString(),
         })
-        .eq("id", l.id)
+        .eq("id", lead.id)
         .in("status", ["new", "failed"]);
       if (!error) queued += 1;
     }

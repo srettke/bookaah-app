@@ -113,3 +113,26 @@ describe("trial first messages", () => {
     }
   });
 });
+
+describe("trial split and results", () => {
+  it("shares 75 people evenly, 15 per message, and counts results per message", async () => {
+    const { trialSplit, trialResults, TRIAL_MESSAGES } = await import("@/lib/sales");
+    const plan = trialSplit(Array.from({ length: 75 }, (_, i) => i));
+    for (const m of TRIAL_MESSAGES) expect(plan.filter((p) => p.key === m.key)).toHaveLength(15);
+    const results = trialResults([
+      { variant: "guarantee", status: "sent" },
+      { variant: "guarantee", status: "signed_up" },
+      { variant: "guarantee", status: "queued" },
+      { variant: "sleep", status: "opted_out" },
+      { variant: null, status: "replied" },
+    ]);
+    const a = results.find((r) => r.key === "guarantee")!;
+    expect(a).toMatchObject({ people: 3, texted: 2, replied: 1, signedUp: 1, optedOut: 0 });
+    expect(results.find((r) => r.key === "sleep")).toMatchObject({ texted: 1, optedOut: 1 });
+  });
+
+  it("all say $1,000 extra in bookings", async () => {
+    const { TRIAL_MESSAGES } = await import("@/lib/sales");
+    for (const m of TRIAL_MESSAGES) expect(m.text).toContain("$1,000 extra in bookings");
+  });
+});

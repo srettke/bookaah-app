@@ -54,27 +54,27 @@ export const TRIAL_MESSAGES: readonly { key: string; label: string; text: string
   {
     key: "guarantee",
     label: "A. The guarantee",
-    text: "Make $1,000 in bookings in your first week or we pay you $1,000 (T&Cs apply). Get your time back and get more bookings with no splits or commissions, for just 10c a message. Check out how it works: bookaah.com Aah, bookings made easy. That's Bookaah. Reply STOP to opt out",
+    text: "Make $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Get your time back and get more bookings with no splits or commissions, for just 10c a message. Check out how it works: bookaah.com Aah, bookings made easy. That's Bookaah. Reply STOP to opt out",
   },
   {
     key: "sleep",
     label: "B. Waking up to bookings",
-    text: "Imagine waking up to bookings your AI assistant made while you slept. Bookaah texts clients back and books them in. No splits or commissions, just 10c a message. Check out how it works: bookaah.com $1,000 in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
+    text: "Imagine waking up to bookings your AI assistant made while you slept. Bookaah texts clients back and books them in. No splits or commissions, just 10c a message. Check out how it works: bookaah.com $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
   },
   {
     key: "curiosity",
     label: "C. Curiosity",
-    text: "What if every client text got a reply in under a minute, even while you're busy? Bookaah's AI assistant does it for just 10c a message, no commissions. Check out how it works: bookaah.com $1,000 in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
+    text: "What if every client text got a reply in under a minute, even while you're busy? Bookaah's AI assistant does it for just 10c a message, no commissions. Check out how it works: bookaah.com $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
   },
   {
     key: "time-wasters",
     label: "D. Time wasters",
-    text: "Sick of replying to time wasters? Bookaah's AI assistant answers every client text and books the real ones into your calendar. No splits or commissions, just 10c a message. Check out how it works: bookaah.com $1,000 in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
+    text: "Sick of replying to time wasters? Bookaah's AI assistant answers every client text and books the real ones in. No splits or commissions, just 10c a message. Check out how it works: bookaah.com $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
   },
   {
     key: "question",
     label: "E. A question",
-    text: "Quick question: how many bookings do you miss when you can't get to your phone? Bookaah's AI assistant replies and books them in for you, for just 10c a message. Check out how it works: bookaah.com $1,000 in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
+    text: "Quick question: how many bookings do you miss when you can't get to your phone? Bookaah's AI assistant replies and books them in for you, for just 10c a message. Check out how it works: bookaah.com $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
   },
 ];
 
@@ -280,4 +280,48 @@ export function statusAfter(current: LeadStatus, answer: SalesAnswer): LeadStatu
   if (answer.action === "close") return "not_interested";
   if (answer.interested || current === "interested") return "interested";
   return "replied";
+}
+
+/** Shares people across the trial messages in turn, so each message gets an even group. */
+export function trialSplit<T>(people: readonly T[]): { person: T; key: string; text: string }[] {
+  return people.map((person, i) => {
+    const m = TRIAL_MESSAGES[i % TRIAL_MESSAGES.length]!;
+    return { person, key: m.key, text: m.text };
+  });
+}
+
+const REPLIED: readonly string[] = [
+  "replied",
+  "interested",
+  "handover",
+  "not_interested",
+  "signed_up",
+];
+
+export type TrialResult = {
+  key: string;
+  label: string;
+  people: number;
+  texted: number;
+  replied: number;
+  signedUp: number;
+  optedOut: number;
+};
+
+/** How each trial message is doing: who it went to, who replied, signed up or opted out. */
+export function trialResults(
+  leads: readonly { variant: string | null; status: string }[],
+): TrialResult[] {
+  return TRIAL_MESSAGES.map((m) => {
+    const group = leads.filter((l) => l.variant === m.key);
+    return {
+      key: m.key,
+      label: m.label,
+      people: group.length,
+      texted: group.filter((l) => !["new", "queued", "failed"].includes(l.status)).length,
+      replied: group.filter((l) => REPLIED.includes(l.status)).length,
+      signedUp: group.filter((l) => l.status === "signed_up").length,
+      optedOut: group.filter((l) => l.status === "opted_out").length,
+    };
+  });
 }

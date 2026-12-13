@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 
@@ -25,6 +25,8 @@ import {
   STATUS_LABEL,
   type LeadRow,
   type LeadStatus,
+  TRIAL_MESSAGES,
+  trialResults,
 } from "@/lib/sales";
 import {
   deleteSalesLead,
@@ -109,6 +111,7 @@ function SalesArea({ number }: { number: string }) {
     (FILTERS.find((f) => f.key === filter)?.statuses ?? []).includes(l.status as LeadStatus),
   );
   const waiting = (leads ?? []).filter((l) => l.status === "queued").length;
+  const trial = useMemo(() => trialResults(leads ?? []), [leads]);
   const untexted = (leads ?? []).filter((l) => l.status === "new" || l.status === "failed");
 
   const preview = useMemo(
@@ -142,14 +145,15 @@ function SalesArea({ number }: { number: string }) {
     setBusy(false);
   }
 
-  async function startTexting() {
+  async function startTexting(trial = false) {
     if (untexted.length === 0) return;
     setBusy(true);
     try {
       const ids = untexted.map((l) => l.id);
       let queued = 0;
       for (let i = 0; i < ids.length; i += 500) {
-        queued += (await queue({ data: { leadIds: ids.slice(i, i + 500), template } })).queued;
+        queued += (await queue({ data: { leadIds: ids.slice(i, i + 500), template, trial } }))
+          .queued;
       }
       toast.success(`${queued} queued. They go out one a minute.`);
       setFilter("texted");
@@ -308,7 +312,38 @@ function SalesArea({ number }: { number: string }) {
             ? "Everyone has been texted"
             : `Text ${untexted.length} ${untexted.length === 1 ? "person" : "people"} not texted yet`}
         </Btn>
+        {untexted.length > 0 ? (
+          <Btn variant="outline" disabled={busy} onClick={() => void startTexting(true)}>
+            {`Trial instead: share ${untexted.length} across the ${TRIAL_MESSAGES.length} trial messages`}
+          </Btn>
+        ) : null}
       </Panel>
+
+      {trial.some((t) => t.people > 0) ? (
+        <Panel className="flex flex-col gap-3">
+          <h2 className="text-[19px] font-black text-(--bk-plum)">Trial results</h2>
+          <div className="grid grid-cols-[minmax(0,1fr)_repeat(4,auto)] gap-x-3 gap-y-2 text-[14px]">
+            <span className="font-extrabold text-(--bk-muted)">Message</span>
+            <span className="font-extrabold text-(--bk-muted)">Texted</span>
+            <span className="font-extrabold text-(--bk-muted)">Replied</span>
+            <span className="font-extrabold text-(--bk-muted)">Signed up</span>
+            <span className="font-extrabold text-(--bk-muted)">STOP</span>
+            {trial.map((t) => (
+              <Fragment key={t.key}>
+                <span className="font-bold text-(--bk-plum)">{t.label}</span>
+                <span className="text-right">
+                  {t.texted}/{t.people}
+                </span>
+                <span className="text-right">{t.replied}</span>
+                <span className="text-right font-extrabold text-(--bk-green-deep)">
+                  {t.signedUp}
+                </span>
+                <span className="text-right">{t.optedOut}</span>
+              </Fragment>
+            ))}
+          </div>
+        </Panel>
+      ) : null}
 
       <Panel className="flex flex-col gap-3">
         <h2 className="text-[19px] font-black text-(--bk-plum)">Add people</h2>

@@ -1184,3 +1184,9 @@ GRANT EXECUTE ON FUNCTION public.claim_sales_send() TO service_role;
 -- is texted about it, and the every-minute job deletes it at that time (an hour after she asked).
 ALTER TABLE public.bookings ADD COLUMN demo_until timestamptz;
 CREATE INDEX bookings_demo_idx ON public.bookings (demo_until) WHERE demo_until IS NOT NULL;
+
+-- ===== 0028_sales_trial.sql =====
+-- 0028: trialling first messages in the Sales area (13 Dec 2026). Each lead keeps which trial
+-- message it was sent (TRIAL_MESSAGES' key in src/lib/sales.ts), so replies and sign-ups can be
+-- counted per message. Null for leads texted the ordinary first message.
+ALTER TABLE public.sales_leads ADD COLUMN IF NOT EXISTS variant text;
