@@ -1,7 +1,8 @@
 /**
  * Texts to people who registered on Bookaah but haven't paid for their number (owner's request,
  * 13 Dec 2026): 2 hours, 24 hours and 3 days after they registered, from the sales number, never
- * overnight in her time zone. She's registered, so they carry no STOP line (owner's decision,
+ * overnight in her time zone. (Since 13 Dec 2026 the nudges go on time, day or night, owner's
+ * decision; quietHours is still used by the customer texts.) She's registered, so they carry no STOP line (owner's decision,
  * 13 Dec 2026), but a STOP reply is still honoured. Pure, so the timing and wording are tested; sending is
  * signup-nudges.server.ts.
  */
@@ -12,7 +13,7 @@ const HOUR = 60 * 60 * 1000;
 export const NUDGE_OFFSETS_MS = [2 * HOUR, 24 * HOUR, 72 * HOUR] as const;
 /** A nudge more than this late (say the job was off) is skipped, not sent. */
 export const NUDGE_STALE_MS = 24 * HOUR;
-/** No nudges from 9pm to 9am where she is. */
+/** Night where she is: 9pm to 9am (used by the customer texts, not the nudges). */
 export const QUIET_FROM = 21;
 export const QUIET_TO = 9;
 

@@ -170,7 +170,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   signed up and copies `paid_at`. Leads still `sent` 3 days on get one `FOLLOW_UP_MESSAGE`
   (`followed_up_at`). People who registered but haven't paid get nudges at 2 hours, 24 hours and
   3 days (`src/lib/signup-nudges.ts`, claimed on `accounts.nudges_sent`), from the sales number, in a
-  Sales conversation, never 9pm–9am in her time zone, never after STOP. Every sales text keeps to 2
+  Sales conversation, on time day or night (owner's decision, 13 Dec 2026), never after STOP. Every sales text keeps to 2
   SMS parts (306 characters) with the longest code; tests check it. Sales first messages go all at
   once (`SALES_PER_MINUTE`), and the sales assistant never names anyone at Bookaah.
   The video (owner's request, 13 Dec 2026, migration 0030): `/watch` plays it first

@@ -10,8 +10,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { paymentsOn } from "./payments.server";
 import { SALES_ADMIN_MOBILES } from "./sales";
 import { sendSalesText } from "./sales.server";
-import { NUDGE_OFFSETS_MS, nudgeDue, nudgeText, quietHours } from "./signup-nudges";
-import { providerTimeZone } from "./zoned-time";
+import { NUDGE_OFFSETS_MS, nudgeDue, nudgeText } from "./signup-nudges";
 
 type Admin = SupabaseClient<Database>;
 
@@ -32,14 +31,12 @@ export async function runSignupNudges(admin: Admin, now: Date): Promise<void> {
     if (!plan) continue;
     const { data: profile } = await admin
       .from("profiles")
-      .select("primary_mobile, setup_done_at, time_zone, home_state")
+      .select("primary_mobile, setup_done_at")
       .eq("id", a.user_id)
       .maybeSingle();
     const mobile = profile?.primary_mobile;
     if (!mobile || SALES_ADMIN_MOBILES.includes(mobile)) continue;
-    if (plan.send && quietHours(now, providerTimeZone(profile.time_zone, profile.home_state))) {
-      continue; // Waits for the morning.
-    }
+    // They go on time, day or night (owner's decision, 13 Dec 2026).
 
     // Her Sales conversation: made if she hasn't got one, so a reply reaches the sales assistant.
     await admin
