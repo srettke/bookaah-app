@@ -186,7 +186,7 @@ export function salesFacts(): string {
     "Bookaah never takes commission (0%) and never handles clients' money. Data is kept in Australia. Every group text has an opt-out.",
     `Price: 10c a message. ${dollars(SIGNUP_CENTS)} to start gets 2,000 messages, with the dedicated number free, full AI features and her personal assistant. Messages last 7 days or until used, whichever comes first. Top-ups are ${dollars(TOPUP_CENTS)} for another 1,000 messages and a fresh 7 days. Incoming texts are free. Optional auto top-up.`,
     "The $1,000 first-week guarantee: if Bookaah doesn't make her $1,000 in her first week, Bookaah pays her $1,000. Conditions apply (her assistant must be on for at least 24 hours, among others): bookaah.com/guarantee-terms.",
-    `To sign up: open bookaah.com on her phone, tap Get your number and sign in with her mobile (a texted code, no password). Then she sets Bookaah up to book like her: where she's based, her working name and a name for her assistant, the tone it texts in, her services and prices, and her working hours. Then she pays ${dollars(SIGNUP_CENTS)} and her number arrives straight away, ready for her ads. She can change any of it later.`,
+    "How signing up works (say it this way, and don't quote the price here unless she asks what it costs): sign in at bookaah.com with your mobile, set your menu, hours and assistant, buy your credits, and you're ready to earn more without sitting on your phone for hours texting. Her number arrives as soon as she buys her credits, ready for her ads.",
     "There's a 90-second video on bookaah.com showing it in use.",
   ].join("\n");
 }
