@@ -95,10 +95,12 @@ export const Route = createFileRoute("/api/public/supabase/send-sms")({
         // seconds, so Supabase never waits long for the code.
         const fresh = isNewSignup(payload);
         if (fresh) {
+          // Remembered before the email goes, so a second code request a moment later (a resend,
+          // or going back and re-entering the number) never sends a second email.
           const tell = async () => {
-            if (!(await emailOwner(signupEmail(sms.phone, new Date())))) return;
             const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
             await markSignupEmailed(supabaseAdmin, fresh.userId);
+            await emailOwner(signupEmail(sms.phone, new Date()));
           };
           await Promise.race([
             tell().catch((e) => console.error("Sign-up email failed", e)),
