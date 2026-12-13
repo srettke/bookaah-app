@@ -43,7 +43,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0030_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0031_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
@@ -169,6 +169,10 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   Sales conversation, never 9pm–9am in her time zone, never after STOP. Every sales text keeps to 2
   SMS parts (306 characters) with the longest code; tests check it. Sales first messages go all at
   once (`SALES_PER_MINUTE`), and the sales assistant never names anyone at Bookaah.
+  The video (owner's request, 13 Dec 2026, migration 0030): `/watch` plays it first
+  (`WatchPage`); `/v/$code` records `video_clicked_at` (and `clicked_at`), leaves the same cookie
+  and opens `/watch`. Leads still `sent` 24 hours on get one `videoMessage` (`video_sent_at`), the
+  2-hour unpaid nudge carries the video link, and the sales assistant puts it in its replies.
 - Emails to the owner (owner's request, 13 Dec 2026): info@bookaah.com gets one email when someone
   new puts their mobile in (the Send SMS hook, `isNewSignup`: number not yet confirmed and
   `app_metadata.signup_emailed` not set, which `markSignupEmailed` then sets) and one when a sign-up

@@ -50,7 +50,7 @@ export async function runSignupNudges(admin: Admin, now: Date): Promise<void> {
       );
     const { data: lead } = await admin
       .from("sales_leads")
-      .select("id, phone, status")
+      .select("id, phone, status, code")
       .eq("phone", mobile)
       .maybeSingle();
     const optedOut = lead?.status === "opted_out";
@@ -65,6 +65,11 @@ export async function runSignupNudges(admin: Admin, now: Date): Promise<void> {
       .eq("nudges_sent", a.nudges_sent)
       .select("user_id");
     if (!claimed?.length || optedOut || !plan.send || !lead) continue;
-    await sendSalesText(admin, lead, nudgeText(plan.index, Boolean(profile.setup_done_at)), "ai");
+    await sendSalesText(
+      admin,
+      lead,
+      nudgeText(plan.index, Boolean(profile.setup_done_at), lead.code),
+      "ai",
+    );
   }
 }

@@ -20,6 +20,9 @@ import {
   FOLLOW_UP_MESSAGE,
   followUpDue,
   withPersonalLink,
+  VIDEO_AFTER_MS,
+  videoDue,
+  videoMessage,
   SALES_REPLY_WAIT_MS,
   SALES_TOOL,
   salesChat,
@@ -193,7 +196,7 @@ async function answerDue(admin: Admin, now: Date) {
     if (!claimed) continue;
     const { data: lead } = await admin
       .from("sales_leads")
-      .select("id, phone, name, status, ai_on")
+      .select("id, phone, name, status, ai_on, code")
       .eq("id", d.id)
       .maybeSingle();
     if (!lead?.ai_on || lead.status === "opted_out") continue;
@@ -210,6 +213,7 @@ async function answerDue(admin: Admin, now: Date) {
           direction: m.direction === "in" ? "in" : "out",
           body: m.body,
         })),
+        lead.code,
       ),
       SALES_TOOL,
     );
@@ -246,6 +250,29 @@ export async function refreshSignUps(admin: Admin) {
   if (error) console.error("Sales sign-ups not refreshed", error.message);
 }
 
+/** The video text, 24 hours after the first text, to leads who haven't replied or registered. */
+async function sendVideoTexts(admin: Admin, now: Date) {
+  const { data: due } = await admin
+    .from("sales_leads")
+    .select("id, phone, code, status, sent_at, video_sent_at")
+    .eq("status", "sent")
+    .is("video_sent_at", null)
+    .lte("sent_at", new Date(now.getTime() - VIDEO_AFTER_MS).toISOString())
+    .limit(200);
+  for (const lead of due ?? []) {
+    if (!videoDue(lead, now)) continue;
+    const { data: claimed } = await admin
+      .from("sales_leads")
+      .update({ video_sent_at: now.toISOString() })
+      .eq("id", lead.id)
+      .eq("status", "sent")
+      .is("video_sent_at", null)
+      .select("id");
+    if (!claimed?.length) continue;
+    await sendSalesText(admin, lead, videoMessage(lead.code), "ai");
+  }
+}
+
 /** One follow-up, 3 days after the first text, to leads who never replied. */
 async function sendFollowUps(admin: Admin, now: Date) {
   const { data: due } = await admin
@@ -275,6 +302,7 @@ export async function runSales(admin: Admin, now: Date): Promise<void> {
   await sendQueued(admin);
   await answerDue(admin, now);
   await refreshSignUps(admin);
+  await sendVideoTexts(admin, now);
   await sendFollowUps(admin, now);
   const { runSignupNudges } = await import("./signup-nudges.server");
   await runSignupNudges(admin, now);

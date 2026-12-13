@@ -4,6 +4,7 @@
  * overnight in her time zone. Pure, so the timing and wording are tested; sending is
  * signup-nudges.server.ts.
  */
+import { videoLink } from "./sales";
 import { zonedParts } from "./zoned-time";
 
 const HOUR = 60 * 60 * 1000;
@@ -43,11 +44,13 @@ export function quietHours(now: Date, timeZone: string): boolean {
 
 const LINK = "bookaah.com/app";
 
-export function nudgeText(index: number, setupDone: boolean): string {
+/** The 2-hour nudge carries her video link (owner's request); `code` is her Sales lead's code. */
+export function nudgeText(index: number, setupDone: boolean, code?: string | null): string {
   if (index === 0) {
+    const video = `See it in action in under 90 seconds: ${videoLink(code)}`;
     return setupDone
-      ? `Bookaah: your assistant is set up and ready to go. Get your number and start taking bookings: ${LINK} Reply STOP to opt out`
-      : `Bookaah: you're nearly there. Finish setting up your assistant and get your number: ${LINK} Reply STOP to opt out`;
+      ? `Bookaah: your assistant is set up and ready to go. ${video} Then get your number and start taking bookings: ${LINK} Reply STOP to opt out`
+      : `Bookaah: you're nearly there. ${video} Then finish setting up your assistant and get your number: ${LINK} Reply STOP to opt out`;
   }
   if (index === 1) {
     return `Bookaah: your assistant is still waiting for you. Pick up where you left off and get your number: ${LINK} Reply STOP to opt out`;

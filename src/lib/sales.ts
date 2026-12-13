@@ -191,7 +191,7 @@ export function salesFacts(): string {
   ].join("\n");
 }
 
-export function salesPrompt(name: string): string {
+export function salesPrompt(name: string, code?: string | null): string {
   return [
     "You are Bookaah's sales assistant, texting from Bookaah's number. You're talking with an independent sex worker who agreed to hear about Bookaah.",
     name ? `Her name is ${name}.` : "",
@@ -202,7 +202,8 @@ export function salesPrompt(name: string): string {
     "How to text:",
     "- Warm, friendly, plain Australian English, like a real person who respects her time. No pressure, no hype, no emojis unless she uses them.",
     "- Keep each reply short: one or two sentences, under 300 characters, unless she asks for detail.",
-    "- Answer what she asked, then, when it fits, point her to bookaah.com to sign up or watch the video.",
+    "- Answer what she asked, then, when it fits, point her to bookaah.com to sign up.",
+    `- Put her video link, ${videoLink(code)}, in your replies (it shows Bookaah in action in under 90 seconds), but not in a hand-over or a close, and not again once she says she's watched it.`,
     "- Never judge or comment on her work. Never ask for personal details, photos or her rates.",
     '- Never name anyone at Bookaah, never say how long setup takes, and don\'t start replies with filler like "Good question" or "Great question".',
     "- If she sincerely asks whether you're a person or an AI, say you're Bookaah's AI assistant and that someone from the team can jump in any time.",
@@ -235,8 +236,12 @@ export const SALES_TOOL = {
 
 export type SalesMessage = { direction: "in" | "out"; body: string };
 
-export function salesChat(name: string, thread: SalesMessage[]): ChatMessage[] {
-  const out: ChatMessage[] = [{ role: "system", content: salesPrompt(name) }];
+export function salesChat(
+  name: string,
+  thread: SalesMessage[],
+  code?: string | null,
+): ChatMessage[] {
+  const out: ChatMessage[] = [{ role: "system", content: salesPrompt(name, code) }];
   for (const m of thread.slice(-30)) {
     const body = m.body.trim();
     if (body) out.push({ role: m.direction === "in" ? "user" : "assistant", content: body });
@@ -382,4 +387,25 @@ export function leadCodeFromCookies(cookies: string): string | null {
     if (k === LEAD_COOKIE) return readLeadCode(decodeURIComponent(v.join("=")));
   }
   return null;
+}
+
+/** Her personal link to the video page, bookaah.com/v/<code>. */
+export function videoLink(code: string | null | undefined): string {
+  return code ? `bookaah.com/v/${code}` : "bookaah.com/watch";
+}
+
+/** Sent once, 24 hours after the first message, to leads who haven't replied or registered. */
+export function videoMessage(code: string | null | undefined): string {
+  return `See Bookaah in action in under 90 seconds: ${videoLink(code)} Reply STOP to opt out`;
+}
+
+export const VIDEO_AFTER_MS = 24 * 60 * 60 * 1000;
+
+/** Leads due the video text: still not replied or registered, first text 24 hours ago or more. */
+export function videoDue(
+  lead: { status: string; sent_at: string | null; video_sent_at: string | null },
+  now: Date,
+): boolean {
+  if (lead.status !== "sent" || lead.video_sent_at || !lead.sent_at) return false;
+  return now.getTime() - new Date(lead.sent_at).getTime() >= VIDEO_AFTER_MS;
 }

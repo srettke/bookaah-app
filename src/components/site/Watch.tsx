@@ -3,8 +3,11 @@ import { Link } from "@tanstack/react-router";
 
 import { SITE_VIDEO_POSTER, SITE_VIDEO_URL } from "@/lib/site-video";
 
-/** The "Just text Jess" video, played right on the page inside a phone. */
-export function Watch() {
+/**
+ * The "Just text Jess" video, played right on the page inside a phone. `videoFirst` puts the phone
+ * above the words on a narrow screen (the /watch page, opened from a text).
+ */
+export function Watch({ videoFirst = false }: { videoFirst?: boolean } = {}) {
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
 
@@ -23,7 +26,7 @@ export function Watch() {
           maxWidth: "1160px",
           margin: "0 auto",
           display: "flex",
-          flexWrap: "wrap-reverse",
+          flexWrap: videoFirst ? "wrap" : "wrap-reverse",
           alignItems: "center",
           justifyContent: "center",
           gap: "48px",

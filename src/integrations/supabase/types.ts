@@ -810,6 +810,8 @@ export type Database = {
           status: string;
           unread: boolean;
           variant: string | null;
+          video_clicked_at: string | null;
+          video_sent_at: string | null;
           clicked_at: string | null;
           code: string | null;
           followed_up_at: string | null;
@@ -833,6 +835,8 @@ export type Database = {
           status?: string;
           unread?: boolean;
           variant?: string | null;
+          video_clicked_at?: string | null;
+          video_sent_at?: string | null;
           clicked_at?: string | null;
           code?: string | null;
           followed_up_at?: string | null;
@@ -855,6 +859,8 @@ export type Database = {
           status?: string;
           unread?: boolean;
           variant?: string | null;
+          video_clicked_at?: string | null;
+          video_sent_at?: string | null;
           clicked_at?: string | null;
           code?: string | null;
           followed_up_at?: string | null;

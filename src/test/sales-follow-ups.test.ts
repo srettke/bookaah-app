@@ -8,6 +8,10 @@ import {
   leadCodeFromCookies,
   personalLink,
   readLeadCode,
+  salesPrompt,
+  videoDue,
+  videoLink,
+  videoMessage,
   trialResults,
   withPersonalLink,
 } from "@/lib/sales";
@@ -98,8 +102,38 @@ describe("nudges for registered but unpaid", () => {
       expect(text).toContain("bookaah.com/app");
       expect(text).toMatch(/Reply STOP to opt out$/);
       expect(text).not.toMatch(/Sam/);
-      expect(text.length).toBeLessThanOrEqual(160);
+      expect(text.length).toBeLessThanOrEqual(306);
     }
+  });
+});
+
+describe("the video", () => {
+  const now = new Date("2026-12-14T03:00:00Z");
+  const sent = (h: number) => new Date(now.getTime() - h * H).toISOString();
+  it("goes 24 hours after the first text, once, only to leads who haven't replied or registered", () => {
+    expect(videoDue({ status: "sent", sent_at: sent(24), video_sent_at: null }, now)).toBe(true);
+    expect(videoDue({ status: "sent", sent_at: sent(23), video_sent_at: null }, now)).toBe(false);
+    expect(videoDue({ status: "replied", sent_at: sent(30), video_sent_at: null }, now)).toBe(
+      false,
+    );
+    expect(videoDue({ status: "signed_up", sent_at: sent(30), video_sent_at: null }, now)).toBe(
+      false,
+    );
+    expect(videoDue({ status: "sent", sent_at: sent(30), video_sent_at: sent(1) }, now)).toBe(
+      false,
+    );
+  });
+  it("is one SMS part with her personal video link", () => {
+    expect(videoMessage("3193")).toBe(
+      "See Bookaah in action in under 90 seconds: bookaah.com/v/3193 Reply STOP to opt out",
+    );
+    expect(videoMessage(LONGEST_CODE).length).toBeLessThanOrEqual(160);
+    expect(videoLink(null)).toBe("bookaah.com/watch");
+  });
+  it("is in the 2-hour unpaid nudge and the sales assistant's replies", () => {
+    expect(nudgeText(0, true, "3193")).toContain("bookaah.com/v/3193");
+    expect(nudgeText(0, false, "3193")).toContain("bookaah.com/v/3193");
+    expect(salesPrompt("Mia", "3193")).toContain("bookaah.com/v/3193");
   });
 });
 
