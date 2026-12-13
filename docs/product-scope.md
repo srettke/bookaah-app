@@ -33,16 +33,16 @@ Anyone must be able to use it without training. Six screens, big buttons, one ma
 
 A step-by-step setup with a progress bar. Each step can be skipped and finished later, except those marked required.
 
-| Step | What the user enters | Notes |
-| --- | --- | --- |
-| 1. Account | Email, password, primary mobile number (required) | Primary mobile receives booking alerts, credit warnings and I’m Safe prompts. |
-| 2. Names | Working name (required)<br>Booking assistant name (optional) | Assistant name is only revealed if a client specifically asks if they are talking to an agency or booker (see section 6). |
-| 3. Tone of voice | Option A: describe your style<br>Option B: paste ~5 past exchanges | See section 3.1. |
-| 4. Services | Build each service: what’s included and extras (picked from the list), lengths, incall and outcall prices | Optional, but highly recommended. See section 4.4. |
-| 5. Working hours | Weekly hours, buffer between bookings | Can be changed any time. |
-| 6. Safety | Emergency contact name and mobile, I’m Safe on/off | Contact gets a one-time text explaining the alerts. |
-| 7. Personal link | URL to send clients who want more info | Optional. E.g. their directory listing. |
-| 8. Pay and get number | $200 payment | Number assigned instantly. Ready to share. |
+| Step                  | What the user enters                                                                                      | Notes                                                                                                                     |
+| --------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1. Account            | Email, password, primary mobile number (required)                                                         | Primary mobile receives booking alerts, credit warnings and I’m Safe prompts.                                             |
+| 2. Names              | Working name (required)<br>Booking assistant name (optional)                                              | Assistant name is only revealed if a client specifically asks if they are talking to an agency or booker (see section 6). |
+| 3. Tone of voice      | Option A: describe your style<br>Option B: paste ~5 past exchanges                                        | See section 3.1.                                                                                                          |
+| 4. Services           | Build each service: what’s included and extras (picked from the list), lengths, incall and outcall prices | Optional, but highly recommended. See section 4.4.                                                                        |
+| 5. Working hours      | Weekly hours, buffer between bookings                                                                     | Can be changed any time.                                                                                                  |
+| 6. Safety             | Emergency contact name and mobile, I’m Safe on/off                                                        | Contact gets a one-time text explaining the alerts.                                                                       |
+| 7. Personal link      | URL to send clients who want more info                                                                    | Optional. E.g. their directory listing.                                                                                   |
+| 8. Pay and get number | $200 payment                                                                                              | Number assigned instantly. Ready to share.                                                                                |
 
 ### 3.1 Tone of voice
 
@@ -99,11 +99,11 @@ If no services are set up yet, the AI still offers free times, but passes any qu
 
 Example set-up (sample prices):
 
-| Service | Included | Extras | 1 hr incall / outcall |
-| --- | --- | --- | --- |
-| Standard | Kissing, DFK, massage, oral with protection (CBJ), oral on me (DATY) | BBBJ +$100 | $400 / $450 |
-| GFE | Everything in Standard, plus BBBJ | Greek +$200, costume +$50 | $500 / $550 |
-| PSE | Everything in GFE, plus kinky fun, slapping, hair pulling and Greek | Extra 30 min +$300 | $600 / $650 |
+| Service  | Included                                                             | Extras                    | 1 hr incall / outcall |
+| -------- | -------------------------------------------------------------------- | ------------------------- | --------------------- |
+| Standard | Kissing, DFK, massage, oral with protection (CBJ), oral on me (DATY) | BBBJ +$100                | $400 / $450           |
+| GFE      | Everything in Standard, plus BBBJ                                    | Greek +$200, costume +$50 | $500 / $550           |
+| PSE      | Everything in GFE, plus kinky fun, slapping, hair pulling and Greek  | Extra 30 min +$300        | $600 / $650           |
 
 > **Services without protection:** items flagged “No protection” in the list are switched off automatically for any booking located where they are an offence (the ACT, plus any state the lawyer adds), including when the user is touring there. The AI never offers them for those bookings, and the service screen shows a note on any flagged item.
 
@@ -111,68 +111,68 @@ Example set-up (sample prices):
 
 This is the dropdown built into the app (60 items). Clients use these acronyms and words in their texts, so the AI recognises them too.
 
-| Category | Service | Acronyms and client words | Flag |
-| --- | --- | --- | --- |
-| **Kissing** | Light kissing | LFK, kissing, pecks |  |
-|  | Deep French kissing | DFK, FK, French kissing |  |
-| **Oral** | Oral with protection | CBJ, OWC, covered oral |  |
-|  | Oral without protection | BBBJ, OWO, natural | No protection |
-|  | Oral to completion | BBBJTC, CIM | No protection |
-|  | Swallow | CIMWS | No protection |
-|  | Deep throat | DT |  |
-|  | Finish on face | COF, facial |  |
-|  | Finish on body | COB |  |
-|  | Oral on me | DATY, going down |  |
-|  | 69 | 69, sixty-nine |  |
-|  | Rimming (I give) | Rim, rimming | No protection |
-|  | Rimming (I receive) | Rim me | No protection |
-| **Full service** | Full service | FS |  |
-|  | Full service without protection | BBFS, bareback | No protection |
-|  | More than one finish | MSOG |  |
-|  | Greek | A-level, anal |  |
-| **Hands and toys** | Hand relief | HJ, hand release |  |
-|  | Toys on me | Toys |  |
-|  | Toys on you | Toys |  |
-|  | Strap-on | Pegging |  |
-|  | Prostate massage | P-spot |  |
-|  | Squirting | Squirt |  |
-| **Massage** | Massage | Rub |  |
-|  | Sensual massage | Sensual |  |
-|  | Body-to-body | B2B, body slide |  |
-|  | Nuru massage | Nuru |  |
-|  | Tantric massage | Tantra |  |
-|  | Lingam massage | Lingam |  |
-|  | Massage with release | HE, happy ending |  |
-|  | Four-hands massage | 4 hands, duo massage |  |
-| **Kink and fetish** | Kinky fun | Kink, kinky |  |
-|  | Domination | Dom, domme, femdom |  |
-|  | Submission | Sub |  |
-|  | Light bondage | Restraints, tie up |  |
-|  | Spanking | Spank |  |
-|  | Slapping | Slap |  |
-|  | Hair pulling | Hair pull |  |
-|  | Role play (adult scenarios) | RP |  |
-|  | Dirty talk | Talk dirty |  |
-|  | Foot fetish | Feet, foot worship |  |
-|  | Golden shower | GS, WS, watersports |  |
-|  | Fetish wear | Latex, leather, PVC |  |
-|  | Cross-dressing | CD |  |
-|  | Other fetish | Describe it |  |
-| **Experience** | Girlfriend experience | GFE |  |
-|  | Boyfriend experience | BFE |  |
-|  | Porn star experience | PSE |  |
-|  | Slow and sensual | Unrushed |  |
-|  | Strip tease | Strip |  |
-|  | Lap dance | Lap dance |  |
-|  | Lingerie request | Stockings, heels |  |
-|  | Costume or uniform | Costume, uniform |  |
-|  | Shower together | Shower |  |
-|  | Bath or spa together | Spa |  |
-|  | Photos or filming | Agreed in advance |  |
-| **Couples and groups** | Couples | MF couple |  |
-|  | Duo with another provider | Duo, FFM |  |
-|  | Bi duo | Bi |  |
-|  | Threesome | MFM, FFM, 3some |  |
+| Category               | Service                         | Acronyms and client words | Flag          |
+| ---------------------- | ------------------------------- | ------------------------- | ------------- |
+| **Kissing**            | Light kissing                   | LFK, kissing, pecks       |               |
+|                        | Deep French kissing             | DFK, FK, French kissing   |               |
+| **Oral**               | Oral with protection            | CBJ, OWC, covered oral    |               |
+|                        | Oral without protection         | BBBJ, OWO, natural        | No protection |
+|                        | Oral to completion              | BBBJTC, CIM               | No protection |
+|                        | Swallow                         | CIMWS                     | No protection |
+|                        | Deep throat                     | DT                        |               |
+|                        | Finish on face                  | COF, facial               |               |
+|                        | Finish on body                  | COB                       |               |
+|                        | Oral on me                      | DATY, going down          |               |
+|                        | 69                              | 69, sixty-nine            |               |
+|                        | Rimming (I give)                | Rim, rimming              | No protection |
+|                        | Rimming (I receive)             | Rim me                    | No protection |
+| **Full service**       | Full service                    | FS                        |               |
+|                        | Full service without protection | BBFS, bareback            | No protection |
+|                        | More than one finish            | MSOG                      |               |
+|                        | Greek                           | A-level, anal             |               |
+| **Hands and toys**     | Hand relief                     | HJ, hand release          |               |
+|                        | Toys on me                      | Toys                      |               |
+|                        | Toys on you                     | Toys                      |               |
+|                        | Strap-on                        | Pegging                   |               |
+|                        | Prostate massage                | P-spot                    |               |
+|                        | Squirting                       | Squirt                    |               |
+| **Massage**            | Massage                         | Rub                       |               |
+|                        | Sensual massage                 | Sensual                   |               |
+|                        | Body-to-body                    | B2B, body slide           |               |
+|                        | Nuru massage                    | Nuru                      |               |
+|                        | Tantric massage                 | Tantra                    |               |
+|                        | Lingam massage                  | Lingam                    |               |
+|                        | Massage with release            | HE, happy ending          |               |
+|                        | Four-hands massage              | 4 hands, duo massage      |               |
+| **Kink and fetish**    | Kinky fun                       | Kink, kinky               |               |
+|                        | Domination                      | Dom, domme, femdom        |               |
+|                        | Submission                      | Sub                       |               |
+|                        | Light bondage                   | Restraints, tie up        |               |
+|                        | Spanking                        | Spank                     |               |
+|                        | Slapping                        | Slap                      |               |
+|                        | Hair pulling                    | Hair pull                 |               |
+|                        | Role play (adult scenarios)     | RP                        |               |
+|                        | Dirty talk                      | Talk dirty                |               |
+|                        | Foot fetish                     | Feet, foot worship        |               |
+|                        | Golden shower                   | GS, WS, watersports       |               |
+|                        | Fetish wear                     | Latex, leather, PVC       |               |
+|                        | Cross-dressing                  | CD                        |               |
+|                        | Other fetish                    | Describe it               |               |
+| **Experience**         | Girlfriend experience           | GFE                       |               |
+|                        | Boyfriend experience            | BFE                       |               |
+|                        | Porn star experience            | PSE                       |               |
+|                        | Slow and sensual                | Unrushed                  |               |
+|                        | Strip tease                     | Strip                     |               |
+|                        | Lap dance                       | Lap dance                 |               |
+|                        | Lingerie request                | Stockings, heels          |               |
+|                        | Costume or uniform              | Costume, uniform          |               |
+|                        | Shower together                 | Shower                    |               |
+|                        | Bath or spa together            | Spa                       |               |
+|                        | Photos or filming               | Agreed in advance         |               |
+| **Couples and groups** | Couples                         | MF couple                 |               |
+|                        | Duo with another provider       | Duo, FFM                  |               |
+|                        | Bi duo                          | Bi                        |               |
+|                        | Threesome                       | MFM, FFM, 3some           |               |
 
 **Service names to pick from:** Standard, GFE, BFE, PSE, Incall (IC), Outcall (OC), Dinner date, Social date, Overnight (ON), Weekend, Fly me to you (FMTY), Travel companion, Couples booking, Duo, Non-sexual companionship, Video call (cam), Phone call, Text chat (sexting).
 
@@ -190,16 +190,16 @@ This is the dropdown built into the app (60 items). Clients use these acronyms a
 
 #### 4.4.3 Data for the build
 
-| Record | Fields |
-| --- | --- |
-| List item | Category, name, acronyms and client words, no-protection flag. Built in and managed by Bookaah. |
-| Own item | User, name, client words, no-protection flag (set automatically when it matches a flagged item) |
-| Service | Name, description for the AI, incall offered, outcall offered, copied from (optional) |
-| Service length | Service, minutes, incall price, outcall price |
-| Service item | Service, item (list or own), included or extra, extra price |
-| Who I see | User, client type, on/off |
-| Fee | Name, price, charged per booking, per 15 minutes or per distance band |
-| Booking | Client, start, end, service, length, incall or outcall, location and state, extras with prices, fees, total, status (section 10) |
+| Record         | Fields                                                                                                                           |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| List item      | Category, name, acronyms and client words, no-protection flag. Built in and managed by Bookaah.                                  |
+| Own item       | User, name, client words, no-protection flag (set automatically when it matches a flagged item)                                  |
+| Service        | Name, description for the AI, incall offered, outcall offered, copied from (optional)                                            |
+| Service length | Service, minutes, incall price, outcall price                                                                                    |
+| Service item   | Service, item (list or own), included or extra, extra price                                                                      |
+| Who I see      | User, client type, on/off                                                                                                        |
+| Fee            | Name, price, charged per booking, per 15 minutes or per distance band                                                            |
+| Booking        | Client, start, end, service, length, incall or outcall, location and state, extras with prices, fees, total, status (section 10) |
 
 Total = the length’s incall or outcall price + the price of each extra chosen from that service + fees. Items not in the service can’t be added, and flagged items can’t be added for bookings in a blocked state.
 
@@ -225,21 +225,21 @@ Total = the length’s incall or outcall price + the price of each extra chosen 
 
 ## 5. What the AI does
 
-| Situation | AI behaviour |
-| --- | --- |
-| Booking request in working hours | Checks calendar, services and buffers. Books the time, or offers the nearest available times. |
-| Request outside set hours (future day) | Replies “I’ll let you know shortly”, then alerts the user to approve or decline with one tap. |
-| User is Off | Sends the not-working template plus when they are next working. |
-| User is Working now | Takes bookings for later slots; does not interrupt the user. |
-| Client asks where the user is | Gives the area set for that working period (section 4.3), e.g. “I’m in the city at my apartment. Do you want to visit me here?” |
-| Outcall booking | Asks for and saves the address against the booking and client number. |
-| Questions about services or prices | Answers from the user’s services (section 4.4): included, extra with its price, or not offered. Never invents prices. |
-| Wants more information | Sends the user’s personal link. |
-| Client texts “I’m here” | Sends the arrival template within the booking window. |
-| Red or orange client requests a booking | Holds the booking and asks the user (section 8.5). |
-| Booking is made | Saves it as **Booked** in the calendar and texts the user. If “AI stops once a booking is made” is on, the AI then hands the conversation over. |
-| Junk or spam | Recognises it and stops replying. The thread stays in Messages, marked Spam, so the user can check it. |
-| Anything unclear or unusual | Replies “I’ll get back to you shortly” and alerts the user. |
+| Situation                               | AI behaviour                                                                                                                                    |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Booking request in working hours        | Checks calendar, services and buffers. Books the time, or offers the nearest available times.                                                   |
+| Request outside set hours (future day)  | Replies “I’ll let you know shortly”, then alerts the user to approve or decline with one tap.                                                   |
+| User is Off                             | Sends the not-working template plus when they are next working.                                                                                 |
+| User is Working now                     | Takes bookings for later slots; does not interrupt the user.                                                                                    |
+| Client asks where the user is           | Gives the area set for that working period (section 4.3), e.g. “I’m in the city at my apartment. Do you want to visit me here?”                 |
+| Outcall booking                         | Asks for and saves the address against the booking and client number.                                                                           |
+| Questions about services or prices      | Answers from the user’s services (section 4.4): included, extra with its price, or not offered. Never invents prices.                           |
+| Wants more information                  | Sends the user’s personal link.                                                                                                                 |
+| Client texts “I’m here”                 | Sends the arrival template within the booking window.                                                                                           |
+| Red or orange client requests a booking | Holds the booking and asks the user (section 8.5).                                                                                              |
+| Booking is made                         | Saves it as **Booked** in the calendar and texts the user. If “AI stops once a booking is made” is on, the AI then hands the conversation over. |
+| Junk or spam                            | Recognises it and stops replying. The thread stays in Messages, marked Spam, so the user can check it.                                          |
+| Anything unclear or unusual             | Replies “I’ll get back to you shortly” and alerts the user.                                                                                     |
 
 ### 5.1 Reply timing
 
@@ -256,27 +256,27 @@ Total = the length’s incall or outcall price + the price of each extra chosen 
 
 This is the flow shown in the demo video (section 17). The price comes from the Services list.
 
-| Time | From | Message or what happens |
-| --- | --- | --- |
-| 9:02 am | Client | Hey, are you free today? |
-|  | AI | Hey Tom, yes I’m free from 12pm. What were you looking for? |
-|  | Client | 1 hour. Where are you? |
-|  | AI | I’m in the city at my apartment. Do you want to visit me here? |
-|  | Client | Yes, 12pm for an hour. |
-|  | AI | Ok, all locked in for 12pm for an hour. |
-|  | App | **Booked:** “12–1 pm · Tom · Standard · 1 hr · Incall · $400” goes into the calendar and the user is notified. |
-| 11:00 am | AI | Hi Tom, just confirming 12pm today. Reply YES to confirm. |
-|  | Client | Yes, see you at 12 |
-|  | App | The booking changes to **Confirmed** in the calendar. |
+| Time     | From   | Message or what happens                                                                                        |
+| -------- | ------ | -------------------------------------------------------------------------------------------------------------- |
+| 9:02 am  | Client | Hey, are you free today?                                                                                       |
+|          | AI     | Hey Tom, yes I’m free from 12pm. What were you looking for?                                                    |
+|          | Client | 1 hour. Where are you?                                                                                         |
+|          | AI     | I’m in the city at my apartment. Do you want to visit me here?                                                 |
+|          | Client | Yes, 12pm for an hour.                                                                                         |
+|          | AI     | Ok, all locked in for 12pm for an hour.                                                                        |
+|          | App    | **Booked:** “12–1 pm · Tom · Standard · 1 hr · Incall · $400” goes into the calendar and the user is notified. |
+| 11:00 am | AI     | Hi Tom, just confirming 12pm today. Reply YES to confirm.                                                      |
+|          | Client | Yes, see you at 12                                                                                             |
+|          | App    | The booking changes to **Confirmed** in the calendar.                                                          |
 
 ## 6. How the AI presents itself
 
 The AI writes as the user, using their working name and tone. The words “booking assistant” are never used unless asked.
 
-| Client asks | AI reply |
-| --- | --- |
-| Anything normal | Writes as the user (e.g. Sarah). No mention of an assistant. |
-| “Is this an agency?” / “Am I talking to your booker?” | “Yes, I’m Sarah’s booking assistant Jess” (in the user’s tone). |
+| Client asks                                                 | AI reply                                                                                                            |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Anything normal                                             | Writes as the user (e.g. Sarah). No mention of an assistant.                                                        |
+| “Is this an agency?” / “Am I talking to your booker?”       | “Yes, I’m Sarah’s booking assistant Jess” (in the user’s tone).                                                     |
 | “Are you a bot?” / “Is this AI?” / “Is this a real person?” | “I’m Sarah’s AI assistant, I handle her bookings. Want me to get her to message you directly?” The user is alerted. |
 
 > **Why the last row is fixed:** if a client sincerely asks whether they are talking to an AI, saying no would be misleading under Australian consumer law and breaches AI suppliers’ terms. Clients rarely ask; offering the user directly usually keeps the booking.
@@ -306,21 +306,21 @@ A shared, colour-only history of every client number across the Bookaah network.
 
 ### 8.1 Two signals, one colour
 
-| Signal | Source | Measures |
-| --- | --- | --- |
-| Attendance | Automatic: bookings plus “showed / no-show” taps | Does this person turn up? |
-| Provider rating | Manual 🟢 🟠 🔴 tap after each booking | Was this person OK to deal with? |
+| Signal          | Source                                           | Measures                         |
+| --------------- | ------------------------------------------------ | -------------------------------- |
+| Attendance      | Automatic: bookings plus “showed / no-show” taps | Does this person turn up?        |
+| Provider rating | Manual 🟢 🟠 🔴 tap after each booking           | Was this person OK to deal with? |
 
 The colour shown is the **worse** of the two.
 
 ### 8.2 Colours
 
-| Colour | Rule |
-| --- | --- |
-| 🟢 Green | 80%+ of bookings attended and no red pattern. |
-| 🟠 Orange | 50–79% attended, or mostly orange ratings. |
-| 🔴 Red | Under 50% attended, or rated red by 2+ different providers. |
-| ⚪ Grey | Not enough history: fewer than 3 bookings from at least 2 providers. |
+| Colour    | Rule                                                                 |
+| --------- | -------------------------------------------------------------------- |
+| 🟢 Green  | 80%+ of bookings attended and no red pattern.                        |
+| 🟠 Orange | 50–79% attended, or mostly orange ratings.                           |
+| 🔴 Red    | Under 50% attended, or rated red by 2+ different providers.          |
+| ⚪ Grey   | Not enough history: fewer than 3 bookings from at least 2 providers. |
 
 ### 8.3 When the user taps
 
@@ -371,10 +371,10 @@ The colour shown is the **worse** of the two.
 
 Every booking has a status, shown in the calendar, on Home and in the conversation.
 
-| Status | When |
-| --- | --- |
-| **Booked** | The AI (or the user) has locked in a time, e.g. “Ok, all locked in for 12pm for an hour.” The booking goes into the calendar straight away. |
-| **Confirmed** | The client has replied YES (or similar) to the confirmation text. |
+| Status        | When                                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Booked**    | The AI (or the user) has locked in a time, e.g. “Ok, all locked in for 12pm for an hour.” The booking goes into the calendar straight away. |
+| **Confirmed** | The client has replied YES (or similar) to the confirmation text.                                                                           |
 
 - **1 hour before:** the AI texts the client to confirm, e.g. “Hi Tom, just confirming 12pm today. Reply YES to confirm.” When they reply, the booking changes to Confirmed and the user is notified.
 - **30 minutes before:** second reminder if not confirmed.
@@ -395,10 +395,10 @@ Every booking has a status, shown in the calendar, on Home and in the conversati
 
 ## 12. Pricing and credits
 
-| Item | Price | Includes |
-| --- | --- | --- |
-| At sign-up | $200 | 2,000 credits or 7 days, whichever ends first, with the dedicated number free (owner's offer, 12 Dec 2026) |
-| Top-up | $100 | 1,000 credits, and resets the 7-day period from the top-up date |
+| Item       | Price | Includes                                                                                                                                      |
+| ---------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| At sign-up | $200  | 1,000 credits or 7 days, whichever ends first, with the dedicated number free (20c a message, owner's decision 13 Dec 2026; was 2,000 at 10c) |
+| Top-up     | $100  | 500 credits, and resets the 7-day period from the top-up date                                                                                 |
 
 All prices are in AUD and include GST.
 
@@ -449,16 +449,16 @@ Each can be switched on or off. Sent in the app, and as a push notification when
 
 ## 15. Technology and suppliers
 
-| Layer | Approach | Status |
-| --- | --- | --- |
-| App | Mobile web app (PWA), installable to home screen, push notifications | Decided |
-| Numbers and SMS | Australian wholesaler with dedicated 04 numbers via API, two-way webhooks, MMS disabled | Enquiries to send: MTMO, Mobile Message, Kudosity, Texto, Cellcast, ClickSend, SMSGlobal, Twilio (benchmark) |
-| Call forwarding | Forward calls to the user’s chosen number; fallback auto-text “I don’t take calls, please text” | Depends on supplier |
-| AI | Grok (xAI) through its API, called only from server code; the model is a setting (default grok-4.7) | Decided (owner, 12 Dec 2026) |
-| Voice-to-text | Server-side transcription | To choose |
-| Subscription payments | High-risk merchant account | Later |
-| Client deposits | User’s own PayID via template; Bookaah never holds client money | Decided |
-| Hosting and data | Australian region, encrypted at rest | Decided |
+| Layer                 | Approach                                                                                            | Status                                                                                                       |
+| --------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| App                   | Mobile web app (PWA), installable to home screen, push notifications                                | Decided                                                                                                      |
+| Numbers and SMS       | Australian wholesaler with dedicated 04 numbers via API, two-way webhooks, MMS disabled             | Enquiries to send: MTMO, Mobile Message, Kudosity, Texto, Cellcast, ClickSend, SMSGlobal, Twilio (benchmark) |
+| Call forwarding       | Forward calls to the user’s chosen number; fallback auto-text “I don’t take calls, please text”     | Depends on supplier                                                                                          |
+| AI                    | Grok (xAI) through its API, called only from server code; the model is a setting (default grok-4.7) | Decided (owner, 12 Dec 2026)                                                                                 |
+| Voice-to-text         | Server-side transcription                                                                           | To choose                                                                                                    |
+| Subscription payments | High-risk merchant account                                                                          | Later                                                                                                        |
+| Client deposits       | User’s own PayID via template; Bookaah never holds client money                                     | Decided                                                                                                      |
+| Hosting and data      | Australian region, encrypted at rest                                                                | Decided                                                                                                      |
 
 ## 16. Legal and compliance checklist
 

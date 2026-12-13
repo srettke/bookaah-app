@@ -8,10 +8,13 @@ import type { Tables } from "@/integrations/supabase/types";
 import { formatPhone } from "@/lib/phone";
 import {
   AUTO_TOPUP_RULE,
+  count,
   dollars,
+  PACK_CREDITS,
   PAYMENT_TERMS,
   paymentLine,
   SIGNUP_CENTS,
+  SIGNUP_CREDITS,
   TOPUP_CENTS,
 } from "@/lib/payments";
 
@@ -52,8 +55,9 @@ export function BillingSection({
         </p>
       ) : null}
       <p className="text-[15px] leading-snug text-(--bk-text)">
-        {dollars(SIGNUP_CENTS)} to start: 2,000 messages and your number free. Then{" "}
-        {dollars(TOPUP_CENTS)} for another 1,000 messages and a fresh 7 days. {PAYMENT_TERMS}
+        {dollars(SIGNUP_CENTS)} to start: {count(SIGNUP_CREDITS)} messages and your number free.
+        Then {dollars(TOPUP_CENTS)} for another {count(PACK_CREDITS)} messages and a fresh 7 days.{" "}
+        {PAYMENT_TERMS}
       </p>
       {account?.card_label ? (
         <p className="text-[15px] font-bold text-(--bk-plum)">Saved card: {account.card_label}</p>

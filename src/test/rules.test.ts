@@ -181,7 +181,7 @@ describe("credit warnings", () => {
 
 describe("ordering a number", () => {
   it("a new number starts with 1,000 credits for 7 days", () => {
-    expect(FIRST_WEEK_CREDITS).toBe(2000);
+    expect(FIRST_WEEK_CREDITS).toBe(1000);
     expect(firstWeekEnds(new Date("2026-12-10T00:00:00Z")).toISOString()).toBe(
       "2026-12-17T00:00:00.000Z",
     );

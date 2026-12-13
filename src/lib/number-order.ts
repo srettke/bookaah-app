@@ -1,7 +1,10 @@
 import { normaliseAuMobile } from "./phone";
 
-/** A sign-up's first week: 2,000 credits or 7 days, whichever ends first (owner's offer, 12 Dec 2026). */
-export const FIRST_WEEK_CREDITS = 2000;
+/**
+ * A sign-up's first week: 1,000 credits or 7 days, whichever ends first (20c a message, owner's
+ * decision 13 Dec 2026; it was 2,000 at 10c, and people who bought then keep what they bought).
+ */
+export const FIRST_WEEK_CREDITS = 1000;
 export const WEEK_DAYS = 7;
 
 export type OrderOutcome =

@@ -13,7 +13,7 @@ export const LEGAL_ABN = "83 651 397 796";
 export const LEGAL_ADDRESS = "197 St Georges Terrace, Perth WA 6000";
 export const LEGAL_EMAIL = "info@bookaah.com";
 /** Change it whenever the text changes. */
-export const LEGAL_UPDATED = "12 December 2026";
+export const LEGAL_UPDATED = "13 December 2026";
 
 // Non-breaking spaces keep the ABN on one line.
 const ENTITY = `${LEGAL_ENTITY} (ABN\u00A0${LEGAL_ABN.replace(/ /g, "\u00A0")}) trading as Bookaah`;
@@ -96,13 +96,13 @@ const TERMS: LegalDoc = {
         "Prices are in Australian dollars and include GST. Current prices are shown on bookaah.com and in the app before you pay. When these terms were written they were:",
         {
           bullets: [
-            "$200 to start, for 2,000 credits, with your Bookaah number included at no extra charge; and",
-            "top-ups of 1,000 credits for $100 (10c a message).",
+            "$200 to start, for 1,000 credits, with your Bookaah number included at no extra charge; and",
+            "top-ups of 500 credits for $100 (20c a message).",
           ],
         },
         "One credit sends one outgoing text of up to 160 characters. A text of 161 to 320 characters uses 2 credits, and so on. A text with an emoji in it fits 70 characters per credit. Texts you receive are free.",
         "Credits are used by every text sent from your Bookaah number, including replies written by the AI assistant, texts you write yourself, bulk messages and reminders, and by the system texts we send to your registered mobile, such as booking alerts, credit warnings and I'm Safe prompts.",
-        "Credits expire. Your credits last 7 days from your most recent purchase, or until they're used, whichever comes first. When you top up, 1,000 credits are added to your balance and your 7 days start again. Credits left when your 7 days end expire. They don't roll over and aren't refunded, except where the law requires.",
+        "Credits expire. Your credits last 7 days from your most recent purchase, or until they're used, whichever comes first. When you top up, 500 credits are added to your balance and your 7 days start again. Credits left when your 7 days end expire. They don't roll over and aren't refunded, except where the law requires.",
         "When your credits run out or your 7 days end, texts to your Bookaah number are still received and shown in the app, but the AI assistant and your outgoing texts stop. Reminders and confirmation texts for bookings already in your calendar still send, and the credits they use are taken from your next top-up, so your balance can go below zero.",
         "We warn you in the app and by text when you have 100 credits left, and 2 days and 1 day before your 7 days end.",
         "If you switch on auto top-up, you authorise us to charge your saved payment method $100 for a new pack each time the app shows that auto top-up will run, for example when your credits are nearly used or your 7 days are ending. You can switch it off at any time in Settings, and it stops before the next charge.",

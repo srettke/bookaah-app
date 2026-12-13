@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { PER_MESSAGE } from "@/lib/payments";
 export function FinalCta() {
   return (
     <section
@@ -48,7 +49,7 @@ export function FinalCta() {
           Get your number
         </Link>
         <p style={{ margin: "0", fontSize: "16px", fontWeight: "700" }}>
-          10c a message · 0% commission · $1,000 first-week guarantee
+          {PER_MESSAGE} a message · 0% commission · $1,000 first-week guarantee
         </p>
       </div>
     </section>

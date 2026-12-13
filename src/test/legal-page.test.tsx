@@ -12,7 +12,7 @@ describe("a policy page", () => {
     expect(
       screen.getAllByText(/^Swimthru Nominees Pty Ltd \(ABN 83 651 397 796\)/)[0],
     ).toBeInTheDocument();
-    expect(screen.getByText("Last updated: 12 December 2026")).toBeInTheDocument();
+    expect(screen.getByText("Last updated: 13 December 2026")).toBeInTheDocument();
     const network = screen.getByRole("region", { name: "6. The traffic-light network" });
     expect(network).toHaveAttribute("id", "section-6");
     expect(within(network).getByText("6.1")).toBeInTheDocument();

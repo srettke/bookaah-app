@@ -1,4 +1,13 @@
 import { Link } from "@tanstack/react-router";
+import {
+  count,
+  dollars,
+  PACK_CREDITS,
+  PER_MESSAGE,
+  SIGNUP_CENTS,
+  SIGNUP_CREDITS,
+  TOPUP_CENTS,
+} from "@/lib/payments";
 
 import { GUARANTEE_LINE, GuaranteeSeal } from "./GuaranteeSeal";
 export function Pricing() {
@@ -84,12 +93,13 @@ export function Pricing() {
                   letterSpacing: "-0.02em",
                 }}
               >
-                10c
+                {PER_MESSAGE}
               </span>
               <span style={{ fontSize: "22px", fontWeight: "800" }}>per message</span>
             </span>
             <span style={{ fontSize: "18px", fontWeight: "800", color: "var(--bk-text)" }}>
-              $200 to start: 2,000 messages and your number free. Then $100 per 1,000.
+              {dollars(SIGNUP_CENTS)} to start: {count(SIGNUP_CREDITS)} messages and your number
+              free. Then {dollars(TOPUP_CENTS)} per {count(PACK_CREDITS)}.
             </span>
           </div>
           <ul

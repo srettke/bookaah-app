@@ -131,8 +131,9 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   `(user_id, phone)`, so nothing she has changes and nothing is texted. Why: phones don't let a web
   app read texts, so the import has to come from a file or a picture she chooses.
 - Payments (owner's request, 12 Dec 2026) are Stripe, called with plain fetch from
-  `src/lib/payments.server.ts` (server only): a Checkout page for the $200 sign-up (2,000 credits for
-  7 days, number free) or a $100 top-up (1,000 credits, fresh 7 days) (`startCheckout`), which saves her card; auto top-up charges that
+  `src/lib/payments.server.ts` (server only): a Checkout page for the $200 sign-up (1,000 credits for
+  7 days, number free) or a $100 top-up (500 credits, fresh 7 days); 20c a message since 13 Dec 2026
+  (`PER_MESSAGE`, owner's decision; it was 10c, and earlier buyers keep what they bought) (`startCheckout`), which saves her card; auto top-up charges that
   card from the every-minute job (`runAutoTopups`, before the credit warnings) when she's at 100
   credits or in the last hour of her week (`autoTopupDue`), waiting a day after a decline. Prices,
   what Stripe is asked for and the webhook signature check are pure, in `src/lib/payments.ts`

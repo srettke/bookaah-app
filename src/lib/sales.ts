@@ -6,7 +6,15 @@
  */
 import type { ChatMessage } from "./ai-reply";
 import { readContactsFile } from "./client-import";
-import { dollars, SIGNUP_CENTS, TOPUP_CENTS } from "./payments";
+import {
+  count,
+  dollars,
+  PACK_CREDITS,
+  PER_MESSAGE,
+  SIGNUP_CENTS,
+  SIGNUP_CREDITS,
+  TOPUP_CENTS,
+} from "./payments";
 import { normaliseAuMobile } from "./phone";
 
 /** The number sales texts come from and replies go to (the owner's old Bookaah number). */
@@ -44,7 +52,7 @@ export const STATUS_LABEL: Record<LeadStatus, string> = {
 };
 
 export const DEFAULT_FIRST_MESSAGE =
-  "Make $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Get your time back and get more bookings with no splits or commissions, for just 10c a message. Check out how it works: bookaah.com Aah, bookings made easy. That's Bookaah. Reply STOP to opt out";
+  "Make $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Get your time back and get more bookings with no splits or commissions, for just 20c a message. Check out how it works: bookaah.com Aah, bookings made easy. That's Bookaah. Reply STOP to opt out";
 
 /**
  * First messages being trialled (owner's wording, 13 Dec 2026). Plain characters only, so each
@@ -54,27 +62,27 @@ export const TRIAL_MESSAGES: readonly { key: string; label: string; text: string
   {
     key: "guarantee",
     label: "A. The guarantee",
-    text: "Make $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Get your time back and get more bookings with no splits or commissions, for just 10c a message. Check out how it works: bookaah.com Aah, bookings made easy. That's Bookaah. Reply STOP to opt out",
+    text: "Make $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Get your time back and get more bookings with no splits or commissions, for just 20c a message. Check out how it works: bookaah.com Aah, bookings made easy. That's Bookaah. Reply STOP to opt out",
   },
   {
     key: "sleep",
     label: "B. Waking up to bookings",
-    text: "Imagine waking up to bookings your AI assistant made while you slept. Bookaah texts clients back and books them in. No splits or commissions, just 10c a message. Check out how it works: bookaah.com $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
+    text: "Imagine waking up to bookings your AI assistant made while you slept. Bookaah texts clients back and books them in. No splits or commissions, just 20c a message. Check out how it works: bookaah.com $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
   },
   {
     key: "curiosity",
     label: "C. Curiosity",
-    text: "What if every client text got a reply in under a minute, even while you're busy? Bookaah's AI assistant does it for just 10c a message, no commissions. Check out how it works: bookaah.com $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
+    text: "What if every client text got a reply in under a minute, even while you're busy? Bookaah's AI assistant does it for just 20c a message, no commissions. Check out how it works: bookaah.com $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
   },
   {
     key: "time-wasters",
     label: "D. Time wasters",
-    text: "Sick of replying to time wasters? Bookaah's AI assistant answers every client text and books the real ones in. No splits or commissions, just 10c a message. Check out how it works: bookaah.com $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
+    text: "Sick of replying to time wasters? Bookaah's AI assistant answers every client text and books the real ones in. No splits or commissions, just 20c a message. Check out how it works: bookaah.com $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
   },
   {
     key: "question",
     label: "E. A question",
-    text: "Quick question: how many bookings do you miss when you can't get to your phone? Bookaah's AI assistant replies and books them in for you, for just 10c a message. Check out how it works: bookaah.com $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
+    text: "Quick question: how many bookings do you miss when you can't get to your phone? Bookaah's AI assistant replies and books them in for you, for just 20c a message. Check out how it works: bookaah.com $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out",
   },
 ];
 
@@ -184,7 +192,7 @@ export function salesFacts(): string {
     'She can text her assistant from her own phone: "what have I got tomorrow?", "move my 12pm to 3pm", "text my Melbourne clients I\'m there Monday". Group texts need her YES and a PIN.',
     "Client safety: a shared colour history of client numbers across Bookaah providers (green, orange, red), deposits by her own PayID for any booking she chooses, confirmation texts and reminders before bookings, and optional I'm Safe check-ins with a panic button for outcalls.",
     "Bookaah never takes commission (0%) and never handles clients' money. Data is kept in Australia. Every group text has an opt-out.",
-    `Price: 10c a message. ${dollars(SIGNUP_CENTS)} to start gets 2,000 messages, with the dedicated number free, full AI features and her personal assistant. Messages last 7 days or until used, whichever comes first. Top-ups are ${dollars(TOPUP_CENTS)} for another 1,000 messages and a fresh 7 days. Incoming texts are free. Optional auto top-up.`,
+    `Price: ${PER_MESSAGE} a message. ${dollars(SIGNUP_CENTS)} to start gets ${count(SIGNUP_CREDITS)} messages, with the dedicated number free, full AI features and her personal assistant. Messages last 7 days or until used, whichever comes first. Top-ups are ${dollars(TOPUP_CENTS)} for another ${count(PACK_CREDITS)} messages and a fresh 7 days. Incoming texts are free. Optional auto top-up.`,
     "The $1,000 first-week guarantee: if Bookaah doesn't make her $1,000 in her first week, Bookaah pays her $1,000. Conditions apply (her assistant must be on for at least 24 hours, among others): bookaah.com/guarantee-terms.",
     "How signing up works (say it this way, and don't quote the price here unless she asks what it costs): sign in at bookaah.com with your mobile, set your menu, hours and assistant, buy your credits, and you're ready to earn more without sitting on your phone for hours texting. Her number arrives as soon as she buys her credits, ready for her ads.",
     "There's a 90-second video on bookaah.com showing it in use.",
@@ -357,7 +365,7 @@ export const LONGEST_CODE = "0000z";
 
 /** Sent once, 3 days after the first message, to leads who never replied. */
 export const FOLLOW_UP_MESSAGE =
-  "Just checking you saw our text. Bookaah's AI assistant replies to client texts and books them in while you're busy, for just 10c a message, no commissions. See how it works: bookaah.com $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out";
+  "Just checking you saw our text. Bookaah's AI assistant replies to client texts and books them in while you're busy, for just 20c a message, no commissions. See how it works: bookaah.com $1,000 extra in bookings in your first week or we pay you $1,000 (T&Cs apply). Reply STOP to opt out";
 
 export const FOLLOW_UP_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
 

@@ -9,7 +9,14 @@ import { getNetworkColours, getRatingCounts } from "@/lib/network.functions";
 import { activateNumber } from "@/lib/number.functions";
 import { billingStatus, confirmCheckout, startCheckout } from "@/lib/payments.functions";
 import { salesAccess } from "@/lib/sales.functions";
-import { dollars, ISSUE_NUMBERS, SIGNUP_CENTS } from "@/lib/payments";
+import {
+  count,
+  dollars,
+  ISSUE_NUMBERS,
+  PACK_CREDITS,
+  SIGNUP_CENTS,
+  SIGNUP_CREDITS,
+} from "@/lib/payments";
 import { deliverText } from "@/lib/sending.functions";
 import { canText, sendFailText } from "@/lib/sending";
 import { textPattern } from "@/lib/client-search";
@@ -572,10 +579,10 @@ export function usePaymentReturn() {
           toast.success("Payment received. Getting your number…");
           await activate();
         } else {
-          toast.success("Payment received: 1,000 credits and 7 days.");
+          toast.success(`Payment received: ${count(SIGNUP_CREDITS)} credits and 7 days.`);
         }
       } else if (result.status === "paid") {
-        toast.success("Topped up: 1,000 credits and 7 days.");
+        toast.success(`Topped up: ${count(PACK_CREDITS)} credits and 7 days.`);
       } else if (result.status === "waiting") {
         toast("Your payment is still going through. It’ll show here shortly.");
       } else {

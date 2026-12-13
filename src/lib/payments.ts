@@ -17,14 +17,19 @@ export type PaymentKind = "signup" | "topup" | "auto";
 export const PAYMENT_TRIAL = false;
 
 /**
- * Sign-up (owner's offer, 12 Dec 2026): 10c a message, so $200 is 2,000 messages for 7 days, with
- * the dedicated number free. A top-up is $100 for 1,000 messages and a fresh 7 days.
+ * Sign-up: 20c a message (owner's decision, 13 Dec 2026; it was 10c), so $200 is 1,000 messages for
+ * 7 days, with the dedicated number free. A top-up is $100 for 500 messages and a fresh 7 days.
+ * Everything on screen and in texts takes the price from here.
  */
 export const SIGNUP_CENTS = PAYMENT_TRIAL ? 2000 : 20000;
 export const SIGNUP_CREDITS = FIRST_WEEK_CREDITS;
 export const PACK_CENTS = PAYMENT_TRIAL ? 1000 : 10000;
 export const TOPUP_CENTS = PACK_CENTS;
-export const PACK_CREDITS = 1000;
+export const PACK_CREDITS = 500;
+/** The price of one message, as written everywhere. */
+export const PER_MESSAGE = "20c";
+/** "1,000" */
+export const count = (n: number) => n.toLocaleString("en-AU");
 /** Whether a paid sign-up orders her number. */
 export const ISSUE_NUMBERS = !PAYMENT_TRIAL;
 
@@ -45,8 +50,8 @@ export function priceOf(kind: PaymentKind): number {
 
 export function productName(kind: PaymentKind): string {
   return kind === "signup"
-    ? "Bookaah start: 2,000 messages, a free dedicated number and your AI assistant"
-    : "Bookaah top-up: 1,000 credits and 7 days";
+    ? `Bookaah start: ${count(SIGNUP_CREDITS)} messages, a free dedicated number and your AI assistant`
+    : `Bookaah top-up: ${count(PACK_CREDITS)} credits and 7 days`;
 }
 
 /** What every payment screen says (scope 12: credit expiry and zero-balance reminders). */
@@ -201,7 +206,11 @@ export async function stripeSignatureOk(
 /** The words on a payment in her history. */
 export function paymentLine(p: { kind: string; amount_cents: number; status: string }): string {
   const what =
-    p.kind === "signup" ? "Start: 2,000 messages" : p.kind === "auto" ? "Auto top-up" : "Top-up";
+    p.kind === "signup"
+      ? `Start: ${count(SIGNUP_CREDITS)} messages`
+      : p.kind === "auto"
+        ? "Auto top-up"
+        : "Top-up";
   const status =
     p.status === "paid" ? "" : p.status === "failed" ? " · didn’t go through" : " · waiting";
   return `${what} · ${dollars(p.amount_cents)}${status}`;

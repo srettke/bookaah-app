@@ -1,5 +1,14 @@
 import { GUARANTEE_LINE, GuaranteeSeal } from "@/components/site/GuaranteeSeal";
-import { dollars, PAYMENT_TRIAL, SIGNUP_CENTS, SIGNUP_CREDITS, TOPUP_CENTS } from "@/lib/payments";
+import {
+  count,
+  dollars,
+  PACK_CREDITS,
+  PAYMENT_TRIAL,
+  PER_MESSAGE,
+  SIGNUP_CENTS,
+  SIGNUP_CREDITS,
+  TOPUP_CENTS,
+} from "@/lib/payments";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -212,8 +221,8 @@ function Setup() {
               </Link>
               <div className="flex flex-col gap-2 rounded-2xl bg-(--bk-tint) p-4 text-[16px] leading-snug text-(--bk-text)">
                 <p className="text-[22px] font-black text-(--bk-plum)">
-                  {PAYMENT_TRIAL ? "" : "10c a message. "}Today {dollars(SIGNUP_CENTS)} gets you{" "}
-                  {SIGNUP_CREDITS.toLocaleString("en-AU")} messages
+                  {PAYMENT_TRIAL ? "" : `${PER_MESSAGE} a message. `}Today {dollars(SIGNUP_CENTS)}{" "}
+                  gets you {SIGNUP_CREDITS.toLocaleString("en-AU")} messages
                 </p>
                 <p>
                   Plus a free dedicated Australian number, full AI features and your own personal
@@ -221,7 +230,7 @@ function Setup() {
                 </p>
                 <p>
                   Your messages last 7 days or until they’re used, whichever comes first. Top up any
-                  time: {dollars(TOPUP_CENTS)} for another 1,000 and a fresh 7 days.
+                  time: {dollars(TOPUP_CENTS)} for another {count(PACK_CREDITS)} and a fresh 7 days.
                 </p>
                 <p className="text-[14px] text-(--bk-muted)">
                   Unused messages expire. Reminders for booked clients still send at zero and come

@@ -118,7 +118,7 @@ describe("words", () => {
     expect(cardLabel("amex", "0005")).toBe("Amex ending 0005");
     expect(cardLabel("visa", "")).toBe("");
     expect(paymentLine({ kind: "signup", amount_cents: 20000, status: "paid" })).toBe(
-      "Start: 2,000 messages · $200",
+      "Start: 1,000 messages · $200",
     );
     expect(paymentLine({ kind: "auto", amount_cents: 10000, status: "failed" })).toBe(
       "Auto top-up · $100 · didn’t go through",
