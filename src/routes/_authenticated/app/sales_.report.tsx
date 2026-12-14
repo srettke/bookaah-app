@@ -2,10 +2,18 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 
 import { PageTitle } from "@/components/app/ui";
 import { formatPhone } from "@/lib/phone";
-import { salesAccess, salesReport, type SalesReportRow } from "@/lib/sales.functions";
+import { creditsFor } from "@/lib/credits";
+import {
+  salesAccess,
+  salesReport,
+  textAsAssistant,
+  type SalesReportRow,
+} from "@/lib/sales.functions";
 
 export const Route = createFileRoute("/_authenticated/app/sales_/report")({
   head: () => ({ meta: [{ title: "Sales report — Bookaah" }] }),
@@ -150,9 +158,74 @@ function SalesReportScreen() {
             {r.leadCode ? (
               <p className="mt-1 text-[12px] text-(--bk-muted)">From our texts ({r.leadCode})</p>
             ) : null}
+            {r.number ? <TextAsAssistant row={r} /> : null}
           </div>
         ))}
       </div>
     </>
+  );
+}
+
+/** The starting words for a text from her assistant: asking for her profile link if it's missing. */
+function draftFor(r: SalesReportRow): string {
+  const first = r.name.trim().split(/\s+/)[0] || "there";
+  const me = r.assistantName.trim() || "your assistant";
+  return r.hasProfileLink
+    ? `Hi ${first}, ${me} here x `
+    : `Hi ${first}, ${me} here x Can you add your profile link in Bookaah (Settings > Profile link)? Then I can send it to clients who ask for more info or photos.`;
+}
+
+/** The owner texts her from her own Bookaah number, as her assistant (uses her credits). */
+function TextAsAssistant({ row }: { row: SalesReportRow }) {
+  const send = useServerFn(textAsAssistant);
+  const [open, setOpen] = useState(false);
+  const [body, setBody] = useState(() => draftFor(row));
+  const [busy, setBusy] = useState(false);
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mt-2 text-[14px] font-extrabold text-(--bk-pink-deep)"
+      >
+        Text her as {row.assistantName.trim() || "her assistant"}
+        {row.hasProfileLink ? "" : " (no profile link yet)"}
+      </button>
+    );
+  }
+  return (
+    <div className="mt-2 flex flex-col gap-2">
+      <textarea
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+        rows={4}
+        className="w-full rounded-xl border border-(--bk-border-strong) p-2 text-[15px]"
+      />
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[12px] text-(--bk-muted)">
+          From her Bookaah number · {creditsFor(body)} of her credits
+        </span>
+        <button
+          type="button"
+          disabled={busy || body.trim().length < 2}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              const r = await send({ data: { userId: row.userId, body } });
+              if (r.sent) {
+                toast.success("Sent from her assistant.");
+                setOpen(false);
+              } else toast.error(`Not sent (${r.reason ?? "failed"}).`);
+            } catch {
+              toast.error("Not sent.");
+            }
+            setBusy(false);
+          }}
+          className="h-10 rounded-full bg-(--bk-pink) px-4 text-[14px] font-extrabold text-(--bk-white)"
+        >
+          {busy ? "Sending…" : "Send"}
+        </button>
+      </div>
+    </div>
   );
 }

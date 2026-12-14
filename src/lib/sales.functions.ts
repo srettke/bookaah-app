@@ -277,6 +277,9 @@ export const issueNumberFor = createServerFn({ method: "POST" })
   });
 
 export type SalesReportRow = {
+  userId: string;
+  assistantName: string;
+  hasProfileLink: boolean;
   mobile: string;
   name: string;
   registeredAt: string;
@@ -297,7 +300,9 @@ export const salesReport = createServerFn({ method: "POST" })
     const [{ data: profiles }, { data: accounts }, { data: leads }] = await Promise.all([
       db
         .from("profiles")
-        .select("id, primary_mobile, working_name, created_at, setup_done_at")
+        .select(
+          "id, primary_mobile, working_name, assistant_name, personal_link, created_at, setup_done_at",
+        )
         .order("created_at", { ascending: false })
         .limit(5000),
       db
@@ -315,6 +320,9 @@ export const salesReport = createServerFn({ method: "POST" })
     return (profiles ?? []).map((p) => {
       const a = accounts?.find((x) => x.user_id === p.id);
       return {
+        userId: p.id,
+        assistantName: p.assistant_name,
+        hasProfileLink: p.personal_link.trim() !== "",
         mobile: p.primary_mobile ?? "",
         name: p.working_name,
         registeredAt: p.created_at,
@@ -326,6 +334,37 @@ export const salesReport = createServerFn({ method: "POST" })
         leadCode: leads?.find((l) => l.user_id === p.id)?.code ?? null,
       };
     });
+  });
+
+/**
+ * The owner texts a customer from her own Bookaah number, as her assistant (owner's request,
+ * 14 Dec 2026). It goes through her Me conversation like her assistant's other texts to her, so it
+ * shows in Bookaah and uses her credits (1 for a single text).
+ */
+export const textAsAssistant = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z.object({ userId: z.string().uuid(), body: z.string().trim().min(2).max(480) }).parse(d),
+  )
+  .handler(async ({ data, context }): Promise<{ sent: boolean; reason?: string }> => {
+    const db = await ownerOnly(context.userId);
+    const { data: profile } = await db
+      .from("profiles")
+      .select("id, primary_mobile")
+      .eq("id", data.userId)
+      .maybeSingle();
+    if (!profile?.primary_mobile) return { sent: false, reason: "no mobile" };
+    const { textHer } = await import("./me.server");
+    const result = await textHer(
+      db,
+      { id: profile.id, primary_mobile: profile.primary_mobile },
+      data.body,
+      { sender: "ai" },
+    );
+    if (!result) return { sent: false, reason: "no number or not saved" };
+    return result.status === "sent"
+      ? { sent: true }
+      : { sent: false, reason: result.reason ?? "failed" };
   });
 
 /** Sends a test email to info@bookaah.com, to check the sign-up and payment emails can go. */
