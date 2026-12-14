@@ -219,7 +219,9 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 - Emails to the owner (owner's request, 13 Dec 2026): info@bookaah.com gets one email when someone
   new puts their mobile in (the Send SMS hook, `isNewSignup`: number not yet confirmed and
   `app_metadata.signup_emailed` not set, which `markSignupEmailed` then sets) and one when a sign-up
-  is paid (`emailOwnerPaid`, after `apply_payment` answers `signup`). Wording is pure in
+  is paid (`emailOwnerPaid`, after `apply_payment` answers `signup`), and one when a customer's
+  assistant makes her first booking (`firstBookingEmail`, sent with the first-booking text in
+  `runOnboarding`; owner's request, 14 Dec 2026). Wording is pure in
   `src/lib/owner-email.ts` (tests: `owner-email.test.ts`); sending is the Worker's `OWNER_EMAIL`
   binding (Cloudflare Email Service, `wrangler.jsonc`), from notifications@mail.bookaah.com. Needs
   the mail.bookaah.com subdomain onboarded in Email Sending (never the root: its DMARC is Microsoft 365's) and, on Workers Free, info@bookaah.com as a verified

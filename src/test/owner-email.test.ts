@@ -45,3 +45,20 @@ describe("owner emails", () => {
     expect(early.text).toContain("not issued yet");
   });
 });
+
+describe("first booking email", () => {
+  it("names the customer, her number and the booking", async () => {
+    const { firstBookingEmail } = await import("@/lib/owner-email");
+    const e = firstBookingEmail({
+      name: "Amber nights",
+      mobile: "+61466643405",
+      number: "+61420166264",
+      when: "Tue 15 Dec, 1:00 pm (Sydney time)",
+      what: "60 min Standard",
+      priceCents: 30000,
+    });
+    expect(e.subject).toBe("First booking: Amber nights's assistant just booked a client");
+    expect(e.text).toContain("Bookaah number: 0420 166 264");
+    expect(e.text).toContain("Price: $300");
+  });
+});

@@ -250,4 +250,50 @@ async function onboardOne(admin: Admin, a: AccountRow, now: Date) {
   const lead = await leadFor(admin, userId, p.primary_mobile);
   if (!(await claim(admin, userId, due.key))) return;
   if (lead) await sendSalesText(admin, lead, due.text, "ai");
+  // The owner hears about each customer's first booking by email (owner's request, 14 Dec 2026).
+  if (due.key === "first_booking") {
+    try {
+      await emailFirstBooking(admin, userId, p, a.bookaah_number);
+    } catch (e) {
+      console.error("First booking email not sent", e instanceof Error ? e.message : e);
+    }
+  }
+}
+
+async function emailFirstBooking(
+  admin: Admin,
+  userId: string,
+  p: { primary_mobile: string; working_name: string },
+  number: string | null,
+) {
+  const { data: b } = await admin
+    .from("bookings")
+    .select("starts_at, minutes, service_name, price_cents, status")
+    .eq("user_id", userId)
+    .eq("made_by", "ai")
+    .is("demo_until", null)
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (!b) return;
+  const { emailOwner } = await import("./owner-email.server");
+  const { firstBookingEmail } = await import("./owner-email");
+  const when = new Date(b.starts_at).toLocaleString("en-AU", {
+    timeZone: "Australia/Sydney",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  await emailOwner(
+    firstBookingEmail({
+      name: p.working_name,
+      mobile: p.primary_mobile,
+      number,
+      when: `${when} (Sydney time)${b.status === "pending" ? ", waiting for her OK" : ""}`,
+      what: `${b.minutes} min ${b.service_name}`.trim(),
+      priceCents: b.price_cents ?? 0,
+    }),
+  );
 }

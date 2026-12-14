@@ -81,3 +81,26 @@ export function paidEmail(p: {
     ].join("\n"),
   };
 }
+
+/** A customer's assistant has made her first booking (owner's request, 14 Dec 2026). */
+export function firstBookingEmail(o: {
+  name: string;
+  mobile: string;
+  number: string | null;
+  when: string;
+  what: string;
+  priceCents: number;
+}): { subject: string; text: string } {
+  const who = o.name.trim() || formatPhone(o.mobile);
+  return {
+    subject: `First booking: ${who}'s assistant just booked a client`,
+    text: [
+      `${who}'s assistant has made her first booking.`,
+      "",
+      `Customer: ${who} (${formatPhone(o.mobile)})`,
+      `Bookaah number: ${o.number ? formatPhone(o.number) : "none"}`,
+      `Booking: ${o.what}, ${o.when}`,
+      `Price: $${(o.priceCents / 100).toFixed(o.priceCents % 100 ? 2 : 0)}`,
+    ].join("\n"),
+  };
+}
