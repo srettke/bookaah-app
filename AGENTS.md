@@ -198,7 +198,10 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 - Sales report (owner's request, 13 Dec 2026): `/app/sales/report`
   (`src/routes/_authenticated/app/sales_.report.tsx`, server fn `salesReport`, owner only): everyone
   who has registered, whether they've set up and paid, the number issued, credits and whether they
-  came from our texts, with totals and a spreadsheet (CSV) download.
+  came from our texts, with totals and a spreadsheet (CSV) download. Each customer with a number
+  has "Text her as <assistant>" (`textAsAssistant`): sent from her Bookaah number through her Me
+  conversation (`textHer`), using her credits; it starts with a request for her profile link if
+  she hasn't added one (owner's request, 14 Dec 2026).
 - Invite a friend (owner's request, 13 Dec 2026): each account's `referral_code` (last 4 digits of
   her mobile, `referral_code_for`) makes `bookaah.com/r/<code>` (`src/routes/r.$code.ts`, cookie
   `bk_ref`), claimed after sign-in by `claimReferral` into `accounts.referred_by` (never herself,
