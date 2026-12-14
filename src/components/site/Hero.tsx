@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { PER_MESSAGE } from "@/lib/payments";
 
 import { GUARANTEE_LINE, GuaranteeSeal } from "./GuaranteeSeal";
 export function Hero() {
@@ -59,7 +60,7 @@ export function Hero() {
           >
             Bookaah gives you a dedicated work number and an AI assistant that texts like you, books
             like you and never sleeps. In a booking, asleep or on your day off, every enquiry gets
-            handled.
+            handled from {PER_MESSAGE}.
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
             <Link
