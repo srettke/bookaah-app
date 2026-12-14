@@ -397,7 +397,7 @@ Every booking has a status, shown in the calendar, on Home and in the conversati
 
 | Item             | Price | Includes                                                      |
 | ---------------- | ----- | ------------------------------------------------------------- |
-| At sign-up       | $200  | 1,000 credits (20c a message), with the dedicated number free |
+| At sign-up       | $129  | The dedicated number and 250 credits, shown as valued at $249 (owner's decision, 14 Dec 2026) |
 | Top-up, any time | $200  | 1,000 credits (20c a message)                                 |
 | Top-up, any time | $100  | 400 credits (25c a message)                                   |
 | Top-up, any time | $30   | 100 credits (30c a message)                                   |

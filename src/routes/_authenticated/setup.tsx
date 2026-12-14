@@ -6,6 +6,7 @@ import {
   SIGNUP_CENTS,
   SIGNUP_CREDITS,
   PACKS_LINE,
+  SIGNUP_VALUE_CENTS,
 } from "@/lib/payments";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -219,14 +220,19 @@ function Setup() {
               </Link>
               <div className="flex flex-col gap-2 rounded-2xl bg-(--bk-tint) p-4 text-[16px] leading-snug text-(--bk-text)">
                 <p className="text-[22px] font-black text-(--bk-plum)">
-                  {PAYMENT_TRIAL ? "" : `${PER_MESSAGE} a message. `}Today {dollars(SIGNUP_CENTS)}{" "}
-                  gets you {SIGNUP_CREDITS.toLocaleString("en-AU")} messages
+                  Today {dollars(SIGNUP_CENTS)}{" "}
+                  <span className="text-[16px] font-bold text-(--bk-muted)">
+                    (valued at {dollars(SIGNUP_VALUE_CENTS)})
+                  </span>
                 </p>
                 <p>
-                  Plus a free dedicated Australian number, full AI features and your own personal
-                  assistant.
+                  Your own dedicated Australian number, {SIGNUP_CREDITS.toLocaleString("en-AU")}{" "}
+                  messages, full AI features and your own personal assistant.
                 </p>
-                <p>Your messages never expire. Top up any time: {PACKS_LINE}.</p>
+                <p>
+                  Your messages never expire. Then top up any time, from {PER_MESSAGE} a message:{" "}
+                  {PACKS_LINE}.
+                </p>
                 <p className="text-[14px] text-(--bk-muted)">
                   Reminders for booked clients still send at zero and come off your next top-up.
                   Prices in AUD, including GST.

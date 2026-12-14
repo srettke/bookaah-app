@@ -28,7 +28,12 @@ export const PACKS: readonly Pack[] = [
   { id: "p400", cents: scale(10000), credits: 400 },
   { id: "p100", cents: scale(3000), credits: 100 },
 ];
-export const SIGNUP_PACK: Pack = PACKS[0]!;
+/**
+ * Sign-up (owner's decision, 14 Dec 2026): $129 for her dedicated number and 250 messages, shown
+ * as $249 in value. After that she tops up with the packs above.
+ */
+export const SIGNUP_PACK: Pack = { id: "p1000", cents: scale(12900), credits: 250 };
+export const SIGNUP_VALUE_CENTS = scale(24900);
 /** What auto top-up buys unless she picks another pack. */
 export const DEFAULT_AUTO_PACK: PackId = "p400";
 
@@ -47,7 +52,7 @@ export function perMessage(pack: Pack): string {
   return Number.isInteger(c) ? `${c}c` : `${c.toFixed(1)}c`;
 }
 /** The best price of one message, as written everywhere ("from 20c a message"). */
-export const PER_MESSAGE = perMessage(SIGNUP_PACK);
+export const PER_MESSAGE = perMessage(PACKS[0]!);
 /** "1,000" */
 export const count = (n: number) => n.toLocaleString("en-AU");
 /** "$100 for 400 messages" */
@@ -58,6 +63,8 @@ export function packLine(pack: Pack): string {
 export const PACKS_LINE = PACKS.map((p) => `${dollars(p.cents)} for ${count(p.credits)}`)
   .join(", ")
   .replace(/, ([^,]*)$/, " or $1");
+/** "$129 to start (valued at $249): your own number and 250 messages" */
+export const SIGNUP_LINE = `${dollars(SIGNUP_PACK.cents)} to start (valued at ${dollars(SIGNUP_VALUE_CENTS)}): your own number and ${count(SIGNUP_PACK.credits)} messages`;
 /** Whether a paid sign-up orders her number. */
 export const ISSUE_NUMBERS = !PAYMENT_TRIAL;
 

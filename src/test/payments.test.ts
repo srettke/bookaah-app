@@ -15,6 +15,7 @@ import {
   perMessage,
   PER_MESSAGE,
   SIGNUP_CENTS,
+  SIGNUP_LINE,
   SIGNUP_PACK,
   stripeSignature,
   stripeSignatureOk,
@@ -70,7 +71,8 @@ describe("packs (owner's decision, 13 Dec 2026)", () => {
       [10000, 400, "25c"],
       [3000, 100, "30c"],
     ]);
-    expect(SIGNUP_CENTS).toBe(20000);
+    expect(SIGNUP_CENTS).toBe(12900);
+    expect(SIGNUP_LINE).toBe("$129 to start (valued at $249): your own number and 250 messages");
     expect(PER_MESSAGE).toBe("20c");
     expect(PACKS_LINE).toBe("$200 for 1,000, $100 for 400 or $30 for 100");
     expect(packOf("nonsense").id).toBe("p400");
@@ -136,8 +138,8 @@ describe("words", () => {
     expect(cardLabel("visa", "4242")).toBe("Visa ending 4242");
     expect(cardLabel("amex", "0005")).toBe("Amex ending 0005");
     expect(cardLabel("visa", "")).toBe("");
-    expect(paymentLine({ kind: "signup", amount_cents: 20000, status: "paid" })).toBe(
-      "Start: 1,000 messages · $200",
+    expect(paymentLine({ kind: "signup", amount_cents: 12900, status: "paid" })).toBe(
+      "Start: 250 messages · $129",
     );
     expect(paymentLine({ kind: "auto", amount_cents: 10000, status: "failed" })).toBe(
       "Auto top-up · $100 · didn’t go through",

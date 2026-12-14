@@ -13,7 +13,7 @@ export const LEGAL_ABN = "83 651 397 796";
 export const LEGAL_ADDRESS = "197 St Georges Terrace, Perth WA 6000";
 export const LEGAL_EMAIL = "info@bookaah.com";
 /** Change it whenever the text changes. */
-export const LEGAL_UPDATED = "13 December 2026";
+export const LEGAL_UPDATED = "14 December 2026";
 
 // Non-breaking spaces keep the ABN on one line.
 const ENTITY = `${LEGAL_ENTITY} (ABN\u00A0${LEGAL_ABN.replace(/ /g, "\u00A0")}) trading as Bookaah`;
@@ -96,7 +96,7 @@ const TERMS: LegalDoc = {
         "Prices are in Australian dollars and include GST. Current prices are shown on bookaah.com and in the app before you pay. When these terms were written they were:",
         {
           bullets: [
-            "$200 to start, for 1,000 credits (20c a message), with your Bookaah number included at no extra charge; and",
+            "$129 to start, for your Bookaah number and 250 credits; and",
             "top-ups at any time of 1,000 credits for $200 (20c a message), 400 credits for $100 (25c a message) or 100 credits for $30 (30c a message).",
           ],
         },

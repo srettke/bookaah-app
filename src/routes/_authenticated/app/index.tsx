@@ -1,4 +1,11 @@
-import { count, dollars, ISSUE_NUMBERS, SIGNUP_CENTS, SIGNUP_CREDITS } from "@/lib/payments";
+import {
+  count,
+  dollars,
+  ISSUE_NUMBERS,
+  SIGNUP_CENTS,
+  SIGNUP_CREDITS,
+  SIGNUP_VALUE_CENTS,
+} from "@/lib/payments";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Plus } from "lucide-react";
@@ -334,7 +341,7 @@ function HomeScreen() {
                 {account?.number_status === "ordering"
                   ? "This can take a minute. Tap Check to see if it’s ready."
                   : mustPay
-                    ? `${dollars(SIGNUP_CENTS)}: ${count(SIGNUP_CREDITS)} messages and your number free.`
+                    ? `${dollars(SIGNUP_CENTS)} (valued at ${dollars(SIGNUP_VALUE_CENTS)}): your own number and ${count(SIGNUP_CREDITS)} messages.`
                     : `Your number comes with your first ${count(SIGNUP_CREDITS)} messages.`}
               </span>
             </>

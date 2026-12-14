@@ -25,6 +25,7 @@ import {
   SIGNUP_CENTS,
   SIGNUP_CREDITS,
   type PackId,
+  SIGNUP_LINE,
 } from "@/lib/payments";
 
 type Profile = Tables<"profiles">;
@@ -65,8 +66,7 @@ export function BillingSection({
         </p>
       ) : null}
       <p className="text-[15px] leading-snug text-(--bk-text)">
-        {dollars(SIGNUP_CENTS)} to start: {count(SIGNUP_CREDITS)} messages and your number free.
-        Then top up any time: {PACKS_LINE} messages. {PAYMENT_TERMS}
+        {SIGNUP_LINE}. Then top up any time: {PACKS_LINE} messages. {PAYMENT_TERMS}
       </p>
       {account?.card_label ? (
         <p className="text-[15px] font-bold text-(--bk-plum)">Saved card: {account.card_label}</p>
