@@ -206,7 +206,10 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   they ask for more info or photos. Without one, it texts her from her Bookaah number (`textHer`,
   her credits): once when her number is ready (`onboard_sent.link_ask`, in `runOnboarding`), and
   at most once a day when a client asks for photos (`asksForPhotos`, `onboard_sent.photos_asked:<day>`,
-  in the reply flow before Grok). Words and the rule are pure in `src/lib/profile-link-ask.ts`.
+  in the reply flow before Grok). A link she texts her assistant is saved as her profile link
+  (`readProfileLink`, before Grok in `answerOwner`); a reply to the ask without one gets how to copy
+  it, once (`link_how`). Group texts turn "Add my profile link" on by default and nudge her to add
+  one. Words and the rules are pure in `src/lib/profile-link-ask.ts`.
 - Invite a friend (owner's request, 13 Dec 2026): each account's `referral_code` (last 4 digits of
   her mobile, `referral_code_for`) makes `bookaah.com/r/<code>` (`src/routes/r.$code.ts`, cookie
   `bk_ref`), claimed after sign-in by `claimReferral` into `accounts.referred_by` (never herself,

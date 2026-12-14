@@ -8,7 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { parseHours, parseTemplates } from "./app-types";
 import { numberReadyText, onboardDue, PAID_TEXT, type OnboardFacts } from "./onboarding";
-import { linkAskText } from "./profile-link-ask";
+import { linkAskText, linkHowText } from "./profile-link-ask";
 import { referralPaidText } from "./referrals";
 import { sendSalesText } from "./sales.server";
 
@@ -144,6 +144,25 @@ async function onboardOne(admin: Admin, a: AccountRow, now: Date) {
   // No profile link to send clients who ask for photos: her assistant asks her for one, from her
   // own Bookaah number, once (owner's request, 14 Dec 2026).
   if (a.bookaah_number && numberAt && !p.personal_link.trim()) {
+    const asked = sentOf(a.onboard_sent)["link_ask"];
+    if (asked && !sentOf(a.onboard_sent)["link_how"]) {
+      // She replied after the ask, but without a link: how to send it, once.
+      const { data: reply } = await admin
+        .from("messages")
+        .select("id, clients!inner(is_me)")
+        .eq("user_id", userId)
+        .eq("direction", "in")
+        .eq("clients.is_me", true)
+        .gt("created_at", asked)
+        .limit(1);
+      if (reply?.length && (await claim(admin, userId, "link_how", false))) {
+        const { textHer } = await import("./me.server");
+        await textHer(admin, { id: p.id, primary_mobile: p.primary_mobile }, linkHowText(), {
+          sender: "ai",
+        });
+        return;
+      }
+    }
     if (await claim(admin, userId, "link_ask", false)) {
       const { textHer } = await import("./me.server");
       await textHer(

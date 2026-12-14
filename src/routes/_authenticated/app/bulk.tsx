@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { BULK_SENDING_ON, canText } from "@/lib/sending";
 import { deliverBulk } from "@/lib/sending.functions";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 
 import { AddToText } from "@/components/app/add-to-text";
@@ -92,6 +92,11 @@ function BulkScreen() {
 
   const name = profile?.working_name ?? "";
   const profileLink = profile?.personal_link.trim() ?? "";
+  // On by default when she has a link: texts with it do far better (owner's request, 14 Dec 2026).
+  const [linkTouched, setLinkTouched] = useState(false);
+  useEffect(() => {
+    if (profileLink && !linkTouched) setAddLink(true);
+  }, [profileLink, linkTouched]);
   const link = addLink ? profileLink : "";
   const message = bulkMessage(text, name, link);
   const room = bulkRoom(text, name, link);
@@ -242,9 +247,27 @@ function BulkScreen() {
             <Switch
               aria-label="Add my profile link"
               checked={addLink}
-              onCheckedChange={setAddLink}
+              onCheckedChange={(v) => {
+                setLinkTouched(true);
+                setAddLink(v);
+              }}
             />
           </ToggleRow>
+        ) : null}
+        {!profileLink ? (
+          <p className="rounded-2xl bg-(--bk-tint) px-4 py-3 text-[15px] leading-snug text-(--bk-text)">
+            <span className="font-extrabold text-(--bk-plum)">Add your profile link first.</span>{" "}
+            Group texts with a link to your ad get a much better response: clients can see you and
+            book straight away.{" "}
+            <Link to="/app/settings" className="font-extrabold text-(--bk-pink-deep)">
+              Add it in Settings
+            </Link>
+          </p>
+        ) : !addLink ? (
+          <p className="rounded-2xl bg-(--bk-tint) px-4 py-3 text-[15px] leading-snug text-(--bk-text)">
+            <span className="font-extrabold text-(--bk-plum)">Tip:</span> add your profile link.
+            Group texts with a link to your ad get a much better response.
+          </p>
         ) : null}
         <span
           className={cn(

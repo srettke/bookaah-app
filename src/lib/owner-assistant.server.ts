@@ -45,6 +45,7 @@ import {
   type OwnerClient,
   type OwnerContext,
 } from "./owner-assistant";
+import { linkHowText, linkSavedText, readProfileLink } from "./profile-link-ask";
 import { BULK_SENDING_ON, sendBlock } from "./sending";
 import { deliverTextFor } from "./sending.server";
 import { networkColour, type Colour } from "./traffic-light";
@@ -115,6 +116,45 @@ export async function answerOwner(
   if (isUndo(last.body)) {
     await say(await undoLast(admin, me, now));
     return "sent";
+  }
+  // A link to her ad: saved as her profile link, which her assistant sends clients who ask for
+  // more info or photos (owner's request, 14 Dec 2026).
+  const link = readProfileLink(last.body);
+  // Only when it's mostly the link, or she has none yet, so "text Tom my link …" still goes to Grok.
+  if (
+    link &&
+    (!me.profile.personal_link.trim() || last.body.trim().length <= link.length + 40) &&
+    !/\b(text|send|tell|message)\b/i.test(last.body)
+  ) {
+    const { error } = await admin
+      .from("profiles")
+      .update({ personal_link: link })
+      .eq("id", me.profile.id);
+    if (!error) {
+      await say(linkSavedText(link));
+      return "sent";
+    }
+  }
+  // Her answer to "can you add your profile link?" without a link in it: how to send one.
+  if (!me.profile.personal_link.trim()) {
+    const { data: acct } = await admin
+      .from("accounts")
+      .select("onboard_sent")
+      .eq("user_id", me.profile.id)
+      .maybeSingle();
+    const sent = (acct?.onboard_sent ?? {}) as Record<string, string>;
+    const asked = sent["link_ask"] ? Date.parse(sent["link_ask"]) : 0;
+    if (asked && t - asked < 2 * 24 * 60 * MIN && !sent["link_how"]) {
+      const { data: first } = await admin.rpc("claim_onboard", {
+        p_user: me.profile.id,
+        p_key: "link_how",
+        p_count_last: false,
+      });
+      if (first === true) {
+        await say(linkHowText());
+        return "sent";
+      }
+    }
   }
   // ACCEPT, DECLINE or DEPOSIT: her answer to the booking waiting for her OK.
   const approval = readApproval(last.body);

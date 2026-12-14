@@ -27,3 +27,17 @@ describe("asking her for her profile link", () => {
     expect(creditsFor(photosAskedText("Amber", "Jess"))).toBeLessThanOrEqual(2);
   });
 });
+
+describe("reading a link she texts", () => {
+  it("takes a full link or a bare one with a path, and nothing else", async () => {
+    const { readProfileLink } = await import("@/lib/profile-link-ask");
+    expect(readProfileLink("here it is https://escortsandbabes.com.au/amber-nights.")).toBe(
+      "https://escortsandbabes.com.au/amber-nights",
+    );
+    expect(readProfileLink("escortsandbabes.com.au/profile/123 thanks")).toBe(
+      "https://escortsandbabes.com.au/profile/123",
+    );
+    expect(readProfileLink("Escort and babes Amber nights")).toBeNull();
+    expect(readProfileLink("move my 12pm to 3pm")).toBeNull();
+  });
+});
