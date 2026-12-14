@@ -5,6 +5,7 @@
  * (ai-reply.ts), then texts the reply through deliverTextFor, makes any booking, and tells her.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { asksForPhotos, photosAskedText } from "./profile-link-ask";
 
 import type { Database, Json } from "@/integrations/supabase/types";
 import { CLIENT_TYPES, isAuState, type AuState } from "./service-list";
@@ -543,6 +544,28 @@ async function answer(
   if (skip) {
     console.log(`AI reply skipped (${skip})`);
     return "skipped";
+  }
+  // A client wants photos and there's no profile link to send: her assistant asks her for one
+  // (owner's request, 14 Dec 2026), at most once a day. The client still gets a reply.
+  const lastIn = [...messages].reverse().find((m) => m.direction === "in");
+  if (lastIn && !me.profile.personal_link.trim() && asksForPhotos(lastIn.body)) {
+    try {
+      const { data: first } = await admin.rpc("claim_onboard", {
+        p_user: userId,
+        p_key: `photos_asked:${now.toISOString().slice(0, 10)}`,
+        p_count_last: false,
+      });
+      if (first === true) {
+        await textHer(
+          admin,
+          me.profile,
+          photosAskedText(me.profile.working_name, me.profile.assistant_name),
+          { sender: "ai" },
+        );
+      }
+    } catch (e) {
+      console.error("Profile link ask not sent", e instanceof Error ? e.message : e);
+    }
   }
   // No credits or no number: the reply couldn't go, so Grok isn't asked.
   const block = sendBlock(account, client, 1, now);

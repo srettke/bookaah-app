@@ -8,6 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { parseHours, parseTemplates } from "./app-types";
 import { numberReadyText, onboardDue, PAID_TEXT, type OnboardFacts } from "./onboarding";
+import { linkAskText } from "./profile-link-ask";
 import { referralPaidText } from "./referrals";
 import { sendSalesText } from "./sales.server";
 
@@ -132,7 +133,7 @@ async function onboardOne(admin: Admin, a: AccountRow, now: Date) {
   const { data: p } = await admin
     .from("profiles")
     .select(
-      "primary_mobile, ai_on, welcome_sent_at, last_seen_at, templates, payid, assistant_pin_hash, weekly_hours",
+      "id, primary_mobile, ai_on, welcome_sent_at, last_seen_at, templates, payid, assistant_pin_hash, weekly_hours, personal_link, working_name, assistant_name",
     )
     .eq("id", userId)
     .maybeSingle();
@@ -140,6 +141,20 @@ async function onboardOne(admin: Admin, a: AccountRow, now: Date) {
   // They go on time, day or night (owner's decision, 13 Dec 2026).
 
   const numberAt = p.welcome_sent_at ? new Date(p.welcome_sent_at) : null;
+  // No profile link to send clients who ask for photos: her assistant asks her for one, from her
+  // own Bookaah number, once (owner's request, 14 Dec 2026).
+  if (a.bookaah_number && numberAt && !p.personal_link.trim()) {
+    if (await claim(admin, userId, "link_ask", false)) {
+      const { textHer } = await import("./me.server");
+      await textHer(
+        admin,
+        { id: p.id, primary_mobile: p.primary_mobile },
+        linkAskText(p.working_name, p.assistant_name),
+        { sender: "ai" },
+      );
+      return;
+    }
+  }
   const weekEnd = numberAt ? new Date(numberAt.getTime() + 7 * DAY).toISOString() : null;
   const [inbound, me, push, aiBookings, week, services] = await Promise.all([
     admin
