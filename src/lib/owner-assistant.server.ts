@@ -45,6 +45,8 @@ import {
   type OwnerClient,
   type OwnerContext,
 } from "./owner-assistant";
+import { blockedText, readBlockReply } from "./block-ask";
+import { blockFromReply } from "./block-ask.server";
 import { linkHowText, linkSavedText, readProfileLink } from "./profile-link-ask";
 import { BULK_SENDING_ON, sendBlock } from "./sending";
 import { deliverTextFor } from "./sending.server";
@@ -116,6 +118,16 @@ export async function answerOwner(
   if (isUndo(last.body)) {
     await say(await undoLast(admin, me, now));
     return "sent";
+  }
+  // Her answer to "want me to block them and rate them red?" (owner's request, 16 Dec 2026).
+  const blockReply = readBlockReply(last.body);
+  // A plain "yes" belongs to a change waiting for her YES and PIN, if there is one.
+  if (blockReply && (blockReply.word === "block" || !waiting)) {
+    const phone = await blockFromReply(admin, me.profile.id, blockReply.digits, new Date(t));
+    if (phone) {
+      await say(blockedText(phone));
+      return "sent";
+    }
   }
   // A link to her ad: saved as her profile link, which her assistant sends clients who ask for
   // more info or photos (owner's request, 14 Dec 2026).

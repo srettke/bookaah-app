@@ -231,6 +231,13 @@ export async function runDueReplies(admin: Admin, now: Date = new Date()): Promi
   } catch (e) {
     console.error("Sales not run", e instanceof Error ? e.message : e);
   }
+  // Offer to block clients sending explicit or abusive texts (owner's request, 16 Dec 2026).
+  try {
+    const { runBlockAsks } = await import("./block-ask.server");
+    await runBlockAsks(admin, now);
+  } catch (e) {
+    console.error("Block asks not run", e instanceof Error ? e.message : e);
+  }
   // Texts to customers as they get going, every 5 minutes.
   if (now.getUTCMinutes() % 5 === 0) {
     try {
