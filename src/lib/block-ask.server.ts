@@ -1,3 +1,10 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import type { Database } from "@/integrations/supabase/types";
+import { blockAskText } from "./block-ask";
+
+type Admin = SupabaseClient<Database>;
+
 /**
  * A one-off (owner's request, 16 Dec 2026): Amber's assistant asks her, once, whether to block the
  * client whose number ends in 089 and rate them red. Nothing else is checked automatically.
