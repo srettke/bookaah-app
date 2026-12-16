@@ -1,18 +1,10 @@
 /**
- * Offering to block a rude or explicit client (owner's request, 16 Dec 2026). When a client
- * texts something explicit or abusive, her assistant texts her once about that number: does she
- * want it blocked and rated red? If she replies BLOCK (or yes), it's done. Pure parts here; sending
+ * Offering to block a client (owner's request, 16 Dec 2026): her assistant texts her about a
+ * number, asking whether to block it and rate it red. If she replies BLOCK (or yes), it's done.
+ * For now it's sent once, for one client the owner named (block-ask.server.ts), not automatically. Pure parts here; sending
  * and doing it are in block-ask.server.ts and owner-assistant.server.ts.
  */
 import { formatPhone } from "./phone";
-
-const EXPLICIT =
-  /\b(puss(y|ies)|cunts?|cocks?|dicks?|clit|holes|fuck\w*|bitch\w*|sluts?|whores?|tits|boobs?|nudes?|naked|cum\w*|blowjob|bj|anal|arse|ass(hole)?|wank\w*|horny|sexy pics?|send (me )?(a )?(pic|photo)s? of (you|your))\b/i;
-
-/** A client text that's explicit or abusive enough to offer blocking the number. */
-export function isExplicit(text: string): boolean {
-  return EXPLICIT.test(text);
-}
 
 /** The last 3 digits, so she can say which number: "089". */
 export function lastDigits(phone: string): string {

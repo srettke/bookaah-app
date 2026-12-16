@@ -210,13 +210,11 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   (`readProfileLink`, before Grok in `answerOwner`); a reply to the ask without one gets how to copy
   it, once (`link_how`). Group texts turn "Add my profile link" on by default and nudge her to add
   one. Words and the rules are pure in `src/lib/profile-link-ask.ts`.
-- Offering to block a client (owner's request, 16 Dec 2026): a client text that's explicit or abusive
-  (`isExplicit`, `src/lib/block-ask.ts`) gets her one text from her assistant about that number
-  ("I'm always learning, and it looks like … is bothering you. Should I block them and give them a
-  red rating? Reply BLOCK 089"), from `runBlockAsks` every minute, looking back 3 days, once per
-  client (`onboard_sent.block_ask:<client id>`). Her BLOCK (or yes, when no PIN change is waiting)
-  blocks the client, switches its AI off and rates it red (`blockFromReply`, before Grok in
-  `answerOwner`).
+- Offering to block a client (owner's request, 16 Dec 2026): a one-off only, not a rule. Amber's
+  assistant asks her once whether to block the client ending 089 and rate them red (`runBlockAsks`,
+  `onboard_sent.block_ask:<client id>`). Her BLOCK (or yes, when no PIN change is waiting) blocks
+  the client, switches its AI off and rates it red (`blockFromReply`, before Grok in `answerOwner`).
+  Don't make it automatic unless the owner asks.
 - Invite a friend (owner's request, 13 Dec 2026): each account's `referral_code` (last 4 digits of
   her mobile, `referral_code_for`) makes `bookaah.com/r/<code>` (`src/routes/r.$code.ts`, cookie
   `bk_ref`), claimed after sign-in by `claimReferral` into `accounts.referred_by` (never herself,

@@ -1,25 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { blockAskText, blockedText, isExplicit, readBlockReply } from "@/lib/block-ask";
+import { blockAskText, blockedText, readBlockReply } from "@/lib/block-ask";
 import { creditsFor } from "@/lib/credits";
 
 describe("offering to block explicit clients", () => {
-  it("spots explicit or abusive texts, and leaves ordinary ones", () => {
-    for (const t of [
-      "Send me your pussy photo please",
-      "Can't wait to see your holes and clit",
-      "you stupid bitch",
-    ])
-      expect(isExplicit(t), t).toBe(true);
-    for (const t of [
-      "Are you free at 3pm?",
-      "How much for an hour",
-      "Hi gorgeous",
-      "class tomorrow",
-    ])
-      expect(isExplicit(t), t).toBe(false);
-  });
-
   it("asks her in one text, naming the number's last digits", () => {
     const ask = blockAskText({
       workingName: "Amber nights",
