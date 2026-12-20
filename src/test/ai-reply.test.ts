@@ -19,6 +19,8 @@ import {
   skipReason,
   stuckText,
   systemPrompt,
+  withoutRepeatedOpening,
+  repliedToday,
   type AiContext,
   type AiMessageRow,
   type Decision,
@@ -715,5 +717,59 @@ describe("her feedback in the prompt", () => {
 
   it("adds nothing when she hasn't given feedback", () => {
     expect(systemPrompt(context())).not.toContain("has checked");
+  });
+});
+
+describe("not repeating the greeting (owner's request, 20 Dec 2026)", () => {
+  const now = new Date("2025-12-16T02:10:00Z");
+  const convo = (mine: string[], minutesAgo = 5) => ({
+    now,
+    conversation: mine.flatMap((body) => [
+      {
+        from: "client" as const,
+        body: "Hi",
+        at: new Date(now.getTime() - 6 * 60_000).toISOString(),
+      },
+      {
+        from: "me" as const,
+        body,
+        at: new Date(now.getTime() - minutesAgo * 60_000).toISOString(),
+      },
+    ]),
+  });
+  const first =
+    "Hey honey, thanks for contacting me! How are you, how's your day? Not working tomorrow, I'm on from 7 today. Amber nights";
+
+  it("drops a greeting she already sent today", () => {
+    expect(
+      withoutRepeatedOpening(
+        "Honey, thanks for contacting me! How's your day? 11:30 today works. How long?",
+        convo([first]),
+      ),
+    ).toBe("11:30 today works. How long?");
+  });
+
+  it("keeps the greeting in a first reply, or after a day", () => {
+    const text = "Hey honey, thanks for contacting me! How's your day? Ya I'm on till 6.";
+    expect(withoutRepeatedOpening(text, { now, conversation: [] })).toBe(text);
+    expect(withoutRepeatedOpening(text, convo([first], 25 * 60))).toBe(text);
+  });
+
+  it("keeps a reply that would be left empty, and short words that happen to match", () => {
+    expect(withoutRepeatedOpening("Honey, thanks for contacting me!", convo([first]))).toBe(
+      "Honey, thanks for contacting me!",
+    );
+    expect(withoutRepeatedOpening("Ya hun. See you soon.", convo(["Ya hun. Free at 6."]))).toBe(
+      "Ya hun. See you soon.",
+    );
+  });
+
+  it("tells Grok to greet only once", () => {
+    const fresh = systemPrompt(context());
+    expect(fresh).toContain("only in your first reply");
+    expect(fresh).not.toContain("already replied to this client");
+    const later = systemPrompt(context({ ...convo([first]) }));
+    expect(later).toContain("already replied to this client in the last day");
+    expect(repliedToday(convo([first]))).toBe(true);
   });
 });

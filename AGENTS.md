@@ -375,7 +375,9 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   `zoneOf`). On days without a tour, the AI gives her usual location in her words (`location_text`, never her exact address; else `home_city`) when asked where she is, and each Calendar working day shows it with "Change for this day" (a one-day location).
   Extras the client agrees to are priced from the chosen service's extras (`chosenExtras`); one that
   isn't offered with that service stops the booking. There's no cap on replies; it only stops when a bot keeps sending the same
-  text (`isLooping`, last 4 texts in the same). Grok never books by itself: a
+  text (`isLooping`, last 4 texts in the same). It greets, asks how they are or thanks them only in its first reply
+  (or after a day without one), and `withoutRepeatedOpening` drops any opening sentence that repeats
+  one of her side's last 3 texts from the last day (owner's request, 20 Dec 2026). Grok never books by itself: a
   booking is made only if `checkBooking` passes; orange and red clients and times outside her
   hours are held as pending; a booking that doesn't check out gets "I'll get back to you shortly"
   and a hand-over. Replies are texted through `deliverTextFor` like any other text. The AI never

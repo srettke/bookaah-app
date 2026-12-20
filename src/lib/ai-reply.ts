@@ -43,6 +43,8 @@ export interface AiService {
 export interface AiMessage {
   from: "client" | "me";
   body: string;
+  /** When it was sent (ISO), if known. */
+  at?: string;
 }
 
 export interface AiClientBooking {
@@ -221,6 +223,12 @@ export function systemPrompt(ctx: AiContext): string {
     "How to write",
     ...toneLines(ctx),
     "- Keep every reply under 160 characters if you can. Plain text only.",
+    "- Greet them, ask how they are or thank them for getting in touch only in your first reply to them. After that, get straight to the point, and never start two replies the same way.",
+    ...(repliedToday(ctx)
+      ? [
+          "- You've already replied to this client in the last day, so don't greet them, ask how they are or thank them for contacting you again.",
+        ]
+      : []),
     ...(examples.length ? ["", `How ${name} texts:`, ...examples] : []),
     ...(note ? ["", `How ${name} likes replies written: ${note}`] : []),
     ...(learned.length
@@ -572,7 +580,7 @@ export function planReply(
 ): ReplyPlan {
   if (d.action === "spam") return { kind: "spam" };
   if (d.action === "quiet") return { kind: "quiet" };
-  const text = cleanReply(d.reply);
+  const text = withoutRepeatedOpening(cleanReply(d.reply), ctx);
 
   if (d.action === "change" || d.action === "cancel") {
     const index = Number((d.booking_ref ?? "").trim().replace(/^B/i, "")) - 1;
@@ -787,7 +795,69 @@ export function isLooping(messages: readonly { direction: string; body: string }
 export function conversationFrom(rows: readonly AiMessageRow[]): AiMessage[] {
   return rows
     .filter((r) => r.body.trim())
-    .map((r) => ({ from: r.direction === "in" ? "client" : "me", body: r.body }));
+    .map((r) => ({ from: r.direction === "in" ? "client" : "me", body: r.body, at: r.created_at }));
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Her side's texts in this conversation from the last day (all of them when times aren't known). */
+function recentMine(ctx: Pick<AiContext, "conversation" | "now">): AiMessage[] {
+  return ctx.conversation.filter(
+    (m) => m.from === "me" && (!m.at || ctx.now.getTime() - new Date(m.at).getTime() < DAY),
+  );
+}
+
+/** Whether she (or her assistant) has already replied to this client in the last day. */
+export function repliedToday(ctx: Pick<AiContext, "conversation" | "now">): boolean {
+  return recentMine(ctx).length > 0;
+}
+
+const sentences = (text: string) =>
+  text
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+const words = (text: string) =>
+  new Set(
+    text
+      .toLowerCase()
+      .replace(/[’']/g, "")
+      .replace(/[^a-z0-9 ]+/g, " ")
+      .split(" ")
+      .filter(Boolean),
+  );
+
+/** Two sentences say the same thing: at least 3 words, nearly all of the shorter one in the longer. */
+function sameSentence(a: string, b: string): boolean {
+  const x = words(a);
+  const y = words(b);
+  const small = Math.min(x.size, y.size);
+  if (small < 3) return false;
+  let shared = 0;
+  for (const w of x) if (y.has(w)) shared += 1;
+  return shared / small >= 0.8;
+}
+
+/**
+ * Takes off an opening the client has already had from her side in the last day (owner's request,
+ * 20 Dec 2026, after the same "thanks for contacting me, how's your day?" started every reply):
+ * leading sentences that repeat a sentence from one of her last 3 texts are dropped. A reply that
+ * would be left empty is kept as it was.
+ */
+export function withoutRepeatedOpening(
+  reply: string,
+  ctx: Pick<AiContext, "conversation" | "now">,
+): string {
+  const before = recentMine(ctx)
+    .slice(-3)
+    .flatMap((m) => sentences(m.body));
+  if (!before.length) return reply;
+  const parts = sentences(reply);
+  let i = 0;
+  while (i < parts.length && before.some((b) => sameSentence(parts[i] as string, b))) i += 1;
+  if (i === 0 || i >= parts.length) return reply;
+  const rest = parts.slice(i).join(" ");
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
 
 /** What Settings shows when she tries the AI: its reply, and what it would do. */
