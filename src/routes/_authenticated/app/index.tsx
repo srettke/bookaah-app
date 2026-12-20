@@ -7,6 +7,8 @@ import {
   SIGNUP_VALUE_CENTS,
 } from "@/lib/payments";
 import { createFileRoute, Link } from "@tanstack/react-router";
+
+import { ReviewCard } from "@/components/app/reply-review";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -378,6 +380,8 @@ function HomeScreen() {
           {warning} Top up to keep your texts and assistant going.
         </p>
       ) : null}
+
+      {profile ? <ReviewCard profile={profile} /> : null}
 
       <Link
         to="/app/bulk"

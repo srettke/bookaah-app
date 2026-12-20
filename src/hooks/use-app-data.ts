@@ -18,6 +18,8 @@ import {
   type PackId,
 } from "@/lib/payments";
 import { deliverText } from "@/lib/sending.functions";
+import { afterFeedback } from "@/lib/reply-review.functions";
+import { pickForReview, REVIEW_DAYS, unsigned, type ReviewItem } from "@/lib/reply-review";
 import { canText, sendFailText } from "@/lib/sending";
 import { textPattern } from "@/lib/client-search";
 import { creditsFor } from "@/lib/credits";
@@ -600,4 +602,108 @@ export function useSalesAccess() {
     queryFn: () => access(),
     staleTime: 10 * 60 * 1000,
   });
+}
+
+/** Her feedback on her assistant's replies, newest first (what her assistant has learned). */
+export function useReplyFeedback() {
+  return useQuery({
+    queryKey: ["reply_feedback"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("reply_feedback")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (error) fail(error.message);
+      return data;
+    },
+  });
+}
+
+/**
+ * Up to 3 of her assistant's replies worth checking (`pickForReview`), from the last week, never
+ * her Me conversation, never one she's checked. Shown without her signature.
+ */
+export function useReviewItems() {
+  const { data: profile } = useProfile();
+  const { data: clients } = useClients();
+  const { data: feedback } = useReplyFeedback();
+  const recent = useQuery({
+    queryKey: ["review_messages"],
+    queryFn: async () => {
+      const since = new Date(Date.now() - (REVIEW_DAYS + 1) * 86_400_000).toISOString();
+      const { data, error } = await supabase
+        .from("messages")
+        .select("id, client_id, direction, sender, from_grok, body, booking_id, created_at")
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .limit(2000);
+      if (error) fail(error.message);
+      return data;
+    },
+    staleTime: 5 * 60_000,
+  });
+  return useMemo(() => {
+    if (!profile || !clients || !feedback || !recent.data) return undefined;
+    const theirs = new Set(clients.map((c) => c.id));
+    const reviewed = new Set(feedback.map((f) => f.message_id).filter((x): x is string => !!x));
+    const items: ReviewItem[] = pickForReview(
+      recent.data.filter((m) => theirs.has(m.client_id)),
+      reviewed,
+      new Date(),
+    );
+    return items.map((i) => ({
+      ...i,
+      aiText: unsigned(i.aiText, profile.working_name, profile.signature_on),
+    }));
+  }, [profile, clients, feedback, recent.data]);
+}
+
+/**
+ * Saves her feedback on one reply (Good, or her own words), then lets the server keep her newest
+ * pieces and rewrite her style note when it's due. Returns the style note, or null if it didn't save.
+ */
+export function useGiveFeedback() {
+  const qc = useQueryClient();
+  const after = useServerFn(afterFeedback);
+  const save = useCallback(
+    async (f: {
+      messageId: string | null;
+      clientText: string;
+      aiText: string;
+      herText: string;
+      good: boolean;
+    }): Promise<boolean> => {
+      const { error } = await supabase.from("reply_feedback").insert({
+        message_id: f.messageId,
+        client_text: f.clientText.slice(0, 1000),
+        ai_text: f.aiText.slice(0, 1000),
+        her_text: f.good ? "" : f.herText.trim().slice(0, 1000),
+        verdict: f.good ? "good" : "edited",
+      });
+      if (error && !error.message.includes("duplicate")) {
+        console.error(error.message);
+        toast.error("That didn’t save. Please try again.");
+        return false;
+      }
+      return true;
+    },
+    [],
+  );
+  const finish = useCallback(
+    async (endOfCheck: boolean): Promise<string> => {
+      let note = "";
+      try {
+        note = (await after({ data: { endOfCheck } })).note;
+      } catch (e) {
+        console.error(e);
+      }
+      await Promise.all(
+        ["reply_feedback", "profile"].map((k) => qc.invalidateQueries({ queryKey: [k] })),
+      );
+      return note;
+    },
+    [after, qc],
+  );
+  return { save, finish };
 }

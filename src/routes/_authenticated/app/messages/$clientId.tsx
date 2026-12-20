@@ -6,6 +6,7 @@ import { ArrowLeft, CalendarPlus, Pencil, Send } from "lucide-react";
 
 import { AddToText } from "@/components/app/add-to-text";
 import { BookingSheet } from "@/components/app/booking-sheet";
+import { FeedbackSheet } from "@/components/app/reply-review";
 import { areaCls, BottomSheet, Btn, Dot, Field, inputCls, Panel, Tag } from "@/components/app/ui";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,6 +47,7 @@ function Conversation() {
   const [booking, setBooking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [naming, setNaming] = useState<string | null>(null);
+  const [feedbackOn, setFeedbackOn] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
 
@@ -240,6 +242,18 @@ function Conversation() {
                   <span className="px-2 text-[12px] font-bold text-(--bk-muted)">
                     {timeLabel(at)}
                     {m.sender === "ai" ? " · AI" : ""}
+                    {m.sender === "ai" && m.from_grok && profile ? (
+                      <>
+                        {" · "}
+                        <button
+                          type="button"
+                          onClick={() => setFeedbackOn(m.id)}
+                          className="font-extrabold text-(--bk-pink-deep) underline"
+                        >
+                          Not how I’d say it
+                        </button>
+                      </>
+                    ) : null}
                     {mine && (m.delivery === "waiting" || m.delivery === "failed")
                       ? " · Not sent"
                       : ""}
@@ -252,6 +266,26 @@ function Conversation() {
         })}
         <div ref={endRef} />
       </div>
+      {(() => {
+        const list = messages ?? [];
+        const i = list.findIndex((x) => x.id === feedbackOn);
+        const m = list[i];
+        if (!m || !profile) return null;
+        const asked = list
+          .slice(0, i)
+          .reverse()
+          .find((x) => x.direction === "in");
+        return (
+          <FeedbackSheet
+            open
+            onOpenChange={(o) => !o && setFeedbackOn(null)}
+            profile={profile}
+            messageId={m.id}
+            clientText={asked?.body ?? ""}
+            body={m.body}
+          />
+        );
+      })()}
 
       <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] flex flex-col gap-1.5 rounded-3xl border border-(--bk-border) bg-(--bk-white) p-2.5">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">

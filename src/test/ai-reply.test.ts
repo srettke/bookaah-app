@@ -699,3 +699,21 @@ describe("deposit rules on AI bookings", () => {
     });
   });
 });
+
+describe("her feedback in the prompt", () => {
+  it("adds her style note and checked replies, and says they are style not facts", () => {
+    const prompt = systemPrompt(
+      context({
+        styleNote: "Keeps it short, ends with x.",
+        learned: [{ client: "Free now?", reply: "Ya till 6 x" }],
+      }),
+    );
+    expect(prompt).toContain("likes replies written: Keeps it short, ends with x.");
+    expect(prompt).toContain("Client: Free now?");
+    expect(prompt).toContain("not facts");
+  });
+
+  it("adds nothing when she hasn't given feedback", () => {
+    expect(systemPrompt(context())).not.toContain("has checked");
+  });
+});

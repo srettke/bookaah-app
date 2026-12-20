@@ -498,6 +498,7 @@ export type Database = {
           created_at: string;
           credits: number;
           delivery: string;
+          from_grok: boolean;
           direction: string;
           id: string;
           send_error: string | null;
@@ -514,6 +515,7 @@ export type Database = {
           created_at?: string;
           credits?: number;
           delivery?: string;
+          from_grok?: boolean;
           direction: string;
           id?: string;
           send_error?: string | null;
@@ -529,6 +531,7 @@ export type Database = {
           created_at?: string;
           credits?: number;
           delivery?: string;
+          from_grok?: boolean;
           direction?: string;
           id?: string;
           send_error?: string | null;
@@ -680,6 +683,8 @@ export type Database = {
           tour_done_at: string | null;
           weekly_hours: NonNullable<Json>;
           working_name: string;
+          style_note: string;
+          style_note_at: string | null;
           home_state: string | null;
           who_i_see: NonNullable<Json>;
           extras: NonNullable<Json>;
@@ -723,6 +728,8 @@ export type Database = {
           tour_done_at?: string | null;
           weekly_hours?: NonNullable<Json>;
           working_name?: string;
+          style_note?: string;
+          style_note_at?: string | null;
           home_state?: string | null;
           who_i_see?: NonNullable<Json>;
           extras?: NonNullable<Json>;
@@ -765,6 +772,8 @@ export type Database = {
           tour_done_at?: string | null;
           weekly_hours?: NonNullable<Json>;
           working_name?: string;
+          style_note?: string;
+          style_note_at?: string | null;
           home_state?: string | null;
           who_i_see?: NonNullable<Json>;
           extras?: NonNullable<Json>;
@@ -819,6 +828,39 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      reply_feedback: {
+        Row: {
+          ai_text: string;
+          client_text: string;
+          created_at: string;
+          her_text: string;
+          id: string;
+          message_id: string | null;
+          user_id: string;
+          verdict: string;
+        };
+        Insert: {
+          ai_text?: string;
+          client_text?: string;
+          created_at?: string;
+          her_text?: string;
+          id?: string;
+          message_id?: string | null;
+          user_id?: string;
+          verdict: string;
+        };
+        Update: {
+          ai_text?: string;
+          client_text?: string;
+          created_at?: string;
+          her_text?: string;
+          id?: string;
+          message_id?: string | null;
+          user_id?: string;
+          verdict?: string;
+        };
+        Relationships: [];
       };
       sales_leads: {
         Row: {

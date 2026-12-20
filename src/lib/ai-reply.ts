@@ -62,6 +62,10 @@ export interface AiContext {
   assistantName: string;
   tone: ToneStyle;
   examples: ToneExample[];
+  /** Her feedback on earlier replies (newest first): her words, or replies she approved. */
+  learned?: ToneExample[];
+  /** Her style note, written from her feedback and editable by her. */
+  styleNote?: string;
   personalLink: string;
   templates: Record<TemplateKey, string>;
   services: AiService[];
@@ -204,6 +208,10 @@ export function systemPrompt(ctx: AiContext): string {
     .filter((e) => e.client.trim() && e.reply.trim())
     .slice(0, 8)
     .map((e) => `Client: ${e.client.trim()}\n${name}: ${e.reply.trim()}`);
+  const learned = (ctx.learned ?? [])
+    .filter((e) => e.client.trim() && e.reply.trim())
+    .map((e) => `Client: ${e.client.trim()}\n${name}: ${e.reply.trim()}`);
+  const note = (ctx.styleNote ?? "").trim();
   const sees = ctx.sees.length ? ctx.sees.join(", ") : "not set";
 
   return [
@@ -214,6 +222,15 @@ export function systemPrompt(ctx: AiContext): string {
     ...toneLines(ctx),
     "- Keep every reply under 160 characters if you can. Plain text only.",
     ...(examples.length ? ["", `How ${name} texts:`, ...examples] : []),
+    ...(note ? ["", `How ${name} likes replies written: ${note}`] : []),
+    ...(learned.length
+      ? ["", `Replies ${name} has checked (write the way she does here):`, ...learned]
+      : []),
+    ...(examples.length || learned.length || note
+      ? [
+          "These show how I text, not facts: prices, times, services and places only ever come from the facts below.",
+        ]
+      : []),
     "",
     "Rules",
     ...(ctx.bookedOnly

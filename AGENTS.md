@@ -43,7 +43,7 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
 
 ## Database changes
 
-- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0032_…`). Never edit one
+- Add a new numbered SQL file to `drizzle/migrations/` (the next is `0033_…`). Never edit one
   that has already run.
 - Run `bun run db:setup-sql` so `supabase/setup.sql` (the whole database in one file, for a new
   Supabase project) includes it. A test fails if you forget.
@@ -215,6 +215,20 @@ Bookaah is an SMS booking assistant for independent sex workers in Australia. Th
   `onboard_sent.block_ask:<client id>`). Her BLOCK (or yes, when no PIN change is waiting) blocks
   the client, switches its AI off and rates it red (`blockFromReply`, before Grok in `answerOwner`).
   Don't make it automatic unless the owner asks.
+- Checking her assistant's replies (owner's request, 20 Dec 2026, migration 0032): Home shows
+  "Check N of <assistant>'s replies" (`ReviewCard`, at most once a day per phone, "Not today" hides it)
+  when there are replies worth checking: up to 3 from different clients in the last 7 days, never
+  checked before, only replies Grok wrote (`messages.from_grok`, set in `carryOut`), picked in this
+  order: she texted the client herself within 6 hours, a hand-over, the client went quiet for 12
+  hours, then at most one that booked (`pickForReview`). `/app/review` shows one at a time: Good, or
+  "I'd say…" with the reply ready to edit (her signature taken off, `unsigned`). Conversations have
+  "Not how I'd say it" under each Grok reply (`FeedbackSheet`). Feedback is `reply_feedback`, her own
+  rows only; `afterFeedback` keeps her newest 10 (`MAX_LEARNED`) and has Grok rewrite her style note
+  (`profiles.style_note`) at the end of a check, or every 3 corrections otherwise. Her assistant gets
+  the note and those examples in its instructions (`learned`, `styleNote`), with a line that they're
+  style, not facts. Settings › Tone of voice › "What <assistant> has learned" shows and edits the note
+  and deletes examples. Pure parts: `src/lib/reply-review.ts` (tests: `reply-review.test.ts`). Why:
+  feedback must only ever change her own assistant; nothing is shared between providers.
 - Invite a friend (owner's request, 13 Dec 2026): each account's `referral_code` (last 4 digits of
   her mobile, `referral_code_for`) makes `bookaah.com/r/<code>` (`src/routes/r.$code.ts`, cookie
   `bk_ref`), claimed after sign-in by `claimReferral` into `accounts.referred_by` (never herself,

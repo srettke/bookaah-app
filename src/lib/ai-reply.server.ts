@@ -17,6 +17,7 @@ import {
   parseTone,
   type NotificationKey,
 } from "./app-types";
+import { learnedExamples, MAX_LEARNED } from "./reply-review";
 import {
   bookingAlertText,
   chatMessages,
@@ -341,42 +342,49 @@ async function provider(admin: Admin, userId: string, now: Date): Promise<Provid
   const from = new Date(now.getTime() - DAY_MS).toISOString();
   const to = new Date(now.getTime() + 9 * DAY_MS).toISOString();
 
-  const [services, lengths, items, own, fees, bookings, overrides, periods] = await Promise.all([
-    admin
-      .from("services")
-      .select("id, name, description, incall, outcall, created_at")
-      .eq("user_id", userId)
-      .order("created_at"),
-    admin
-      .from("service_lengths")
-      .select("service_id, minutes, incall_price_cents, outcall_price_cents")
-      .eq("user_id", userId),
-    admin
-      .from("service_items")
-      .select("service_id, kind, item_key, own_item_id, extra_price_cents")
-      .eq("user_id", userId),
-    admin.from("own_items").select("id, name, words, no_protection").eq("user_id", userId),
-    admin.from("fees").select("name, price_cents, charge").eq("user_id", userId),
-    admin
-      .from("bookings")
-      .select("client_id, starts_at, ends_at, status, service_name, kind")
-      .eq("user_id", userId)
-      .neq("status", "cancelled")
-      .lt("starts_at", to)
-      .gt("ends_at", from),
-    admin
-      .from("day_overrides")
-      .select("day, is_off, start_time, end_time")
-      .eq("user_id", userId)
-      .gte("day", addDays(today, -1))
-      .lte("day", addDays(today, 9)),
-    admin
-      .from("work_periods")
-      .select("start_date, end_date, location, ai_description, state")
-      .eq("user_id", userId)
-      .gte("end_date", today)
-      .lte("start_date", addDays(today, 8)),
-  ]);
+  const [services, lengths, items, own, fees, bookings, overrides, periods, feedback] =
+    await Promise.all([
+      admin
+        .from("services")
+        .select("id, name, description, incall, outcall, created_at")
+        .eq("user_id", userId)
+        .order("created_at"),
+      admin
+        .from("service_lengths")
+        .select("service_id, minutes, incall_price_cents, outcall_price_cents")
+        .eq("user_id", userId),
+      admin
+        .from("service_items")
+        .select("service_id, kind, item_key, own_item_id, extra_price_cents")
+        .eq("user_id", userId),
+      admin.from("own_items").select("id, name, words, no_protection").eq("user_id", userId),
+      admin.from("fees").select("name, price_cents, charge").eq("user_id", userId),
+      admin
+        .from("bookings")
+        .select("client_id, starts_at, ends_at, status, service_name, kind")
+        .eq("user_id", userId)
+        .neq("status", "cancelled")
+        .lt("starts_at", to)
+        .gt("ends_at", from),
+      admin
+        .from("day_overrides")
+        .select("day, is_off, start_time, end_time")
+        .eq("user_id", userId)
+        .gte("day", addDays(today, -1))
+        .lte("day", addDays(today, 9)),
+      admin
+        .from("work_periods")
+        .select("start_date, end_date, location, ai_description, state")
+        .eq("user_id", userId)
+        .gte("end_date", today)
+        .lte("start_date", addDays(today, 8)),
+      admin
+        .from("reply_feedback")
+        .select("client_text, ai_text, her_text, verdict, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(MAX_LEARNED),
+    ]);
 
   const periodOn = (day: string) =>
     (periods.data ?? []).find((p) => p.start_date <= day && p.end_date >= day);
@@ -449,6 +457,8 @@ async function provider(admin: Admin, userId: string, now: Date): Promise<Provid
       assistantName: profile.assistant_name,
       tone: parseTone(profile.tone_style),
       examples: parseExamples(profile.tone_examples),
+      learned: learnedExamples(feedback.data ?? []),
+      styleNote: profile.style_note,
       personalLink: profile.personal_link,
       templates: parseTemplates(profile.templates),
       services: aiServices,
@@ -697,6 +707,9 @@ async function carryOut(
       credits: creditsFor(body),
       delivery: "waiting",
       booking_id: bookingId,
+      // Grok's own words (not a set text swapped in because the booking didn't save), so it can
+      // be offered to her for checking.
+      from_grok: text === plan.text,
     })
     .select("id")
     .single();

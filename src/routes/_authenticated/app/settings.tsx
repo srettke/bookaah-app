@@ -1,4 +1,5 @@
 import { BillingSection } from "@/components/app/billing-section";
+import { LearnedSection } from "@/components/app/reply-review";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
@@ -89,6 +90,7 @@ function SettingsScreen() {
       </Group>
       <Group title="Tone of voice" hint="How your assistant texts clients.">
         <ToneSection profile={profile} />
+        <LearnedSection key={profile.style_note} profile={profile} />
       </Group>
       <Group
         title="Try your assistant"
