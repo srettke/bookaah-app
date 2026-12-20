@@ -38,10 +38,9 @@ export const Route = createFileRoute("/_authenticated/app/calendar")({
   component: CalendarScreen,
 });
 
-function mondayOf(d: Date): Date {
-  const out = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  out.setDate(out.getDate() - ((out.getDay() + 6) % 7));
-  return out;
+/** The start of a day. The Calendar opens on today and shows 7 days from it (owner's request, 20 Dec 2026). */
+function startOfDay(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 const hm = (v: string) => timeLabel(new Date(`2000-01-01T${v}`));
 
@@ -70,7 +69,7 @@ function CalendarScreen() {
     state: "",
   });
 
-  const start = mondayOf(new Date());
+  const start = startOfDay(new Date());
   start.setDate(start.getDate() + week * 7);
   const days = Array.from(
     { length: 7 },
